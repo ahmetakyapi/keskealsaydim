@@ -24,7 +24,16 @@ import (
 
 const (
 	maxActiveAlertsPerUser = 50
-	quoteTimeout           = 6 * time.Second
+	// maxAlertsPerUser counts every status. Without it, creating and
+	// cancelling alerts in a loop grows the table without bound, and every
+	// list call fetches a live quote for each distinct symbol in it.
+	maxAlertsPerUser      = 200
+	maxAlertMessageLength = 500
+	maxSymbolNameLength   = 100
+	// maxTargetPrice keeps the target inside the DECIMAL(18,4) column.
+	maxTargetPrice = 1e12
+	maxPage        = 10000
+	quoteTimeout   = 6 * time.Second
 )
 
 var validDirections = map[string]bool{"ABOVE": true, "BELOW": true}
@@ -469,7 +478,7 @@ func directionLabel(direction string) string {
 
 func createAlert(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, claims *auth.Claims) {
 	var req alertRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := respond.DecodeJSON(w, r, &req); err != nil {
 		respond.Error(w, http.StatusBadRequest, "Geçersiz istek gövdesi")
 		return
 	}
@@ -479,6 +488,18 @@ func createAlert(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, cla
 		respond.Error(w, http.StatusBadRequest, "Sembol gerekli")
 		return
 	}
+	if !finance.ValidSymbol(req.Symbol) {
+		respond.Error(w, http.StatusBadRequest, "Geçersiz sembol")
+		return
+	}
+	if respond.TooLong(req.SymbolName, maxSymbolNameLength) {
+		respond.Error(w, http.StatusBadRequest, "Hisse adı en fazla 100 karakter olabilir")
+		return
+	}
+	if respond.TooLong(req.Message, maxAlertMessageLength) {
+		respond.Error(w, http.StatusBadRequest, "Mesaj en fazla 500 karakter olabilir")
+		return
+	}
 	req.Direction = strings.ToUpper(strings.TrimSpace(req.Direction))
 	if !validDirections[req.Direction] {
 		respond.Error(w, http.StatusBadRequest, "Yön ABOVE veya BELOW olmalı")
@@ -486,6 +507,10 @@ func createAlert(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, cla
 	}
 	if req.TargetPrice == nil || *req.TargetPrice <= 0 {
 		respond.Error(w, http.StatusBadRequest, "Hedef fiyat pozitif olmalı")
+		return
+	}
+	if *req.TargetPrice > maxTargetPrice {
+		respond.Error(w, http.StatusBadRequest, "Hedef fiyat çok büyük")
 		return
 	}
 
@@ -506,13 +531,19 @@ func createAlert(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, cla
 	ctx, cancel := respond.Ctx()
 	defer cancel()
 
-	var activeCount int
+	var activeCount, totalCount int
 	if err := pool.QueryRow(ctx,
-		"SELECT COUNT(*) FROM price_alerts WHERE user_id = $1 AND status = 'ACTIVE'",
+		`SELECT COUNT(*) FILTER (WHERE status = 'ACTIVE'), COUNT(*)
+		   FROM price_alerts WHERE user_id = $1`,
 		claims.UserID,
-	).Scan(&activeCount); err != nil {
+	).Scan(&activeCount, &totalCount); err != nil {
 		respond.LogError("alerts", "count active", err)
 		respond.Error(w, http.StatusInternalServerError, "Alarmlar kontrol edilemedi")
+		return
+	}
+	if totalCount >= maxAlertsPerUser {
+		respond.Error(w, http.StatusConflict,
+			fmt.Sprintf("En fazla %d alarm saklanabilir, önce eski alarmlardan bazılarını silin", maxAlertsPerUser))
 		return
 	}
 	if activeCount >= maxActiveAlertsPerUser {
@@ -545,7 +576,7 @@ func createAlert(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, cla
 
 func updateAlert(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, claims *auth.Claims, alertID uuid.UUID) {
 	var req alertRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := respond.DecodeJSON(w, r, &req); err != nil {
 		respond.Error(w, http.StatusBadRequest, "Geçersiz istek gövdesi")
 		return
 	}
@@ -556,6 +587,10 @@ func updateAlert(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, cla
 	if req.TargetPrice != nil {
 		if *req.TargetPrice <= 0 {
 			respond.Error(w, http.StatusBadRequest, "Hedef fiyat pozitif olmalı")
+			return
+		}
+		if *req.TargetPrice > maxTargetPrice {
+			respond.Error(w, http.StatusBadRequest, "Hedef fiyat çok büyük")
 			return
 		}
 		args = append(args, *req.TargetPrice)
@@ -590,6 +625,26 @@ func updateAlert(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, cla
 
 	ctx, cancel := respond.Ctx()
 	defer cancel()
+
+	// Re-activating a cancelled or triggered alert must respect the same
+	// active-alert cap as creating one, or the cap is trivially bypassed.
+	if strings.EqualFold(strings.TrimSpace(req.Status), "ACTIVE") {
+		var otherActive int
+		if err := pool.QueryRow(ctx,
+			`SELECT COUNT(*) FROM price_alerts
+			  WHERE user_id = $1 AND status = 'ACTIVE' AND id <> $2`,
+			claims.UserID, alertID,
+		).Scan(&otherActive); err != nil {
+			respond.LogError("alerts", "count active", err)
+			respond.Error(w, http.StatusInternalServerError, "Alarmlar kontrol edilemedi")
+			return
+		}
+		if otherActive >= maxActiveAlertsPerUser {
+			respond.Error(w, http.StatusConflict,
+				fmt.Sprintf("En fazla %d aktif alarm oluşturabilirsiniz", maxActiveAlertsPerUser))
+			return
+		}
+	}
 
 	args = append(args, alertID, claims.UserID)
 	query := fmt.Sprintf("UPDATE price_alerts SET %s WHERE id = $%d AND user_id = $%d",
@@ -636,6 +691,10 @@ func pageParams(rawPage, rawSize string) (int, int) {
 	page, _ := strconv.Atoi(rawPage)
 	if page < 0 {
 		page = 0
+	}
+	// A huge page would overflow page*size into a negative OFFSET (a 500).
+	if page > maxPage {
+		page = maxPage
 	}
 	size, _ := strconv.Atoi(rawSize)
 	if size <= 0 || size > 50 {

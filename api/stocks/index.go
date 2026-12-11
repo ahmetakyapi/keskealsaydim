@@ -89,6 +89,12 @@ func handlePrice(w http.ResponseWriter, r *http.Request) {
 		respond.Error(w, http.StatusBadRequest, "Sembol gerekli")
 		return
 	}
+	// A string that cannot be a ticker is answered like an unknown one,
+	// without spending an upstream request or a cache key on it.
+	if !finance.ValidSymbol(symbol) {
+		respond.Error(w, http.StatusNotFound, "Sembol bulunamadı")
+		return
+	}
 
 	cacheKey := "price:" + symbol
 	var quote finance.Quote
@@ -116,6 +122,12 @@ func handleHistory(w http.ResponseWriter, r *http.Request) {
 	symbol := finance.NormalizeStoredSymbol(r.URL.Query().Get("symbol"))
 	if symbol == "" {
 		respond.Error(w, http.StatusBadRequest, "Sembol gerekli")
+		return
+	}
+	// A string that cannot be a ticker is answered like an unknown one,
+	// without spending an upstream request or a cache key on it.
+	if !finance.ValidSymbol(symbol) {
+		respond.Error(w, http.StatusNotFound, "Sembol bulunamadı")
 		return
 	}
 

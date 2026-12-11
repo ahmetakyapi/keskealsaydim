@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
@@ -10,6 +9,13 @@ import (
 	"keskealsaydim/pkg/auth"
 	"keskealsaydim/pkg/db"
 	"keskealsaydim/pkg/respond"
+)
+
+const (
+	maxSymbolNameLength = 100
+	// maxDisplayOrder stays far inside the INTEGER column; a list holds at
+	// most 100 items.
+	maxDisplayOrder = 10000
 )
 
 type updateRequest struct {
@@ -47,7 +53,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 
 func updateItem(w http.ResponseWriter, r *http.Request, claims *auth.Claims, watchID uuid.UUID) {
 	var req updateRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := respond.DecodeJSON(w, r, &req); err != nil {
 		respond.Error(w, http.StatusBadRequest, "Geçersiz istek gövdesi")
 		return
 	}
@@ -70,12 +76,20 @@ func updateItem(w http.ResponseWriter, r *http.Request, claims *auth.Claims, wat
 			respond.Error(w, http.StatusBadRequest, "Hisse adı boş olamaz")
 			return
 		}
+		if respond.TooLong(name, maxSymbolNameLength) {
+			respond.Error(w, http.StatusBadRequest, "Hisse adı en fazla 100 karakter olabilir")
+			return
+		}
 		args = append(args, name)
 		sets = append(sets, fmt.Sprintf("symbol_name = $%d", len(args)))
 	}
 	if req.DisplayOrder != nil {
 		if *req.DisplayOrder < 0 {
 			respond.Error(w, http.StatusBadRequest, "Sıra negatif olamaz")
+			return
+		}
+		if *req.DisplayOrder > maxDisplayOrder {
+			respond.Error(w, http.StatusBadRequest, "Sıra çok büyük")
 			return
 		}
 		args = append(args, *req.DisplayOrder)

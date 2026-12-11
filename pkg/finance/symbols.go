@@ -42,3 +42,26 @@ func normalizeBISTSymbol(symbol string) (string, bool) {
 	_, ok := bistSymbols[symbol]
 	return symbol, ok
 }
+
+// MaxSymbolLength matches the VARCHAR(20) symbol columns.
+const MaxSymbolLength = 20
+
+// ValidSymbol reports whether a normalized symbol has the shape of a ticker
+// (THYAO, AAPL, BRK-B, ^GSPC, USDTRY=X, GC=F, XU100.IS). Anything else is
+// rejected before it reaches Yahoo, the cache or the database, so arbitrary
+// strings cannot be stored or fanned out as upstream requests.
+func ValidSymbol(symbol string) bool {
+	if symbol == "" || len(symbol) > MaxSymbolLength {
+		return false
+	}
+	for _, r := range symbol {
+		switch {
+		case r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
+		case r == '.', r == '-', r == '^', r == '=', r == '&', r == '_':
+		default:
+			return false
+		}
+	}
+	// "." and ".." would turn the Yahoo path into a parent-directory reference.
+	return strings.Trim(symbol, ".") != ""
+}

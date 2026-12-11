@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"encoding/json"
 	"net/http"
 	"strings"
 	"sync"
@@ -17,6 +16,9 @@ import (
 
 const (
 	maxWatchlistItems   = 100
+	maxNotesLength      = 500
+	maxSymbolNameLength = 100
+	maxExchangeLength   = 20
 	maxConcurrentQuotes = 8
 	quoteCacheTTL       = time.Minute
 )
@@ -175,7 +177,7 @@ func cachedQuote(symbol string) *finance.Quote {
 
 func addWatchlist(w http.ResponseWriter, r *http.Request, claims *auth.Claims) {
 	var req addWatchRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := respond.DecodeJSON(w, r, &req); err != nil {
 		respond.Error(w, http.StatusBadRequest, "Geçersiz istek gövdesi")
 		return
 	}
@@ -187,6 +189,23 @@ func addWatchlist(w http.ResponseWriter, r *http.Request, claims *auth.Claims) {
 
 	// Validate against the data provider before writing: an unresolvable
 	// symbol would otherwise become a permanent row that never shows a price.
+	if !finance.ValidSymbol(req.Symbol) {
+		respond.Error(w, http.StatusBadRequest, "Geçersiz sembol")
+		return
+	}
+	if respond.TooLong(req.Notes, maxNotesLength) {
+		respond.Error(w, http.StatusBadRequest, "Not en fazla 500 karakter olabilir")
+		return
+	}
+	if respond.TooLong(req.SymbolName, maxSymbolNameLength) {
+		respond.Error(w, http.StatusBadRequest, "Hisse adı en fazla 100 karakter olabilir")
+		return
+	}
+	if respond.TooLong(req.Exchange, maxExchangeLength) {
+		respond.Error(w, http.StatusBadRequest, "Borsa adı en fazla 20 karakter olabilir")
+		return
+	}
+
 	quote, ok := finance.IsKnownSymbol(req.Symbol)
 	if !ok {
 		respond.Error(w, http.StatusBadRequest,

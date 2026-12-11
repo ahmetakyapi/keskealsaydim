@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -14,6 +13,15 @@ import (
 	"keskealsaydim/pkg/auth"
 	"keskealsaydim/pkg/db"
 	"keskealsaydim/pkg/respond"
+)
+
+// Input bounds, matching api/portfolio: the DECIMAL columns would otherwise
+// reject large values with a 500, and free text is capped per row.
+const (
+	maxQuantity         = 1e9
+	maxPrice            = 1e12
+	maxNotesLength      = 500
+	maxSymbolNameLength = 100
 )
 
 type updateRequest struct {
@@ -65,7 +73,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 
 func updateInvestment(w http.ResponseWriter, r *http.Request, claims *auth.Claims, investID uuid.UUID) {
 	var req updateRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := respond.DecodeJSON(w, r, &req); err != nil {
 		respond.Error(w, http.StatusBadRequest, "Geçersiz istek gövdesi")
 		return
 	}
@@ -78,6 +86,10 @@ func updateInvestment(w http.ResponseWriter, r *http.Request, claims *auth.Claim
 			respond.Error(w, http.StatusBadRequest, "Adet pozitif olmalı")
 			return
 		}
+		if *req.Quantity > maxQuantity {
+			respond.Error(w, http.StatusBadRequest, "Adet çok büyük")
+			return
+		}
 		args = append(args, *req.Quantity)
 		sets = append(sets, fmt.Sprintf("quantity = $%d", len(args)))
 	}
@@ -86,12 +98,20 @@ func updateInvestment(w http.ResponseWriter, r *http.Request, claims *auth.Claim
 			respond.Error(w, http.StatusBadRequest, "Alış fiyatı pozitif olmalı")
 			return
 		}
+		if *req.BuyPrice > maxPrice {
+			respond.Error(w, http.StatusBadRequest, "Alış fiyatı çok büyük")
+			return
+		}
 		args = append(args, *req.BuyPrice)
 		sets = append(sets, fmt.Sprintf("buy_price = $%d", len(args)))
 	}
 	if req.Commission != nil {
 		if *req.Commission < 0 {
 			respond.Error(w, http.StatusBadRequest, "Komisyon negatif olamaz")
+			return
+		}
+		if *req.Commission > maxPrice {
+			respond.Error(w, http.StatusBadRequest, "Komisyon çok büyük")
 			return
 		}
 		args = append(args, *req.Commission)
@@ -116,10 +136,18 @@ func updateInvestment(w http.ResponseWriter, r *http.Request, claims *auth.Claim
 			respond.Error(w, http.StatusBadRequest, "Hisse adı boş olamaz")
 			return
 		}
+		if respond.TooLong(name, maxSymbolNameLength) {
+			respond.Error(w, http.StatusBadRequest, "Hisse adı en fazla 100 karakter olabilir")
+			return
+		}
 		args = append(args, name)
 		sets = append(sets, fmt.Sprintf("symbol_name = $%d", len(args)))
 	}
 	if req.Notes != nil {
+		if respond.TooLong(*req.Notes, maxNotesLength) {
+			respond.Error(w, http.StatusBadRequest, "Not en fazla 500 karakter olabilir")
+			return
+		}
 		args = append(args, nullStr(*req.Notes))
 		sets = append(sets, fmt.Sprintf("notes = $%d", len(args)))
 	}
@@ -163,7 +191,7 @@ func updateInvestment(w http.ResponseWriter, r *http.Request, claims *auth.Claim
 // realised and unrealised legs stay separately accurate.
 func sellInvestment(w http.ResponseWriter, r *http.Request, claims *auth.Claims, investID uuid.UUID) {
 	var req sellRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := respond.DecodeJSON(w, r, &req); err != nil {
 		respond.Error(w, http.StatusBadRequest, "Geçersiz istek gövdesi")
 		return
 	}
@@ -171,10 +199,18 @@ func sellInvestment(w http.ResponseWriter, r *http.Request, claims *auth.Claims,
 		respond.Error(w, http.StatusBadRequest, "Satış fiyatı pozitif olmalı")
 		return
 	}
+	if *req.SellPrice > maxPrice {
+		respond.Error(w, http.StatusBadRequest, "Satış fiyatı çok büyük")
+		return
+	}
 	commission := 0.0
 	if req.Commission != nil {
 		if *req.Commission < 0 {
 			respond.Error(w, http.StatusBadRequest, "Komisyon negatif olamaz")
+			return
+		}
+		if *req.Commission > maxPrice {
+			respond.Error(w, http.StatusBadRequest, "Komisyon çok büyük")
 			return
 		}
 		commission = *req.Commission

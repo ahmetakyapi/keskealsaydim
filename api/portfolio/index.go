@@ -2,7 +2,6 @@ package handler
 
 import (
 	"context"
-	"encoding/json"
 	"math"
 	"net/http"
 	"strings"
@@ -18,6 +17,17 @@ import (
 )
 
 const maxHoldingsPerUser = 200
+
+// Input bounds: the DECIMAL(18,8) quantity and DECIMAL(18,4) price columns
+// would otherwise reject large values with a 500, and free text is capped so
+// one account cannot store megabytes per row.
+const (
+	maxQuantity         = 1e9
+	maxPrice            = 1e12
+	maxNotesLength      = 500
+	maxSymbolNameLength = 100
+	maxExchangeLength   = 20
+)
 
 type addRequest struct {
 	Symbol     string  `json:"symbol"`
@@ -323,13 +333,21 @@ func closedPositions(ctx context.Context, pool *pgxpool.Pool, userID uuid.UUID, 
 
 func addInvestment(w http.ResponseWriter, r *http.Request, claims *auth.Claims) {
 	var req addRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := respond.DecodeJSON(w, r, &req); err != nil {
 		respond.Error(w, http.StatusBadRequest, "Geçersiz istek gövdesi")
 		return
 	}
 	req.Symbol = finance.NormalizeStoredSymbol(req.Symbol)
 	if req.Symbol == "" {
 		respond.Error(w, http.StatusBadRequest, "Sembol gerekli")
+		return
+	}
+	if !finance.ValidSymbol(req.Symbol) {
+		respond.Error(w, http.StatusBadRequest, "Geçersiz sembol")
+		return
+	}
+	if msg := validateAddRequest(req); msg != "" {
+		respond.Error(w, http.StatusBadRequest, msg)
 		return
 	}
 	if req.Quantity <= 0 {
@@ -422,6 +440,26 @@ func addInvestment(w http.ResponseWriter, r *http.Request, claims *auth.Claims) 
 		"symbol":   req.Symbol,
 		"currency": currency,
 	})
+}
+
+// validateAddRequest checks the upper bounds of a new holding; the positivity
+// checks stay inline in addInvestment.
+func validateAddRequest(req addRequest) string {
+	switch {
+	case req.Quantity > maxQuantity:
+		return "Adet çok büyük"
+	case req.BuyPrice > maxPrice:
+		return "Alış fiyatı çok büyük"
+	case req.Commission > maxPrice:
+		return "Komisyon çok büyük"
+	case respond.TooLong(req.Notes, maxNotesLength):
+		return "Not en fazla 500 karakter olabilir"
+	case respond.TooLong(req.SymbolName, maxSymbolNameLength):
+		return "Hisse adı en fazla 100 karakter olabilir"
+	case respond.TooLong(req.Exchange, maxExchangeLength):
+		return "Borsa adı en fazla 20 karakter olabilir"
+	}
+	return ""
 }
 
 func nullStr(s string) any {

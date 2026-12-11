@@ -2,6 +2,7 @@ package finance
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -44,5 +45,24 @@ func TestSymbolVariants(t *testing.T) {
 				t.Fatalf("expected %v, got %v", tt.output, got)
 			}
 		})
+	}
+}
+
+func TestValidSymbol(t *testing.T) {
+	valid := []string{"THYAO", "AAPL", "BRK-B", "^GSPC", "USDTRY=X", "GC=F", "XU100.IS", "M&M.NS"}
+	for _, symbol := range valid {
+		if !ValidSymbol(NormalizeStoredSymbol(symbol)) {
+			t.Errorf("expected %q to be valid", symbol)
+		}
+	}
+
+	invalid := []string{
+		"", ".", "..", "AAPL/../x", "AAPL?x=1", "AAPL#", "A B", "ŞİŞE",
+		"<script>", strings.Repeat("A", MaxSymbolLength+1),
+	}
+	for _, symbol := range invalid {
+		if ValidSymbol(NormalizeStoredSymbol(symbol)) {
+			t.Errorf("expected %q to be rejected", symbol)
+		}
 	}
 }

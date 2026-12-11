@@ -3,10 +3,11 @@ package handler
 import (
 	"crypto/rand"
 	"encoding/hex"
-	"encoding/json"
+	"fmt"
 	"math"
 	"net/http"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -18,6 +19,18 @@ import (
 
 // maxSeriesPoints caps the chart payload; longer ranges are evenly downsampled.
 const maxSeriesPoints = 420
+
+const (
+	// maxAmount keeps the amount inside the DECIMAL(18,4) column and far from
+	// float overflow (an Inf result cannot be encoded as JSON).
+	maxAmount           = 1e12
+	maxTitleLength      = 255
+	maxNotesLength      = 1000
+	maxSymbolNameLength = 100
+	// maxScenariosPerUser bounds how much one account can store; each saved
+	// scenario carries up to maxSeriesPoints rows of chart data.
+	maxScenariosPerUser = 500
+)
 
 type compareRequest struct {
 	SymbolA      string  `json:"symbolA"`
@@ -109,7 +122,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req compareRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := respond.DecodeJSON(w, r, &req); err != nil {
 		respond.Error(w, http.StatusBadRequest, "Geçersiz istek gövdesi")
 		return
 	}
@@ -118,6 +131,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	req.SymbolB = finance.NormalizeStoredSymbol(req.SymbolB)
 	if req.SymbolA == "" || req.SymbolB == "" {
 		respond.Error(w, http.StatusBadRequest, "symbolA ve symbolB gerekli")
+		return
+	}
+	if !finance.ValidSymbol(req.SymbolA) || !finance.ValidSymbol(req.SymbolB) {
+		respond.Error(w, http.StatusBadRequest, "Geçersiz sembol")
 		return
 	}
 	if req.SymbolA == req.SymbolB {
@@ -131,6 +148,20 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	if req.Amount <= 0 {
 		req.Amount = 1000
 	}
+	if req.Amount > maxAmount {
+		respond.Error(w, http.StatusBadRequest, "Tutar çok büyük")
+		return
+	}
+	if respond.TooLong(req.Title, maxTitleLength) {
+		respond.Error(w, http.StatusBadRequest, "Başlık en fazla 255 karakter olabilir")
+		return
+	}
+	if respond.TooLong(req.Notes, maxNotesLength) {
+		respond.Error(w, http.StatusBadRequest, "Not en fazla 1000 karakter olabilir")
+		return
+	}
+	req.SymbolAName = truncateRunes(strings.TrimSpace(req.SymbolAName), maxSymbolNameLength)
+	req.SymbolBName = truncateRunes(strings.TrimSpace(req.SymbolBName), maxSymbolNameLength)
 	if req.AmountType != "QUANTITY" {
 		req.AmountType = "MONEY"
 	}
@@ -333,6 +364,21 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 
 		ctx, cancel := respond.Ctx()
 		defer cancel()
+
+		var saved int
+		if err := pool.QueryRow(ctx,
+			"SELECT COUNT(*) FROM comparison_scenarios WHERE user_id = $1", claims.UserID,
+		).Scan(&saved); err != nil {
+			respond.LogError("compare", "count scenarios", err)
+			respond.Error(w, http.StatusInternalServerError, "Senaryo kaydedilemedi")
+			return
+		}
+		if saved >= maxScenariosPerUser {
+			respond.Error(w, http.StatusConflict,
+				fmt.Sprintf("En fazla %d senaryo kaydedebilirsiniz, önce eskilerden bazılarını silin", maxScenariosPerUser))
+			return
+		}
+
 		shareToken := randomToken()
 		resultJSON, marshalErr := db.JSONParam(result)
 		if marshalErr != nil {
@@ -607,6 +653,16 @@ func nullStr(s string) any {
 		return nil
 	}
 	return s
+}
+
+// truncateRunes cuts a display label to max characters without splitting a
+// multi-byte letter.
+func truncateRunes(s string, max int) string {
+	runes := []rune(s)
+	if len(runes) <= max {
+		return s
+	}
+	return string(runes[:max])
 }
 
 func r2(v float64) float64 { return math.Round(v*100) / 100 }

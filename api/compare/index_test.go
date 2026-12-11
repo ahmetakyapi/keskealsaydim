@@ -7,6 +7,7 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -269,5 +270,45 @@ func TestSummarizeReportsDrawdown(t *testing.T) {
 	// 150 → 75 is a 50% fall from the peak.
 	if math.Abs(stats.maxDrawdown-50) > 0.01 {
 		t.Fatalf("expected a 50%% drawdown, got %v", stats.maxDrawdown)
+	}
+}
+
+func TestHandlerRejectsMalformedInputBeforeFetching(t *testing.T) {
+	stubHistory(t, func(symbol, _, _, _ string) (*finance.History, error) {
+		t.Fatalf("history must not be fetched for invalid input (symbol %q)", symbol)
+		return nil, nil
+	})
+
+	cases := map[string]string{
+		"null body":       `null`,
+		"path in symbol":  `{"symbolA":"../../v7","symbolB":"GARAN","startDate":"2026-01-01"}`,
+		"overlong symbol": `{"symbolA":"` + strings.Repeat("A", 21) + `","symbolB":"GARAN","startDate":"2026-01-01"}`,
+		"huge amount":     `{"symbolA":"THYAO","symbolB":"GARAN","startDate":"2026-01-01","amount":1e300}`,
+		"long title":      `{"symbolA":"THYAO","symbolB":"GARAN","startDate":"2026-01-01","title":"` + strings.Repeat("t", 256) + `"}`,
+		"long notes":      `{"symbolA":"THYAO","symbolB":"GARAN","startDate":"2026-01-01","notes":"` + strings.Repeat("n", 1001) + `"}`,
+		"oversized body":  `{"symbolA":"THYAO","symbolB":"GARAN","startDate":"2026-01-01","notes":"` + strings.Repeat("n", 70<<10) + `"}`,
+	}
+	for name, body := range cases {
+		t.Run(name, func(t *testing.T) {
+			rec := post(t, body)
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("expected 400, got %d (body %s)", rec.Code, rec.Body.String())
+			}
+		})
+	}
+}
+
+func TestHandlerTruncatesLongSymbolNames(t *testing.T) {
+	stubHistory(t, func(symbol, _, _, _ string) (*finance.History, error) {
+		return tryHistory(symbol, map[string]float64{"2026-01-01": 10, "2026-01-02": 12}), nil
+	})
+
+	rec := post(t, `{"symbolA":"THYAO","symbolB":"GARAN","startDate":"2026-01-01","endDate":"2026-01-02",
+		"symbolAName":"`+strings.Repeat("ş", 150)+`"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d (body %s)", rec.Code, rec.Body.String())
+	}
+	if got := len([]rune(decode(t, rec).SymbolAName)); got != maxSymbolNameLength {
+		t.Fatalf("expected name cut to %d characters, got %d", maxSymbolNameLength, got)
 	}
 }

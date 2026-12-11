@@ -1,13 +1,14 @@
 package handler
 
 import (
-	"encoding/json"
+	"errors"
 	"net/http"
 	"regexp"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"golang.org/x/crypto/bcrypt"
 	"keskealsaydim/pkg/auth"
 	"keskealsaydim/pkg/db"
@@ -29,8 +30,18 @@ var validExperienceLevels = map[string]bool{
 	"BEGINNER": true, "INTERMEDIATE": true, "ADVANCED": true, "EXPERT": true,
 }
 
+// dummyPasswordHash is a cost-12 bcrypt hash of a random throwaway string. A
+// login for an unknown e-mail is compared against it so that the response
+// takes as long as one for a real account, and timing does not reveal which
+// e-mail addresses are registered.
+const dummyPasswordHash = "$2a$12$hu237H6TMNZjeXEc3Y5IAOvN6HXEt96xhuJRT7Jrxo8X9q7eLKGc6"
+
 var (
 	loginLimit = respond.RateLimit{Name: "login", Max: 10, Window: 5 * time.Minute}
+	// loginIPLimit caps attempts per address across all e-mails: the per
+	// e-mail limit alone lets one client spray a common password over
+	// thousands of accounts.
+	loginIPLimit = respond.RateLimit{Name: "login-ip", Max: 50, Window: 5 * time.Minute}
 	// Registration is rarer and more expensive, so it gets a tighter budget.
 	registerLimit = respond.RateLimit{Name: "register", Max: 5, Window: time.Hour}
 	refreshLimit  = respond.RateLimit{Name: "refresh", Max: 60, Window: 5 * time.Minute}
@@ -68,7 +79,7 @@ type loginRequest struct {
 
 func handleLogin(w http.ResponseWriter, r *http.Request) {
 	var req loginRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := respond.DecodeJSON(w, r, &req); err != nil {
 		respond.Error(w, http.StatusBadRequest, "Geçersiz istek gövdesi")
 		return
 	}
@@ -76,7 +87,7 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 
 	// Limit per IP+email so one attacker cannot grind a single account, and a
 	// shared NAT cannot lock every user out either.
-	if !loginLimit.Allow(w, r, req.Email) {
+	if !loginIPLimit.Allow(w, r, "") || !loginLimit.Allow(w, r, req.Email) {
 		return
 	}
 
@@ -158,21 +169,28 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 		&unreadNotifications,
 	)
 	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			respond.LogError("auth/login", "load user", err)
+		}
+		// Spend the same bcrypt time as a real account would.
+		_ = bcrypt.CompareHashAndPassword([]byte(dummyPasswordHash), []byte(req.Password))
 		respond.Error(w, http.StatusUnauthorized, "E-posta veya şifre hatalı")
 		return
 	}
 
-	if !isActive {
-		respond.Error(w, http.StatusForbidden, "Hesabınız devre dışı bırakılmış")
-		return
-	}
-
+	// The password is checked before the account state, so a disabled
+	// account is only revealed to someone who already knows its password.
 	if len(req.Password) > maxPasswordBytes {
 		respond.Error(w, http.StatusUnauthorized, "E-posta veya şifre hatalı")
 		return
 	}
 	if err := bcrypt.CompareHashAndPassword([]byte(passwordHash), []byte(req.Password)); err != nil {
 		respond.Error(w, http.StatusUnauthorized, "E-posta veya şifre hatalı")
+		return
+	}
+
+	if !isActive {
+		respond.Error(w, http.StatusForbidden, "Hesabınız devre dışı bırakılmış")
 		return
 	}
 
@@ -241,7 +259,7 @@ type registerRequest struct {
 
 func handleRegister(w http.ResponseWriter, r *http.Request) {
 	var req registerRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := respond.DecodeJSON(w, r, &req); err != nil {
 		respond.Error(w, http.StatusBadRequest, "Geçersiz istek gövdesi")
 		return
 	}
@@ -383,7 +401,7 @@ type refreshRequest struct {
 
 func handleRefresh(w http.ResponseWriter, r *http.Request) {
 	var req refreshRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.RefreshToken == "" {
+	if err := respond.DecodeJSON(w, r, &req); err != nil || req.RefreshToken == "" {
 		respond.Error(w, http.StatusBadRequest, "refreshToken gerekli")
 		return
 	}
@@ -494,7 +512,7 @@ func handleLogout(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req logoutRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.RefreshToken == "" {
+	if err := respond.DecodeJSON(w, r, &req); err != nil || req.RefreshToken == "" {
 		respond.Error(w, http.StatusBadRequest, "refreshToken gerekli")
 		return
 	}

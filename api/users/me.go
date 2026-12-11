@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -18,8 +17,16 @@ import (
 
 const (
 	minPasswordLength = 8
-	bcryptCost        = 12
+	// bcrypt rejects anything past 72 bytes (ErrPasswordTooLong), which used
+	// to surface as a 500; it is a validation error.
+	maxPasswordBytes = 72
+	bcryptCost       = 12
 )
+
+// passwordCheckLimit throttles the routes that verify the current password
+// (password change, account deletion), so a stolen access token cannot be used
+// to brute-force the password behind it.
+var passwordCheckLimit = respond.RateLimit{Name: "password-check", Max: 10, Window: 15 * time.Minute}
 
 var (
 	validExperienceLevels = map[string]bool{
@@ -174,7 +181,7 @@ func getProfile(w http.ResponseWriter, claims *auth.Claims) {
 
 func updateProfile(w http.ResponseWriter, r *http.Request, claims *auth.Claims) {
 	var req updateProfileRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := respond.DecodeJSON(w, r, &req); err != nil {
 		respond.Error(w, http.StatusBadRequest, "Geçersiz istek gövdesi")
 		return
 	}
@@ -324,7 +331,7 @@ type passwordRequest struct {
 
 func changePassword(w http.ResponseWriter, r *http.Request, claims *auth.Claims) {
 	var req passwordRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := respond.DecodeJSON(w, r, &req); err != nil {
 		respond.Error(w, http.StatusBadRequest, "Geçersiz istek gövdesi")
 		return
 	}
@@ -335,6 +342,11 @@ func changePassword(w http.ResponseWriter, r *http.Request, claims *auth.Claims)
 	if len(req.NewPassword) < minPasswordLength {
 		respond.Error(w, http.StatusBadRequest,
 			fmt.Sprintf("Yeni şifre en az %d karakter olmalı", minPasswordLength))
+		return
+	}
+	if len(req.NewPassword) > maxPasswordBytes {
+		respond.Error(w, http.StatusBadRequest,
+			fmt.Sprintf("Yeni şifre çok uzun, en fazla %d bayt olabilir", maxPasswordBytes))
 		return
 	}
 	if req.NewPassword == req.CurrentPassword {
@@ -350,6 +362,10 @@ func changePassword(w http.ResponseWriter, r *http.Request, claims *auth.Claims)
 	}
 	ctx, cancel := respond.Ctx()
 	defer cancel()
+
+	if !passwordCheckLimit.AllowAccount(w, claims.UserID.String()) {
+		return
+	}
 
 	var currentHash string
 	if err := pool.QueryRow(ctx,
@@ -418,7 +434,7 @@ type deleteAccountRequest struct {
 
 func deleteAccount(w http.ResponseWriter, r *http.Request, claims *auth.Claims) {
 	var req deleteAccountRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := respond.DecodeJSON(w, r, &req); err != nil {
 		respond.Error(w, http.StatusBadRequest, "Geçersiz istek gövdesi")
 		return
 	}
@@ -439,6 +455,10 @@ func deleteAccount(w http.ResponseWriter, r *http.Request, claims *auth.Claims) 
 	}
 	ctx, cancel := respond.Ctx()
 	defer cancel()
+
+	if !passwordCheckLimit.AllowAccount(w, claims.UserID.String()) {
+		return
+	}
 
 	var hash string
 	if err := pool.QueryRow(ctx,

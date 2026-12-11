@@ -8,9 +8,28 @@ import (
 	"os"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 const DefaultTimeout = 15 * time.Second
+
+// MaxBodyBytes caps every JSON request body. The largest legitimate payload
+// (a compare request with a title and notes) is well under 8 KB; without a cap
+// a single request could make the function buffer megabytes and store them.
+const MaxBodyBytes = 64 << 10
+
+// DecodeJSON reads at most MaxBodyBytes from the request body into dst.
+// Callers answer any error with their own 400 message.
+func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
+	r.Body = http.MaxBytesReader(w, r.Body, MaxBodyBytes)
+	return json.NewDecoder(r.Body).Decode(dst)
+}
+
+// TooLong reports whether s, trimmed, has more than max characters (runes, so
+// Turkish letters count once).
+func TooLong(s string, max int) bool {
+	return utf8.RuneCountInString(strings.TrimSpace(s)) > max
+}
 
 // Ctx returns a context.Background with DefaultTimeout.
 func Ctx() (context.Context, context.CancelFunc) {

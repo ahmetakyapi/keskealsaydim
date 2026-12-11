@@ -30,11 +30,22 @@ type RateLimit struct {
 // If no cache backend is configured the limiter fails open: a personal
 // deployment without Redis should still be able to log in.
 func (rl RateLimit) Allow(w http.ResponseWriter, r *http.Request, extraKey string) bool {
+	return rl.AllowIdentity(w, hashIdentity(ClientIP(r), extraKey))
+}
+
+// AllowAccount is Allow keyed on an account alone, not the caller's address,
+// for checks that must hold however many addresses the caller rotates through.
+func (rl RateLimit) AllowAccount(w http.ResponseWriter, accountID string) bool {
+	return rl.AllowIdentity(w, hashIdentity("account", accountID))
+}
+
+// AllowIdentity counts one attempt against an already-hashed identity.
+func (rl RateLimit) AllowIdentity(w http.ResponseWriter, identity string) bool {
 	if !cache.Available() {
 		return true
 	}
 
-	key := fmt.Sprintf("rl:%s:%s", rl.Name, hashIdentity(ClientIP(r), extraKey))
+	key := fmt.Sprintf("rl:%s:%s", rl.Name, identity)
 	count, ok := cache.Incr(key, rl.Window)
 	if !ok {
 		return true

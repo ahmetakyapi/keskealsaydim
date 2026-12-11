@@ -15,6 +15,11 @@ import (
 	"keskealsaydim/pkg/respond"
 )
 
+const (
+	maxPage        = 10000
+	maxNotesLength = 1000
+)
+
 type scenarioRow struct {
 	ID          uuid.UUID       `json:"id"`
 	SymbolA     string          `json:"symbolA"`
@@ -82,6 +87,10 @@ func listScenarios(w http.ResponseWriter, r *http.Request, claims *auth.Claims) 
 	size, _ := strconv.Atoi(q.Get("size"))
 	if page < 0 {
 		page = 0
+	}
+	// A huge page would overflow page*size into a negative OFFSET (a 500).
+	if page > maxPage {
+		page = maxPage
 	}
 	if size <= 0 || size > 50 {
 		size = 10
@@ -180,7 +189,7 @@ type scenarioUpdate struct {
 
 func updateScenario(w http.ResponseWriter, r *http.Request, claims *auth.Claims, scenarioID uuid.UUID) {
 	var req scenarioUpdate
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := respond.DecodeJSON(w, r, &req); err != nil {
 		respond.Error(w, http.StatusBadRequest, "Geçersiz istek gövdesi")
 		return
 	}
@@ -202,6 +211,10 @@ func updateScenario(w http.ResponseWriter, r *http.Request, claims *auth.Claims,
 		sets = append(sets, fmt.Sprintf("title = $%d", len(args)))
 	}
 	if req.Notes != nil {
+		if respond.TooLong(*req.Notes, maxNotesLength) {
+			respond.Error(w, http.StatusBadRequest, "Not en fazla 1000 karakter olabilir")
+			return
+		}
 		args = append(args, nullStr(strings.TrimSpace(*req.Notes)))
 		sets = append(sets, fmt.Sprintf("notes = $%d", len(args)))
 	}

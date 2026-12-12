@@ -118,3 +118,22 @@ Names only (see `.env.example`): required `DATABASE_URL`, `JWT_SECRET` (32+ char
 Optional: `DB_MAX_CONNS` (default 4), `UPSTASH_REDIS_REST_URL` +
 `UPSTASH_REDIS_REST_TOKEN` (without them cache and auth rate limiting are off),
 `FRONTEND_URL` (comma-separated allowed), `VITE_API_URL` (default `/api`).
+
+## CI ve test (12 Aralık 2026)
+
+GitHub Actions dakikaları kıt (hesap kotasının %90'ı 12 Aralık'ta doldu);
+sahibinin bütün repolarında aynı kural.
+
+- **Önce yerelde:** push'tan önce `go vet ./... && go test ./...` ve
+  `cd frontend && npm run lint && npm run test && npm run build` geçer. CI
+  hatayı ilk bulan yer değil, son kontrol.
+- **Push başına bir koşu:** düzeltme commit commit gönderilmez; yerelde
+  doğrulanır, tek push'la gider. Az ve büyük PR: iş küçük PR'lara bölünmez.
+- **Tek iş akışı, tek iş:** `.github/workflows/ci.yml`; şekil kurulum
+  (önbellekli) → lint/typecheck → birim testleri → build. Yeni test yeni
+  iş akışı, iş ya da matrix değil, oraya adım olarak (çoğunlukla var olan
+  `go test` / `npm test` içine) girer; yalnız gerçek bir davranışı
+  koruyorsa, hızlıysa ve ağ/veritabanı istemiyorsa eklenir.
+- Taslak PR'da koşmaz ("Ready for review" ile koşar). Yalnız belge
+  değişince koşmaz. `main`de yalnız doğrudan push'ta koşar; PR'dan gelen
+  birleştirme commit'inde PR'ın koşusu yeter.

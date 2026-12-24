@@ -1,23 +1,23 @@
-import { COLUMNS, type Ridge } from '@/lib/ridge';
+import { labToCss, tokenToLab, type Lab } from '@/lib/oklab';
+import { COLUMNS, besides, type Ridge } from '@/lib/ridge';
+import type { ResolvedTheme } from '@/stores/themeStore';
+import { deeper, gradient, heightAt, mixFace, outline, paintLand, type Face } from './land';
 
 /**
- * Paints ridges as a layered landscape: every face is cut into flat strata
- * that follow its edge and grow lighter towards the foot. No blur anywhere.
- *
- * One WebGL context serves every scene in the app. It draws off-screen and is
- * copied into each scene's own 2D canvas, because browsers drop contexts when
- * a page opens many of them. Nothing runs unless a scene asks for a frame.
+ * Paints a scene: a sky that warms towards the horizon, one sun, and ridges of
+ * folded land in front of it. Drawn at the screen's own pixels, and only when
+ * a scene asks for a frame.
  */
-
-export const MAX_RIDGES = 8;
 
 export interface SceneRidge {
   heights: Ridge;
-  /** 0 far away … 1 closest: ink strength and how much it follows the pointer. */
+  /** 0 far away … 1 closest: how deep its colour is and how much it moves. */
   near: number;
-  /** The line colour this land belongs to. */
-  tint?: 'a' | 'b';
-  /** Stops at `today`; far ridges run the full width. */
+  /** Whose land it is: yours, or the one you wish you had. None is neutral. */
+  tone?: 'a' | 'b';
+  /** How much of that colour shows, 0 … 1. */
+  glow?: number;
+  /** Stops at `today`; far ridges run past both sides. */
   ends?: boolean;
 }
 
@@ -25,243 +25,214 @@ export interface SceneFrame {
   /** Far to near. */
   ridges: SceneRidge[];
   today: number;
-  sun: [number, number];
-  /** Ends on a clean edge instead of running into the page. */
-  framed: boolean;
-  /** Pointer or scroll offset, about -1 … 1. */
+  /** Centre, as fractions of the scene, and radius in CSS pixels. */
+  sun: [number, number, number];
+  /** Pointer offset, about -1 … 1. Only the far mountains answer to it. */
   drift: [number, number];
+  /** Canvas pixels per CSS pixel. */
+  scale: number;
 }
 
-type Rgb = [number, number, number];
-export type ScenePalette = Record<
-  'skyTop' | 'skyLow' | 'inkFar' | 'inkNear' | 'sun' | 'mist' | 'tintA' | 'tintB',
-  Rgb
->;
-
-const VERTEX = `#version 300 es
-in vec2 p; out vec2 uv;
-void main(){ uv = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
-
-const FRAGMENT = `#version 300 es
-precision highp float;
-#define STEP .042
-in vec2 uv; out vec4 color;
-uniform sampler2D heights;
-uniform vec2 size, sun, drift;
-uniform float today, melt;
-uniform int count;
-uniform vec4 ridge[${MAX_RIDGES}]; // near, tint, ends
-uniform vec3 skyTop, skyLow, inkFar, inkNear, sunColor, mist, tintA, tintB;
-
-float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-
-float at(int row, float x){
-  float c = clamp(x, 0., 1.) * ${COLUMNS - 1}.;
-  int i = int(c);
-  return mix(texelFetch(heights, ivec2(i, row), 0).r,
-             texelFetch(heights, ivec2(min(i + 1, ${COLUMNS - 1}), row), 0).r, fract(c));
+export interface ScenePalette {
+  /** From the top down to the horizon. */
+  sky: [Lab, Lab, Lab];
+  sun: Lab;
+  /** The rings around it. */
+  halo: Lab;
+  /** Lit and shaded face, for the farthest and the nearest neutral ridge. */
+  far: { lit: [Face, Face]; shade: [Face, Face] };
+  a: { lit: Face; shade: Face; line: Lab };
+  b: { lit: Face; shade: Face; line: Lab };
+  /** Runs beside a line where gold and silver would meet at one lightness. */
+  seam: Lab;
+  /** The pattern of all days: weakest to strongest lead, and what is not chosen. */
+  weave: Record<'a' | 'b', { steps: [Lab, Lab, Lab]; aside: Lab }>;
 }
 
-void main(){
-  float ratio = size.x / size.y;
-  float px = 1. / size.y;
+/** All in CSS pixels. Thickness of the cut at today. */
+const CUT = 9;
+/** Width of a data line, and of the seam on each side of it. */
+const LINE = 2.25;
+const SEAM = 1.25;
+/** How far scenery runs past the picture, so it never shows an end. */
+const PAST = 56;
+/** Two lines closer than this are one line. */
+const TOUCH = 1.75;
+/** How much darker your land is below what the other share would have made. */
+const LEAD = 0.3;
 
-  // Near to far, stopping at the first solid face: what is hidden costs nothing.
-  vec3 col = vec3(0.);
-  float open = 1.;
-  for (int i = count - 1; i >= 0 && open > .004; i--) {
-    if (ridge[i].z > .5 && uv.x > today + px) continue;
-    float near = ridge[i].x;
-    float x = uv.x + drift.x * near * .008;
-    float lift = drift.y * near * .006;
-    float below = at(i, x) + lift - uv.y;
-    if (below < -px) continue;
-
-    // Strata: the edge repeats down the face, rounder with every layer, each
-    // one a flat step lighter. All of it is drawn at the screen's own pixels.
-    float w = .004 + max(below, 0.) * .11;
-    float left = at(i, x - w), right = at(i, x + w);
-    float smoothed = (at(i, x - w * 3.) + at(i, x - w * 2.) + left + at(i, x) +
-                      right + at(i, x + w * 2.) + at(i, x + w * 3.)) / 7.;
-    float slope = (right - left) / (2. * w * ratio);
-    float layer = max(0., smoothed + lift - uv.y) / STEP;
-    float edge = px / STEP * sqrt(1. + slope * slope);
-    float band = floor(layer) + smoothstep(1. - edge, 1., fract(layer));
-
-    vec3 ink = mix(inkFar, inkNear, near);
-    vec3 tint = ridge[i].y > 1.5 ? tintB : tintA;
-    if (ridge[i].y > .5) ink = mix(ink, tint, ridge[i].y > 1.5 ? .54 : .15);
-    vec3 body = mix(mist, ink, pow(mix(.8, .87, near), band));
-
-    float ends = ridge[i].z > .5 ? smoothstep(today + .5 / size.x, today - .5 / size.x, uv.x) : 1.;
-    float cover = smoothstep(-px, px, below) * ends;
-    col += body * cover * open;
-    open *= 1. - cover;
-  }
-
-  if (open > .004) {
-    vec3 sky = mix(skyLow, skyTop, smoothstep(.25, 1., uv.y));
-    float away = length((uv - sun - drift * .006) * vec2(ratio, 1.));
-    sky = mix(sky, sunColor, .2 * exp(-away * 2.6));
-    sky = mix(sky, sunColor, smoothstep(.062 + px, .062 - px, away));
-    col += sky * open;
-  }
-
-  // The foot runs into the page's own ground, unless the scene is a picture.
-  col = mix(col, mist, smoothstep(.15, .06, uv.y) * melt);
-  col += (hash(uv * size) - .5) / 255.;
-  color = vec4(col, 1.);
-}`;
-
-const UNIFORMS = [
-  'size',
-  'sun',
-  'drift',
-  'today',
-  'melt',
-  'count',
-  'ridge',
-  'skyTop',
-  'skyLow',
-  'inkFar',
-  'inkNear',
-  'sunColor',
-  'mist',
-  'tintA',
-  'tintB',
-] as const;
-
-interface Engine {
-  gl: WebGL2RenderingContext;
-  canvas: HTMLCanvasElement;
-  at: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>;
-}
-
-let engine: Engine | null | undefined;
-
-function boot(): Engine | null {
-  const canvas = document.createElement('canvas');
-  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false });
-  if (!gl) return null;
-
-  const program = gl.createProgram();
-  if (!program) return null;
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, VERTEX],
-    [gl.FRAGMENT_SHADER, FRAGMENT],
-  ] as const) {
-    const shader = gl.createShader(type);
-    if (!shader) return null;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    console.error('Scene shader:', gl.getProgramInfoLog(program));
-    return null;
-  }
-  gl.useProgram(program);
-
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const position = gl.getAttribLocation(program, 'p');
-  gl.enableVertexAttribArray(position);
-  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  for (const key of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER])
-    gl.texParameteri(gl.TEXTURE_2D, key, gl.NEAREST);
-  for (const key of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
-    gl.texParameteri(gl.TEXTURE_2D, key, gl.CLAMP_TO_EDGE);
-  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R32F, COLUMNS, MAX_RIDGES);
-
-  // A lost context is rebuilt on the next frame that needs one.
-  canvas.addEventListener('webglcontextlost', () => {
-    engine = undefined;
-  });
-
-  const at = Object.fromEntries(
-    UNIFORMS.map((name) => [name, gl.getUniformLocation(program, name)])
-  ) as Engine['at'];
-  return { gl, canvas, at };
-}
-
-const texels = new Float32Array(COLUMNS * MAX_RIDGES);
-const params = new Float32Array(MAX_RIDGES * 4);
-
-/** Paints one frame. False when WebGL2 is missing; the CSS sky then stands alone. */
 export function paint(
   target: HTMLCanvasElement,
-  { ridges, today, sun, framed, drift }: SceneFrame,
+  { ridges, today, sun, drift, scale }: SceneFrame,
   palette: ScenePalette
-): boolean {
-  if (engine === undefined) engine = boot();
+): void {
   const context = target.getContext('2d', { alpha: false });
-  if (!engine || !context) return false;
-  const { gl, canvas, at } = engine;
+  if (!context) return;
   const { width, height } = target;
 
-  // Only ever grows, so scenes of different sizes do not fight over it.
-  if (canvas.width < width) canvas.width = width;
-  if (canvas.height < height) canvas.height = height;
-  gl.viewport(0, 0, width, height);
+  // The warm end of the sky sits where the farthest mountains begin.
+  const back = ridges.find((ridge) => !ridge.ends)?.heights;
+  const horizon = back ? back.reduce((sum, value) => sum + value, 0) / COLUMNS : 0.3;
+  context.fillStyle = gradient(context, 0, (1 - horizon) * height, ...palette.sky);
+  context.fillRect(0, 0, width, height);
 
-  const count = Math.min(ridges.length, MAX_RIDGES);
-  for (let i = 0; i < count; i += 1) {
-    const { heights, near, tint, ends } = ridges[i];
-    texels.set(heights, i * COLUMNS);
-    params.set([near, tint === 'a' ? 1 : tint === 'b' ? 2 : 0, ends ? 1 : 0, 0], i * 4);
+  const [sunX, sunY, radius] = [sun[0] * width, (1 - sun[1]) * height, sun[2] * scale];
+  for (const [size, alpha, color] of [
+    [2.5, 0.22, palette.halo],
+    [1.5, 0.28, palette.halo],
+    [1, 1, palette.sun],
+  ] as const) {
+    context.fillStyle = labToCss(color);
+    context.globalAlpha = alpha;
+    context.beginPath();
+    context.arc(sunX, sunY, radius * size, 0, Math.PI * 2);
+    context.fill();
   }
-  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, COLUMNS, MAX_RIDGES, gl.RED, gl.FLOAT, texels);
+  context.globalAlpha = 1;
 
-  gl.uniform4fv(at.ridge, params);
-  gl.uniform1i(at.count, count);
-  gl.uniform1f(at.today, today);
-  gl.uniform1f(at.melt, framed ? 0 : 1);
-  gl.uniform2f(at.size, width, height);
-  gl.uniform2fv(at.sun, sun);
-  gl.uniform2fv(at.drift, drift);
-  gl.uniform3fv(at.skyTop, palette.skyTop);
-  gl.uniform3fv(at.skyLow, palette.skyLow);
-  gl.uniform3fv(at.inkFar, palette.inkFar);
-  gl.uniform3fv(at.inkNear, palette.inkNear);
-  gl.uniform3fv(at.sunColor, palette.sun);
-  gl.uniform3fv(at.mist, palette.mist);
-  gl.uniform3fv(at.tintA, palette.tintA);
-  gl.uniform3fv(at.tintB, palette.tintB);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  // On whole pixels, or whatever stands behind shines through the cut's edges.
+  const end = Math.round(today * width);
+  const depth = Math.round(CUT * scale);
+  const yours = ridges.find((ridge) => ridge.ends && ridge.tone === 'a')?.heights;
+  const other = ridges.find((ridge) => ridge.ends && ridge.tone === 'b');
+  const clear = yours && other ? besides(yours, other.heights, (TOUCH * scale) / height) : null;
+  const drawn = ridges.map((ridge) =>
+    clear && ridge === other ? { ...ridge, heights: clear } : ridge
+  );
 
-  context.drawImage(canvas, 0, canvas.height - height, width, height, 0, 0, width, height);
-  return true;
-}
+  const flatX = (column: number) => (column / (COLUMNS - 1)) * width;
+  const flatY = (value: number) => (1 - value) * height;
+  for (const { heights, near, tone, glow = 1, ends } of drawn) {
+    let lit = mixFace(palette.far.lit[0], palette.far.lit[1], near);
+    let shade = mixFace(palette.far.shade[0], palette.far.shade[1], near);
+    if (tone) {
+      lit = mixFace(lit, palette[tone].lit, glow);
+      shade = mixFace(shade, palette[tone].shade, glow);
+    }
 
-/** `220 6% 7%` as the 0–1 triple the shader wants. */
-export function hslToRgb(token: string): Rgb {
-  const [h, s, l] = token
-    .trim()
-    .split(/[\s/]+/)
-    .map(parseFloat);
-  const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
-  const channel = (n: number) => {
-    const k = (n + h / 30) % 12;
-    return l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    // Data keeps its place; what stands behind it gives way to the pointer.
+    const loose = ends ? 0 : 0.35 + near;
+    const past = ends ? 0 : PAST * scale;
+    const shiftX = -drift[0] * loose * 7 * scale;
+    const shiftY = drift[1] * loose * 4 * scale;
+    paintLand(context, {
+      heights,
+      xOf: (column) => (column / (COLUMNS - 1)) * (width + 2 * past) - past + shiftX,
+      yOf: (value) => flatY(value) + shiftY,
+      left: 0,
+      right: end < width - 1 ? end : width,
+      ground: height + Math.max(0, shiftY),
+      sunX,
+      reach: width,
+      lit,
+      shade,
+      scale,
+    });
+
+    // Where the data stops the land is cut, and the cut has a thickness.
+    if (today < 1) {
+      const y = ends
+        ? flatY(heightAt(heights, today * (COLUMNS - 1)))
+        : flatY(heightAt(heights, ((end - shiftX + past) / (width + 2 * past)) * (COLUMNS - 1))) +
+          shiftY;
+      context.fillStyle = gradient(context, y, height, deeper(shade[0]), deeper(shade[1], 0.84));
+      context.beginPath();
+      context.moveTo(end, y);
+      context.lineTo(end + depth, y + depth * 0.7);
+      context.lineTo(end + depth, height);
+      context.lineTo(end, height);
+      context.fill();
+    }
+  }
+
+  // Where yours is ahead, what the other would have made is the darker part of
+  // your land, so the lead stays a band you can see.
+  if (yours && clear) {
+    const under = outline({ heights: clear, xOf: flatX, yOf: flatY, ground: height });
+    context.save();
+    context.beginPath();
+    context.rect(0, 0, end, height);
+    context.clip();
+    context.clip(outline({ heights: yours, xOf: flatX, yOf: flatY, ground: height }));
+    context.fillStyle = labToCss(deeper(palette.a.shade[1], 0.8));
+    context.globalAlpha = LEAD;
+    context.fill(under);
+    context.restore();
+  }
+
+  // The lines come last: where one ridge hides another, its line still shows.
+  context.lineJoin = 'round';
+  context.lineCap = 'round';
+  const last = today * (COLUMNS - 1);
+  const crest = (heights: Ridge) => {
+    const path = new Path2D();
+    for (let i = 0; i <= last; i += 1) path.lineTo(flatX(i), flatY(heights[i]));
+    path.lineTo(end, flatY(heightAt(heights, last)));
+    return path;
   };
-  return [channel(0), channel(8), channel(4)];
+  const stroke = (path: Path2D, color: Lab, wide: number) => {
+    context.strokeStyle = labToCss(color);
+    context.lineWidth = wide * scale;
+    context.stroke(path);
+  };
+  // Yours first, so that where the two are one the wish is the line you see.
+  for (const { heights, tone, glow = 1, ends } of [...drawn].reverse()) {
+    if (!tone || glow <= 0) continue;
+    const path = crest(heights);
+    context.globalAlpha = glow;
+    if (tone === 'a') stroke(path, palette.seam, LINE + 2 * SEAM);
+    else if (ends && yours) {
+      context.save();
+      context.clip(outline({ heights: yours, xOf: flatX, yOf: flatY, ground: height }));
+      stroke(path, palette.seam, LINE + 2 * SEAM);
+      context.restore();
+    }
+    stroke(path, palette[tone].line, LINE);
+  }
+  context.globalAlpha = 1;
 }
 
 /** Reads the scene's colours off the page, so both themes stay in index.css. */
 export function readScenePalette(): ScenePalette {
   const style = getComputedStyle(document.documentElement);
-  const token = (name: string) => hslToRgb(style.getPropertyValue(name));
+  const token = (name: string) => tokenToLab(style.getPropertyValue(name));
+  const face = (name: string): Face => [token(name), token(`${name}-foot`)];
   return {
-    skyTop: token('--sky-top'),
-    skyLow: token('--sky-low'),
-    inkFar: token('--ink-far'),
-    inkNear: token('--ink-near'),
+    sky: [token('--sky-top'), token('--sky-mid'), token('--sky-low')],
     sun: token('--sun'),
-    mist: token('--background'),
-    tintA: token('--line-a'),
-    tintB: token('--line-b'),
+    halo: token('--halo'),
+    far: {
+      lit: [face('--back-lit'), face('--front-lit')],
+      shade: [face('--back-shade'), face('--front-shade')],
+    },
+    a: {
+      lit: face('--land-a-lit'),
+      shade: face('--land-a-shade'),
+      line: token('--line-a'),
+    },
+    b: {
+      lit: face('--land-b-lit'),
+      shade: face('--land-b-shade'),
+      line: token('--line-b'),
+    },
+    seam: token('--seam'),
+    weave: {
+      a: {
+        steps: [token('--weave-a-1'), token('--weave-a-2'), token('--line-a')],
+        aside: token('--input'),
+      },
+      b: {
+        steps: [token('--weave-b-1'), token('--weave-b-2'), token('--line-b')],
+        aside: token('--muted'),
+      },
+    },
   };
+}
+
+let read: { theme: ResolvedTheme; palette: ScenePalette } | null = null;
+
+/** The same, read once per theme: a page may hold a dozen small pictures. */
+export function scenePaletteFor(theme: ResolvedTheme): ScenePalette {
+  if (read?.theme !== theme) read = { theme, palette: readScenePalette() };
+  return read.palette;
 }

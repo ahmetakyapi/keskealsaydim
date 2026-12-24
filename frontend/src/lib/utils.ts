@@ -12,26 +12,8 @@ export * from './format';
 /** Motion curve shared by every Framer Motion transition in the app. */
 export const EASE_BRAND = [0.22, 1, 0.36, 1] as const;
 
-export const fadeInUp = {
-  hidden: { opacity: 0, y: 12 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.4, ease: EASE_BRAND },
-  },
-} as const;
-
-export const staggerChildren = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.05 } },
-} as const;
-
 export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email.trim());
-}
-
-export function truncate(text: string, length: number): string {
-  return text.length <= length ? text : `${text.slice(0, length)}…`;
 }
 
 /**
@@ -67,25 +49,6 @@ export function normalizeSymbolInput(value: string): string {
     .replace(/[ıi]/g, 'I')
     .toUpperCase()
     .replace(/[^A-Z0-9.\-=^]/g, '');
-}
-
-export function debounce<T extends (...args: never[]) => void>(
-  func: T,
-  waitFor: number
-): ((...args: Parameters<T>) => void) & { cancel: () => void } {
-  let timeout: ReturnType<typeof setTimeout> | undefined;
-  const debounced = (...args: Parameters<T>) => {
-    if (timeout) clearTimeout(timeout);
-    timeout = setTimeout(() => func(...args), waitFor);
-  };
-  debounced.cancel = () => {
-    if (timeout) clearTimeout(timeout);
-  };
-  return debounced;
-}
-
-export function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /** Derives up to two initials from a display name, for avatar fallbacks. */

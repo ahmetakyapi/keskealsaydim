@@ -134,7 +134,7 @@ function PortfolioDemo({ data }: { data: Showcase }) {
           wide ? { today: 0.8, top: 0.5, floor: 0.15 } : { today: 0.68, top: 0.38, floor: 0.15 }
         }
         sun={wide ? [0.86, 0.62] : [0.84, 0.5]}
-        className="h-full min-h-[42rem] rounded-[2rem]"
+        className="h-full min-h-[42rem] overflow-hidden rounded-[2rem] bg-card ring-1 ring-inset ring-border"
       >
         <div className="pointer-events-none relative p-6 sm:p-8 [&_button]:pointer-events-auto">
           <h3 className="display text-[clamp(1.75rem,3.2vw,3rem)]">Portföyünüz mü Altın mı?</h3>

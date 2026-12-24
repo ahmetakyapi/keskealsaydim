@@ -1,0 +1,1303 @@
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index b897e3e..df12a5e 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -1,351 +1,129 @@
+-import { lazy, Suspense, useEffect, useRef } from 'react';
+-import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
+-import { AnimatePresence } from 'framer-motion';
+-import { useAuthStore } from '@/stores/authStore';
+-import { useThemeStore } from '@/stores/themeStore';
+-import { Toaster } from '@/components/ui/toaster';
+-import { TooltipProvider } from '@/components/ui/tooltip';
++import { lazy, Suspense, useEffect } from 'react';
++import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
++import { BrandLogo } from '@/components/BrandLogo';
+ import { ErrorBoundary } from '@/components/ErrorBoundary';
+-import { PageLoadingState } from '@/components/ui/skeleton';
+ import { RouteFade } from '@/components/fx/RouteFade';
+-import { Preloader } from '@/components/fx/Preloader';
+ import { TopLoader } from '@/components/fx/TopLoader';
+-import { usePendingSignal } from '@/hooks/usePendingSignal';
++import { Bar } from '@/components/layout/Bar';
++import { Page } from '@/components/layout/Page';
++import { Toaster } from '@/components/ui/toaster';
++import { TooltipProvider } from '@/components/ui/tooltip';
++import { useScrollMemory } from '@/hooks/useScrollMemory';
+ import { safeNextPath } from '@/lib/next-path';
+-import { GlobalPointerFx } from '@/components/fx/GlobalPointerFx';
+-
+-const loaders = {
+-  landing: () => import('@/pages/LandingPage'),
+-  login: () => import('@/pages/LoginPage'),
+-  register: () => import('@/pages/RegisterPage'),
+-  layout: () => import('@/components/layout/DashboardLayout'),
+-  dashboard: () => import('@/pages/DashboardPage'),
+-  compare: () => import('@/pages/ComparePage'),
+-  portfolio: () => import('@/pages/PortfolioPage'),
+-  watchlist: () => import('@/pages/WatchlistPage'),
+-  market: () => import('@/pages/MarketPage'),
+-  stock: () => import('@/pages/StockDetailPage'),
+-  alerts: () => import('@/pages/AlertsPage'),
+-  notifications: () => import('@/pages/NotificationsPage'),
+-  settings: () => import('@/pages/SettingsPage'),
+-  shared: () => import('@/pages/SharedScenarioPage'),
+-  notFound: () => import('@/pages/NotFoundPage'),
+-} as const;
++import {
++  APP_PAGES,
++  DOOR_PAGES,
++  loadFrame,
++  OPEN_PAGES,
++  warmAllPages,
++  type Load,
++} from '@/routes';
++import { useAuthStore } from '@/stores/authStore';
++import { trackPending } from '@/stores/motionStore';
+ 
+-const LandingPage = lazy(loaders.landing);
+-const LoginPage = lazy(loaders.login);
+-const RegisterPage = lazy(loaders.register);
+-const DashboardLayout = lazy(loaders.layout);
+-const DashboardPage = lazy(loaders.dashboard);
+-const ComparePage = lazy(loaders.compare);
+-const PortfolioPage = lazy(loaders.portfolio);
+-const WatchlistPage = lazy(loaders.watchlist);
+-const MarketPage = lazy(loaders.market);
+-const StockDetailPage = lazy(loaders.stock);
+-const AlertsPage = lazy(loaders.alerts);
+-const NotificationsPage = lazy(loaders.notifications);
+-const SettingsPage = lazy(loaders.settings);
+-const SharedScenarioPage = lazy(loaders.shared);
+-const NotFoundPage = lazy(loaders.notFound);
++const DashboardLayout = lazy(loadFrame);
+ 
+-/**
+- * Warms every route chunk once the browser is idle, so a page transition
+- * never has to stop mid-fade to download the page it is revealing.
+- */
+-function usePrefetchRoutes() {
+-  useEffect(() => {
+-    const idle =
+-      window.requestIdleCallback ?? ((callback: () => void) => window.setTimeout(callback, 1500));
+-    const handle = idle(() => {
+-      Object.values(loaders).forEach((load) => void load().catch(() => undefined));
+-    });
+-    return () => {
+-      if (window.cancelIdleCallback) window.cancelIdleCallback(handle as number);
+-      else window.clearTimeout(handle as number);
+-    };
+-  }, []);
++/** One `Route` per page; a page whose code is still on its way counts for the top line. */
++function routesOf(pages: Record<string, Load>) {
++  return Object.entries(pages).map(([path, load]) => {
++    const Screen = lazy(() => trackPending(load()));
++    return <Route key={path} path={path} element={<Screen />} />;
++  });
+ }
+ 
+-/** Paths that render inside the app shell. They share one transition key. */
+-const APP_PREFIXES = [
+-  '/dashboard',
+-  '/compare',
+-  '/portfolio',
+-  '/watchlist',
+-  '/market',
+-  '/stocks',
+-  '/alerts',
+-  '/notifications',
+-  '/settings',
+-];
++const APP_ROUTES = routesOf(APP_PAGES);
++const DOOR_ROUTES = routesOf(DOOR_PAGES);
++const OPEN_ROUTES = routesOf(OPEN_PAGES);
+ 
+-function worldOf(pathname: string): string {
+-  const inApp = APP_PREFIXES.some(
+-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+-  );
+-  return inApp ? 'app' : pathname;
+-}
+-
+-function RouteFallback() {
+-  usePendingSignal();
+-  return (
+-    <div className="flex min-h-[50vh] w-full items-center justify-center">
+-      <PageLoadingState message="Sayfa yükleniyor…" />
+-    </div>
+-  );
++function useWarmPages() {
++  useEffect(() => {
++    // Safari has no idle callback.
++    if (!window.requestIdleCallback) {
++      const timer = window.setTimeout(warmAllPages, 1500);
++      return () => window.clearTimeout(timer);
++    }
++    const handle = window.requestIdleCallback(warmAllPages);
++    return () => window.cancelIdleCallback(handle);
++  }, []);
+ }
+ 
+-function AuthGate() {
++/** The page of the current address. A page that breaks takes neither the frame nor the next page with it. */
++function CurrentPage() {
++  const { pathname } = useLocation();
+   return (
+-    <div className="flex min-h-dvh items-center justify-center bg-background">
+-      <PageLoadingState message="Oturum kontrol ediliyor…" />
+-    </div>
++    <RouteFade key={pathname}>
++      <ErrorBoundary>
++        <Outlet />
++      </ErrorBoundary>
++    </RouteFade>
+   );
+ }
+ 
+-/** Public page: a short fade + its own suspense boundary. */
+-function PublicPage({ children }: { children: React.ReactNode }) {
++function OpenWorld() {
+   return (
+-    <RouteFade>
+-      <Suspense fallback={<RouteFallback />}>{children}</Suspense>
+-    </RouteFade>
++    <Suspense fallback={null}>
++      <CurrentPage />
++    </Suspense>
+   );
+ }
+ 
+-function PrivateRoute({ children }: { children: React.ReactNode }) {
+-  const { isAuthenticated, isLoading } = useAuthStore();
+-  const location = useLocation();
+-
+-  if (isLoading) return <AuthGate />;
++function AppWorld() {
++  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
++  const { pathname, search } = useLocation();
+ 
+   if (!isAuthenticated) {
+-    // Remember where the visitor was headed so login can return them there
+-    // instead of always dropping them on the dashboard.
+-    const next = `${location.pathname}${location.search}`;
+-    return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />;
++    // Signing in returns the visitor to where they were headed.
++    return <Navigate to={`/login?next=${encodeURIComponent(pathname + search)}`} replace />;
+   }
+ 
+-  return <>{children}</>;
+-}
+-
+-function PublicRoute({ children }: { children: React.ReactNode }) {
+-  const { isAuthenticated, isLoading } = useAuthStore();
+-  const [searchParams] = useSearchParams();
+-
+-  if (isLoading) return <AuthGate />;
+-  // Signing in flips this guard while the login page is still on screen
+-  // while it fades. A fixed "/dashboard" here won that race against the
+-  // form's own navigate(next), so a landing "popular comparison" opened
+-  // signed out ended on the dashboard instead of the comparison.
+-  if (isAuthenticated) return <Navigate to={safeNextPath(searchParams.get('next'))} replace />;
+-
+-  return <>{children}</>;
+-}
+-
+-/** Wraps a protected page in the app shell and its own suspense boundary. */
+-function Shell({ children }: { children: React.ReactNode }) {
+   return (
+-    <RouteFade>
+-      <PrivateRoute>
+-        <Suspense fallback={<AuthGate />}>
+-          <DashboardLayout>
+-            <ErrorBoundary>
+-              <Suspense fallback={<RouteFallback />}>{children}</Suspense>
+-            </ErrorBoundary>
+-          </DashboardLayout>
++    <Suspense
++      fallback={
++        <Bar>
++          <BrandLogo size="bar" />
++        </Bar>
++      }
++    >
++      <DashboardLayout>
++        <Suspense fallback={null}>
++          {/* TRANSITIONAL: pages that do not render <Page> themselves yet get it here. One that
++              does cancels this one (`.page:has(.page)` in index.css). Delete both together. */}
++          <Page>
++            <CurrentPage />
++          </Page>
+         </Suspense>
+-      </PrivateRoute>
+-    </RouteFade>
++      </DashboardLayout>
++    </Suspense>
+   );
+ }
+ 
+-/**
+- * Scroll reset for navigation inside one world. A change of world is reset
+- * by `AnimatePresence.onExitComplete` instead: jumping to the top while the
+- * old page is still being covered would show the jump.
+- */
+-function ScrollToTop({ world }: { world: string }) {
+-  const { pathname } = useLocation();
+-  const previousWorld = useRef(world);
+-
+-  useEffect(() => {
+-    const sameWorld = previousWorld.current === world;
+-    previousWorld.current = world;
+-    if (sameWorld) window.scrollTo({ top: 0, behavior: 'auto' });
+-  }, [pathname, world]);
++/** Sign-in and sign-up, for as long as nobody is signed in. */
++function Door() {
++  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
++  const [params] = useSearchParams();
+ 
+-  return null;
++  // Signing in flips this before the form's own navigation, so both must agree on the target.
++  if (isAuthenticated) return <Navigate to={safeNextPath(params.get('next'))} replace />;
++  return <Outlet />;
+ }
+ 
+-function App() {
+-  const location = useLocation();
+-  const world = worldOf(location.pathname);
+-  usePrefetchRoutes();
+-
+-  const setLoading = useAuthStore((state) => state.setLoading);
+-  const theme = useThemeStore((state) => state.theme);
+-  const syncTheme = useThemeStore((state) => state.syncTheme);
+-
+-  useEffect(() => {
+-    syncTheme();
+-    setLoading(false);
+-  }, [setLoading, syncTheme]);
+-
+-  useEffect(() => {
+-    if (theme !== 'system' || typeof window === 'undefined') return;
+-
+-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+-    const handleChange = () => syncTheme();
+-
+-    handleChange();
+-    mediaQuery.addEventListener('change', handleChange);
+-    return () => mediaQuery.removeEventListener('change', handleChange);
+-  }, [theme, syncTheme]);
++export default function App() {
++  useScrollMemory();
++  useWarmPages();
+ 
+   return (
+     <ErrorBoundary>
+-      <TooltipProvider delayDuration={200}>
+-        <ScrollToTop world={world} />
+-        <GlobalPointerFx />
++      <TooltipProvider delayDuration={400}>
+         <TopLoader />
+-        <Preloader />
+-
+-        <AnimatePresence
+-          mode="wait"
+-          initial={false}
+-          onExitComplete={() => window.scrollTo({ top: 0, behavior: 'auto' })}
+-        >
+-          <Routes location={location} key={world}>
+-            {/* Public */}
+-            <Route
+-              path="/"
+-              element={
+-                <PublicPage>
+-                  <LandingPage />
+-                </PublicPage>
+-              }
+-            />
+-            <Route
+-              path="/login"
+-              element={
+-                <PublicPage>
+-                  <PublicRoute>
+-                    <LoginPage />
+-                  </PublicRoute>
+-                </PublicPage>
+-              }
+-            />
+-            <Route
+-              path="/register"
+-              element={
+-                <PublicPage>
+-                  <PublicRoute>
+-                    <RegisterPage />
+-                  </PublicRoute>
+-                </PublicPage>
+-              }
+-            />
+-            {/* Shared scenarios must open for signed-out visitors — the whole
+-              point of a share link. It used to sit behind PrivateRoute. */}
+-            <Route
+-              path="/s/:token"
+-              element={
+-                <PublicPage>
+-                  <SharedScenarioPage />
+-                </PublicPage>
+-              }
+-            />
+-
+-            {/* Protected */}
+-            <Route
+-              path="/dashboard"
+-              element={
+-                <Shell>
+-                  <DashboardPage />
+-                </Shell>
+-              }
+-            />
+-            <Route
+-              path="/compare"
+-              element={
+-                <Shell>
+-                  <ComparePage />
+-                </Shell>
+-              }
+-            />
+-            <Route
+-              path="/portfolio"
+-              element={
+-                <Shell>
+-                  <PortfolioPage />
+-                </Shell>
+-              }
+-            />
+-            <Route
+-              path="/watchlist"
+-              element={
+-                <Shell>
+-                  <WatchlistPage />
+-                </Shell>
+-              }
+-            />
+-            <Route
+-              path="/market"
+-              element={
+-                <Shell>
+-                  <MarketPage />
+-                </Shell>
+-              }
+-            />
+-            <Route
+-              path="/stocks/:symbol"
+-              element={
+-                <Shell>
+-                  <StockDetailPage />
+-                </Shell>
+-              }
+-            />
+-            <Route
+-              path="/alerts"
+-              element={
+-                <Shell>
+-                  <AlertsPage />
+-                </Shell>
+-              }
+-            />
+-            <Route
+-              path="/notifications"
+-              element={
+-                <Shell>
+-                  <NotificationsPage />
+-                </Shell>
+-              }
+-            />
+-            <Route
+-              path="/settings"
+-              element={
+-                <Shell>
+-                  <SettingsPage />
+-                </Shell>
+-              }
+-            />
+-
+-            {/* A wrong URL deserves an explanation, not a silent bounce home. */}
+-            <Route
+-              path="*"
+-              element={
+-                <PublicPage>
+-                  <NotFoundPage />
+-                </PublicPage>
+-              }
+-            />
+-          </Routes>
+-        </AnimatePresence>
+-
++        <Routes>
++          <Route element={<OpenWorld />}>
++            {OPEN_ROUTES}
++            <Route element={<Door />}>{DOOR_ROUTES}</Route>
++          </Route>
++          <Route element={<AppWorld />}>{APP_ROUTES}</Route>
++        </Routes>
+         <Toaster />
+       </TooltipProvider>
+     </ErrorBoundary>
+   );
+ }
+-
+-export default App;
+diff --git a/frontend/src/components/fx/RouteFade.tsx b/frontend/src/components/fx/RouteFade.tsx
+index 92c3bf3..2a8304d 100644
+--- a/frontend/src/components/fx/RouteFade.tsx
++++ b/frontend/src/components/fx/RouteFade.tsx
+@@ -1,20 +1,20 @@
+ import type { ReactNode } from 'react';
+ import { motion } from 'framer-motion';
+-import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
++import { useNavigationType } from 'react-router-dom';
+ 
+ /**
+- * The change between worlds (landing, auth, app): a short cross-fade through
+- * the page's own ground. Opacity only, so fixed children keep their viewport.
++ * A new page appears in 150 ms and nothing travels. Going back shows it at
++ * once: the reader was there a second ago. Key it by the page.
+  */
+ export function RouteFade({ children }: { children: ReactNode }) {
+-  const reduced = usePrefersReducedMotion();
+-  if (reduced) return <>{children}</>;
++  const back = useNavigationType() === 'POP';
+ 
+   return (
+     <motion.div
+-      initial={{ opacity: 0 }}
+-      animate={{ opacity: 1, transition: { duration: 0.25, ease: 'easeOut' } }}
+-      exit={{ opacity: 0, transition: { duration: 0.15, ease: 'easeIn' } }}
++      className="min-w-0"
++      initial={back ? false : { opacity: 0 }}
++      animate={{ opacity: 1 }}
++      transition={{ duration: 0.15, ease: 'easeOut' }}
+     >
+       {children}
+     </motion.div>
+diff --git a/frontend/src/components/layout/Bar.tsx b/frontend/src/components/layout/Bar.tsx
+new file mode 100644
+index 0000000..9eb059d
+--- /dev/null
++++ b/frontend/src/components/layout/Bar.tsx
+@@ -0,0 +1,46 @@
++import { useEffect, useState, type ReactNode } from 'react';
++import { cn } from '@/lib/utils';
++
++interface BarProps {
++  children: ReactNode;
++  className?: string;
++  /** Over a scene: no ground and no line until the page is scrolled. */
++  clear?: boolean;
++}
++
++/** The bar at the top of every page: solid, one hairline, the same height everywhere. */
++export function Bar({ children, className, clear = false }: BarProps) {
++  const scrolled = useScrolledPast(clear ? 8 : 4);
++
++  return (
++    <header
++      className={cn(
++        // An open search lies over the tab bar, and it lives in here.
++        'sticky top-0 z-bar h-[var(--chrome-h)] border-b pt-[env(safe-area-inset-top,0px)] has-[[data-open=true]]:z-search',
++        'transition-[background-color,border-color] duration-[160ms]',
++        clear && !scrolled ? 'bg-transparent' : 'bg-background',
++        scrolled ? 'border-border' : 'border-transparent',
++        !clear && 'md:border-border'
++      )}
++    >
++      <div
++        className={cn('flex h-full items-center pl-4 pr-[var(--gutter)] md:pl-7', className)}
++      >
++        {children}
++      </div>
++    </header>
++  );
++}
++
++function useScrolledPast(limit: number): boolean {
++  const [past, setPast] = useState(false);
++
++  useEffect(() => {
++    const read = () => setPast(window.scrollY > limit);
++    read();
++    window.addEventListener('scroll', read, { passive: true });
++    return () => window.removeEventListener('scroll', read);
++  }, [limit]);
++
++  return past;
++}
+diff --git a/frontend/src/components/layout/Marker.tsx b/frontend/src/components/layout/Marker.tsx
+new file mode 100644
+index 0000000..8de6fcd
+--- /dev/null
++++ b/frontend/src/components/layout/Marker.tsx
+@@ -0,0 +1,24 @@
++import { useRef, type CSSProperties } from 'react';
++import { cn } from '@/lib/utils';
++
++/**
++ * The line that says where you are. Its box is as large as one item, so it
++ * glides by whole items and nothing has to be measured. Without a place in
++ * the list it fades out where it last stood.
++ */
++export function Marker({ index, className }: { index: number; className: string }) {
++  const last = useRef(0);
++  if (index >= 0) last.current = index;
++
++  return (
++    <span
++      aria-hidden="true"
++      style={{ '--i': last.current } as CSSProperties}
++      className={cn(
++        'pointer-events-none absolute flex transition-[transform,opacity] duration-[240ms] ease-glide',
++        index < 0 && 'opacity-0',
++        className
++      )}
++    />
++  );
++}
+diff --git a/frontend/src/components/layout/Page.tsx b/frontend/src/components/layout/Page.tsx
+new file mode 100644
+index 0000000..8edd028
+--- /dev/null
++++ b/frontend/src/components/layout/Page.tsx
+@@ -0,0 +1,34 @@
++import { useEffect, type ReactNode } from 'react';
++import { useLocation } from 'react-router-dom';
++import { focusPageTitle } from '@/lib/page-title';
++
++const historyKey = () => window.history.state?.key as string | undefined;
++
++/** The entry the visitor arrived on. There the focus stays where the browser puts it. */
++let arrival: string | undefined | null = historyKey();
++
++interface PageProps {
++  children: ReactNode;
++  /** No space above: the first thing touches the bar, everywhere or on phones only. */
++  flush?: boolean | 'phone';
++}
++
++/**
++ * A page of the app. Its children stand in the middle column; one with
++ * `data-bleed="all"` or `data-bleed="phone"` spans the whole page area.
++ */
++export function Page({ children, flush = false }: PageProps) {
++  const { pathname } = useLocation();
++
++  useEffect(() => {
++    if (historyKey() === arrival) return;
++    arrival = null;
++    focusPageTitle();
++  }, [pathname]);
++
++  return (
++    <div className="page" data-flush={flush === true ? 'all' : flush || undefined}>
++      {children}
++    </div>
++  );
++}
+diff --git a/frontend/src/components/layout/SessionMark.tsx b/frontend/src/components/layout/SessionMark.tsx
+new file mode 100644
+index 0000000..e7c88ed
+--- /dev/null
++++ b/frontend/src/components/layout/SessionMark.tsx
+@@ -0,0 +1,28 @@
++import { useNow } from '@/hooks/useNow';
++import { sessionShare } from '@/lib/session';
++import { cn } from '@/lib/utils';
++
++const WIDTH = 44;
++const SUN = 4.5;
++
++/** The trading day as a day: the sun rises at 10.00 on the left and sets at 18.10 on the right. */
++export function SessionMark({ className }: { className?: string }) {
++  const share = sessionShare(useNow());
++
++  return (
++    <p className={cn('flex items-center text-xs text-muted-foreground', className)}>
++      <svg width={WIDTH} height="20" viewBox={`0 0 ${WIDTH} 20`} aria-hidden="true">
++        {share !== null && (
++          <circle
++            cx={SUN + share * (WIDTH - 2 * SUN)}
++            cy={13 - 8 * Math.sin(Math.PI * share)}
++            r={SUN}
++            className="fill-line-b"
++          />
++        )}
++        <path d={`M0 19.25H${WIDTH}`} className="stroke-current" strokeWidth="1.5" />
++      </svg>
++      <span className="whitespace-nowrap">{share === null ? 'BIST Kapalı' : 'BIST Açık'}</span>
++    </p>
++  );
++}
+diff --git a/frontend/src/components/layout/SideNav.tsx b/frontend/src/components/layout/SideNav.tsx
+new file mode 100644
+index 0000000..d807830
+--- /dev/null
++++ b/frontend/src/components/layout/SideNav.tsx
+@@ -0,0 +1,63 @@
++import { Link, useLocation } from 'react-router-dom';
++import { cn } from '@/lib/utils';
++import { useAuthStore } from '@/stores/authStore';
++import { Marker } from './Marker';
++import { alarmsPath, DESTINATIONS, indexOfPage } from './navigation';
++import { SessionMark } from './SessionMark';
++
++/** A rail of icons over words from 768, a list from 1280. */
++export function SideNav() {
++  const { pathname } = useLocation();
++  const unread = useAuthStore((state) => state.user?.unreadNotifications ?? 0);
++  const active = indexOfPage(DESTINATIONS, pathname);
++
++  return (
++    <nav
++      aria-label="Ana Menü"
++      className="sticky top-[var(--chrome-h)] flex h-[calc(100dvh-var(--chrome-h))] flex-col overflow-y-auto border-r border-border pt-3 max-md:hidden xl:pt-4"
++    >
++      <ul className="relative">
++        {DESTINATIONS.map(({ name, short, to, icon: Icon }, index) => {
++          const news = to === '/alerts' ? unread : 0;
++          return (
++            <li key={to} className="px-2 xl:px-3">
++              <Link
++                to={news ? alarmsPath(news) : to}
++                aria-current={index === active ? 'page' : undefined}
++                className={cn(
++                  'flex h-[3.75rem] flex-col items-center justify-center gap-1 rounded-lg text-xs font-medium transition-colors duration-[160ms]',
++                  'xl:h-11 xl:flex-row xl:justify-start xl:gap-[1.0625rem] xl:pl-[1.3125rem] xl:pr-3 xl:text-sm',
++                  index === active
++                    ? 'font-semibold text-foreground'
++                    : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
++                )}
++              >
++                <span className="relative">
++                  <Icon className="h-6 w-6 xl:h-[1.375rem] xl:w-[1.375rem]" />
++                  {news > 0 && <Dot className="absolute -right-1 -top-0.5 xl:hidden" />}
++                </span>
++                <span className="xl:hidden">{short}</span>
++                <span className="max-xl:hidden">{name}</span>
++                {news > 0 && (
++                  <>
++                    <Dot className="ml-auto max-xl:hidden" />
++                    <span className="sr-only">{news} yeni</span>
++                  </>
++                )}
++              </Link>
++            </li>
++          );
++        })}
++        <Marker
++          index={active}
++          className="right-0 top-0 h-[3.75rem] w-0.5 translate-y-[calc(var(--i)*100%)] items-center before:h-10 before:w-full before:bg-foreground xl:h-11 xl:before:h-8"
++        />
++      </ul>
++      <SessionMark className="mt-auto flex-col gap-2 pb-5 pt-6 xl:flex-row xl:gap-2.5 xl:px-[1.375rem]" />
++    </nav>
++  );
++}
++
++function Dot({ className }: { className: string }) {
++  return <span aria-hidden="true" className={cn('h-2 w-2 rounded-full bg-foreground', className)} />;
++}
+diff --git a/frontend/src/components/layout/TabBar.tsx b/frontend/src/components/layout/TabBar.tsx
+new file mode 100644
+index 0000000..b03e309
+--- /dev/null
++++ b/frontend/src/components/layout/TabBar.tsx
+@@ -0,0 +1,49 @@
++import type { MouseEvent } from 'react';
++import { Link, useLocation } from 'react-router-dom';
++import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
++import { cn } from '@/lib/utils';
++import { Marker } from './Marker';
++import { indexOfPage, TABS } from './navigation';
++
++/** The phone's navigation. Hidden while a text field has the focus (`.tab-bar` in index.css). */
++export function TabBar() {
++  const { pathname } = useLocation();
++  const reduced = usePrefersReducedMotion();
++  const active = indexOfPage(TABS, pathname);
++
++  // The tab you are on brings you back to the top of its page.
++  const backToTop = (event: MouseEvent) => {
++    event.preventDefault();
++    window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' });
++  };
++
++  return (
++    <nav
++      aria-label="Ana Menü"
++      className="tab-bar fixed inset-x-0 bottom-0 z-bar h-[var(--tab-h)] border-t border-border bg-background md:hidden"
++    >
++      <ul className="relative grid h-[3.4375rem] grid-cols-5">
++        {TABS.map(({ short, to, icon: Icon }, index) => (
++          <li key={to}>
++            <Link
++              to={to}
++              onClick={pathname === to ? backToTop : undefined}
++              aria-current={index === active ? 'page' : undefined}
++              className={cn(
++                'flex h-full flex-col items-center justify-center gap-0.5 text-xs font-medium transition-opacity duration-100 active:opacity-60',
++                index === active ? 'font-semibold text-foreground' : 'text-muted-foreground'
++              )}
++            >
++              <Icon className="h-6 w-6" />
++              {short}
++            </Link>
++          </li>
++        ))}
++        <Marker
++          index={active}
++          className="-top-px left-0 h-0.5 w-1/5 translate-x-[calc(var(--i)*100%)] justify-center before:h-full before:w-10 before:bg-foreground"
++        />
++      </ul>
++    </nav>
++  );
++}
+diff --git a/frontend/src/components/layout/navigation.ts b/frontend/src/components/layout/navigation.ts
+new file mode 100644
+index 0000000..ad2a844
+--- /dev/null
++++ b/frontend/src/components/layout/navigation.ts
+@@ -0,0 +1,37 @@
++import type { ComponentType } from 'react';
++import { BarChart3, Bell, LayoutDashboard, Star, Wallet } from 'lucide-react';
++import { PathsIcon } from '@/components/ui/paths-icon';
++
++export interface Destination {
++  name: string;
++  /** In the rail and on the tab bar, where a word has 72 pixels. */
++  short: string;
++  to: string;
++  icon: ComponentType<{ className?: string }>;
++}
++
++export const DESTINATIONS: readonly Destination[] = [
++  { name: 'Panel', short: 'Panel', to: '/dashboard', icon: LayoutDashboard },
++  { name: 'Karşılaştır', short: 'Karşılaştır', to: '/compare', icon: PathsIcon },
++  { name: 'Portföyüm', short: 'Portföy', to: '/portfolio', icon: Wallet },
++  { name: 'İzleme Listem', short: 'İzleme', to: '/watchlist', icon: Star },
++  { name: 'Piyasa', short: 'Piyasa', to: '/market', icon: BarChart3 },
++  { name: 'Fiyat Alarmları', short: 'Alarmlar', to: '/alerts', icon: Bell },
++];
++
++/** The five a phone holds, comparing in the middle, under the thumb. */
++export const TABS: readonly Destination[] = [
++  DESTINATIONS[0],
++  DESTINATIONS[2],
++  DESTINATIONS[1],
++  DESTINATIONS[3],
++  DESTINATIONS[4],
++];
++
++/** Waiting and fired alarms are two halves of one page. */
++export const alarmsPath = (unread: number) => (unread > 0 ? '/notifications' : '/alerts');
++
++export function indexOfPage(items: readonly Destination[], pathname: string): number {
++  const page = pathname.startsWith('/notifications') ? '/alerts' : pathname;
++  return items.findIndex(({ to }) => page === to || page.startsWith(`${to}/`));
++}
+diff --git a/frontend/src/components/ui/paths-icon.tsx b/frontend/src/components/ui/paths-icon.tsx
+new file mode 100644
+index 0000000..818dc7e
+--- /dev/null
++++ b/frontend/src/components/ui/paths-icon.tsx
+@@ -0,0 +1,23 @@
++import type { SVGProps } from 'react';
++import { cn } from '@/lib/utils';
++
++/** Karşılaştır: a price line that splits into two outcomes. Same box and weight as every icon. */
++export function PathsIcon({ className, ...props }: SVGProps<SVGSVGElement>) {
++  return (
++    <svg
++      width="24"
++      height="24"
++      viewBox="0 0 24 24"
++      fill="none"
++      stroke="currentColor"
++      strokeLinecap="round"
++      strokeLinejoin="round"
++      aria-hidden="true"
++      className={cn('lucide', className)}
++      {...props}
++    >
++      <path d="M3 17 7.5 12.5 11 14.5 20.5 5" />
++      <path d="M11 14.5 15.5 18.5 20.5 17" />
++    </svg>
++  );
++}
+diff --git a/frontend/src/hooks/useScrollMemory.ts b/frontend/src/hooks/useScrollMemory.ts
+new file mode 100644
+index 0000000..6799e0b
+--- /dev/null
++++ b/frontend/src/hooks/useScrollMemory.ts
+@@ -0,0 +1,77 @@
++import { useEffect, useLayoutEffect, useRef } from 'react';
++import { useLocation, useNavigationType } from 'react-router-dom';
++
++const STORE = 'ka-scroll';
++/** How long a page may still grow before the old place is given up. */
++const PATIENCE_MS = 800;
++
++/** Scroll position per entry of the browser's history. */
++const places = readPlaces();
++
++function readPlaces(): Map<string, number> {
++  try {
++    return new Map(JSON.parse(sessionStorage.getItem(STORE) ?? '[]'));
++  } catch {
++    return new Map();
++  }
++}
++
++function keepPlaces() {
++  try {
++    sessionStorage.setItem(STORE, JSON.stringify([...places].slice(-50)));
++  } catch {
++    /* Without storage a reload starts at the top, nothing more. */
++  }
++}
++
++/** Scrolls to `top`, again as the page grows, until it is reached or the reader moves. */
++function reach(top: number): () => void {
++  const move = () => {
++    window.scrollTo({ top, behavior: 'instant' });
++    return Math.abs(window.scrollY - top) <= 1;
++  };
++  if (move()) return () => undefined;
++
++  const observer = new ResizeObserver(() => move() && stop());
++  const timer = window.setTimeout(() => stop(), PATIENCE_MS);
++  const moves = ['wheel', 'touchstart', 'keydown'] as const;
++  function stop() {
++    observer.disconnect();
++    window.clearTimeout(timer);
++    moves.forEach((type) => window.removeEventListener(type, stop));
++  }
++  observer.observe(document.body);
++  moves.forEach((type) => window.addEventListener(type, stop, { passive: true }));
++  return stop;
++}
++
++/** A new page starts at the top; Back and Forward return to where the reader was. */
++export function useScrollMemory() {
++  const { key, pathname } = useLocation();
++  const type = useNavigationType();
++  const at = useRef<{ key: string; pathname: string } | null>(null);
++
++  useEffect(() => {
++    window.history.scrollRestoration = 'manual';
++    window.addEventListener('pagehide', keepPlaces);
++    return () => window.removeEventListener('pagehide', keepPlaces);
++  }, []);
++
++  // Before paint, so the top of the page never flashes by on the way back.
++  useLayoutEffect(() => {
++    const before = at.current;
++    at.current = { key, pathname };
++    // Same page, other question or an open search: nothing moves.
++    const stays = before !== null && before.key !== key && before.pathname === pathname;
++
++    const remember = () => places.set(key, window.scrollY);
++    const stop = stays ? undefined : reach(type === 'POP' ? (places.get(key) ?? 0) : 0);
++    if (stays) remember();
++
++    window.addEventListener('scroll', remember, { passive: true });
++    return () => {
++      window.removeEventListener('scroll', remember);
++      stop?.();
++    };
++  }, [key, pathname, type]);
++}
+diff --git a/frontend/src/hooks/useVisitMark.ts b/frontend/src/hooks/useVisitMark.ts
+new file mode 100644
+index 0000000..064d927
+--- /dev/null
++++ b/frontend/src/hooks/useVisitMark.ts
+@@ -0,0 +1,17 @@
++import { useEffect } from 'react';
++import { markVisit } from '@/lib/visit';
++
++/**
++ * Notes the day of this visit, on arrival and on leaving. Only once the server
++ * knows the visitor: a stored session may be long dead, and the sign-in page
++ * then still needs the old date.
++ */
++export function useVisitMark(known: boolean) {
++  useEffect(() => {
++    if (!known) return undefined;
++    markVisit();
++    const leave = () => document.visibilityState === 'hidden' && markVisit();
++    document.addEventListener('visibilitychange', leave);
++    return () => document.removeEventListener('visibilitychange', leave);
++  }, [known]);
++}
+diff --git a/frontend/src/lib/page-title.ts b/frontend/src/lib/page-title.ts
+new file mode 100644
+index 0000000..c244099
+--- /dev/null
++++ b/frontend/src/lib/page-title.ts
+@@ -0,0 +1,8 @@
++/** Moves the focus to the page's title, where a screen reader starts to read. */
++export function focusPageTitle() {
++  const main = document.getElementById('main-content');
++  const target = main?.querySelector('h1') ?? main;
++  if (!target) return;
++  target.tabIndex = -1;
++  target.focus({ preventScroll: true });
++}
+diff --git a/frontend/src/lib/session.test.ts b/frontend/src/lib/session.test.ts
+new file mode 100644
+index 0000000..431a526
+--- /dev/null
++++ b/frontend/src/lib/session.test.ts
+@@ -0,0 +1,39 @@
++import { describe, expect, it } from 'vitest';
++import { dayInIstanbul, sessionShare } from './session';
++
++/** Istanbul is three hours ahead of UTC all year. */
++const istanbul = (day: string, time: string) => new Date(`${day}T${time}:00+03:00`);
++
++describe('sessionShare', () => {
++  it('runs from 10.00 to 18.10', () => {
++    expect(sessionShare(istanbul('2026-12-24', '09:59'))).toBeNull();
++    expect(sessionShare(istanbul('2026-12-24', '10:00'))).toBe(0);
++    expect(sessionShare(istanbul('2026-12-24', '14:05'))).toBe(0.5);
++    expect(sessionShare(istanbul('2026-12-24', '18:10'))).toBe(1);
++    expect(sessionShare(istanbul('2026-12-24', '18:11'))).toBeNull();
++  });
++
++  it('is closed at weekends and on fixed holidays', () => {
++    expect(sessionShare(istanbul('2026-12-26', '12:00'))).toBeNull();
++    expect(sessionShare(istanbul('2026-12-27', '12:00'))).toBeNull();
++    expect(sessionShare(istanbul('2026-10-29', '12:00'))).toBeNull();
++    expect(sessionShare(istanbul('2026-10-30', '12:00'))).not.toBeNull();
++  });
++
++  it('goes by the clock in Istanbul, not by the reader’s', () => {
++    // Friday evening in New York is Saturday in Istanbul; Monday 03.00 there is Monday 10.00 here.
++    expect(sessionShare(new Date('2026-12-25T20:00:00-05:00'))).toBeNull();
++    expect(sessionShare(new Date('2026-12-21T02:00:00-05:00'))).toBe(0);
++  });
++});
++
++describe('dayInIstanbul', () => {
++  it('is already tomorrow at 22.30 UTC', () => {
++    expect(dayInIstanbul(new Date('2026-12-24T22:30:00Z'))).toBe('2026-12-25');
++    expect(sessionShare(new Date('2026-12-24T22:30:00Z'))).toBeNull();
++  });
++
++  it('writes midnight as the new day', () => {
++    expect(dayInIstanbul(istanbul('2027-01-01', '00:00'))).toBe('2027-01-01');
++  });
++});
+diff --git a/frontend/src/lib/session.ts b/frontend/src/lib/session.ts
+new file mode 100644
+index 0000000..b6d2afc
+--- /dev/null
++++ b/frontend/src/lib/session.ts
+@@ -0,0 +1,35 @@
++/** The trading day of Borsa İstanbul, in minutes after midnight: 10.00 to 18.10. */
++const OPENS = 10 * 60;
++const CLOSES = 18 * 60 + 10;
++
++/**
++ * Holidays with a fixed date. The two religious ones move every year and are
++ * not in here: on those days the exchange is reported open.
++ */
++const HOLIDAYS = ['01-01', '04-23', '05-01', '05-19', '07-15', '08-30', '10-29'];
++
++const day = new Intl.DateTimeFormat('en-CA', {
++  timeZone: 'Europe/Istanbul',
++  year: 'numeric',
++  month: '2-digit',
++  day: '2-digit',
++});
++const clock = new Intl.DateTimeFormat('en-GB', {
++  timeZone: 'Europe/Istanbul',
++  hour: '2-digit',
++  minute: '2-digit',
++});
++
++/** `2026-12-24`: the calendar day in Istanbul, wherever the reader is. */
++export const dayInIstanbul = (now: Date): string => day.format(now);
++
++/** How much of the trading day has passed, 0 to 1; null while the exchange is closed. */
++export function sessionShare(now: Date): number | null {
++  const date = dayInIstanbul(now);
++  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
++  if (weekday === 0 || weekday === 6 || HOLIDAYS.includes(date.slice(5))) return null;
++
++  const [hours, minutes] = clock.format(now).split(':').map(Number);
++  const time = hours * 60 + minutes;
++  return time < OPENS || time > CLOSES ? null : (time - OPENS) / (CLOSES - OPENS);
++}
+diff --git a/frontend/src/lib/visit.test.ts b/frontend/src/lib/visit.test.ts
+new file mode 100644
+index 0000000..e8f490e
+--- /dev/null
++++ b/frontend/src/lib/visit.test.ts
+@@ -0,0 +1,52 @@
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
++import { forgetVisit, lastVisit, markVisit, VISIT_KEY } from './visit';
++
++const shelf = new Map<string, string>();
++
++beforeEach(() => {
++  shelf.clear();
++  vi.useFakeTimers();
++  vi.setSystemTime(new Date(2026, 11, 24, 0, 30));
++  vi.stubGlobal('localStorage', {
++    getItem: (key: string) => shelf.get(key) ?? null,
++    setItem: (key: string, value: string) => void shelf.set(key, value),
++    removeItem: (key: string) => void shelf.delete(key),
++  });
++});
++
++afterEach(() => {
++  vi.useRealTimers();
++  vi.unstubAllGlobals();
++});
++
++describe('visit', () => {
++  it('remembers the day on the reader’s own calendar, also after midnight', () => {
++    markVisit();
++    expect(lastVisit()).toBe('2026-12-24');
++  });
++
++  it('knows nothing before the first visit and after forgetting', () => {
++    expect(lastVisit()).toBeNull();
++    markVisit();
++    forgetVisit();
++    expect(lastVisit()).toBeNull();
++  });
++
++  it.each(['', 'yesterday', '24.12.2026', '2026-13-01', '2026-02-31', '2026-12-25'])(
++    'does not trust %j',
++    (stored) => {
++      shelf.set(VISIT_KEY, stored);
++      expect(lastVisit()).toBeNull();
++    }
++  );
++
++  it('survives a storage that throws', () => {
++    const refuse = () => {
++      throw new Error('denied');
++    };
++    vi.stubGlobal('localStorage', { getItem: refuse, setItem: refuse, removeItem: refuse });
++    expect(markVisit).not.toThrow();
++    expect(lastVisit()).toBeNull();
++    expect(forgetVisit).not.toThrow();
++  });
++});
+diff --git a/frontend/src/lib/visit.ts b/frontend/src/lib/visit.ts
+new file mode 100644
+index 0000000..ad73f95
+--- /dev/null
++++ b/frontend/src/lib/visit.ts
+@@ -0,0 +1,34 @@
++import { toISODate, TODAY_ISO } from './format';
++
++export const VISIT_KEY = 'ka-last-seen';
++
++/** Stores today as a local calendar day. Storage that refuses is not an error. */
++export function markVisit(): void {
++  try {
++    localStorage.setItem(VISIT_KEY, TODAY_ISO());
++  } catch {
++    /* The door shows another picture next time. */
++  }
++}
++
++/** `YYYY-MM-DD`, or null when missing, malformed or in the future. */
++export function lastVisit(): string | null {
++  try {
++    const day = localStorage.getItem(VISIT_KEY);
++    if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
++    const date = new Date(`${day}T00:00:00`);
++    // "2026-02-31" is not a day: it would silently become March 3.
++    if (Number.isNaN(date.getTime()) || toISODate(date) !== day) return null;
++    return day > TODAY_ISO() ? null : day;
++  } catch {
++    return null;
++  }
++}
++
++export function forgetVisit(): void {
++  try {
++    localStorage.removeItem(VISIT_KEY);
++  } catch {
++    /* Nothing was stored. */
++  }
++}
+diff --git a/frontend/src/main.tsx b/frontend/src/main.tsx
+index 522aac2..f06784c 100644
+--- a/frontend/src/main.tsx
++++ b/frontend/src/main.tsx
+@@ -1,26 +1,34 @@
+-import React from 'react'
+-import ReactDOM from 'react-dom/client'
+-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+-import { BrowserRouter } from 'react-router-dom'
+-import App from './App'
+-import './index.css'
++import React from 'react';
++import ReactDOM from 'react-dom/client';
++import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
++import { BrowserRouter } from 'react-router-dom';
++import './index.css';
++import App from './App';
++import { warmFirstPage } from './routes';
++import { isRetryableError } from './lib/api-error';
++import { useAuthStore } from './stores/authStore';
+ 
+ const queryClient = new QueryClient({
+   defaultOptions: {
+     queries: {
+-      staleTime: 1000 * 60 * 5, // 5 minutes
+-      retry: 1,
++      staleTime: 5 * 60_000,
++      // The only place that repeats a request: a second level in the HTTP client made one
++      // hanging answer last a minute and a half.
++      retry: (count, error) => count < 1 && isRetryableError(error),
+       refetchOnWindowFocus: false,
+     },
+   },
+-})
++});
++
++warmFirstPage(window.location.pathname, useAuthStore.getState().isAuthenticated);
+ 
+ ReactDOM.createRoot(document.getElementById('root')!).render(
+   <React.StrictMode>
+     <QueryClientProvider client={queryClient}>
+-      <BrowserRouter>
++      {/* A transition keeps the old page on screen until the next one is ready to paint. */}
++      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+         <App />
+       </BrowserRouter>
+     </QueryClientProvider>
+-  </React.StrictMode>,
+-)
++  </React.StrictMode>
++);
+diff --git a/frontend/src/routes.ts b/frontend/src/routes.ts
+new file mode 100644
+index 0000000..5f9db50
+--- /dev/null
++++ b/frontend/src/routes.ts
+@@ -0,0 +1,47 @@
++import type { ComponentType } from 'react';
++import { matchPath } from 'react-router-dom';
++
++export type Load = () => Promise<{ default: ComponentType }>;
++
++/** Inside the app's frame. */
++export const APP_PAGES: Record<string, Load> = {
++  '/dashboard': () => import('@/pages/DashboardPage'),
++  '/compare': () => import('@/pages/ComparePage'),
++  '/portfolio': () => import('@/pages/PortfolioPage'),
++  '/watchlist': () => import('@/pages/WatchlistPage'),
++  '/market': () => import('@/pages/MarketPage'),
++  '/stocks/:symbol': () => import('@/pages/StockDetailPage'),
++  '/alerts': () => import('@/pages/AlertsPage'),
++  '/notifications': () => import('@/pages/NotificationsPage'),
++  '/settings': () => import('@/pages/SettingsPage'),
++};
++
++/** Only for visitors who are not signed in. */
++export const DOOR_PAGES: Record<string, Load> = {
++  '/login': () => import('@/pages/LoginPage'),
++  '/register': () => import('@/pages/RegisterPage'),
++};
++
++/** For everyone. A shared result must open without an account. */
++export const OPEN_PAGES: Record<string, Load> = {
++  '/': () => import('@/pages/LandingPage'),
++  '/s/:token': () => import('@/pages/SharedScenarioPage'),
++  '*': () => import('@/pages/NotFoundPage'),
++};
++
++export const loadFrame = () => import('@/components/layout/DashboardLayout');
++
++/** Asks for the first page's code before React renders, instead of one file after the other. */
++export function warmFirstPage(pathname: string, signedIn: boolean) {
++  const inApp = Object.keys(APP_PAGES).find((path) => matchPath(path, pathname));
++  if (inApp && signedIn) {
++    void loadFrame().catch(() => undefined);
++    void APP_PAGES[inApp]().catch(() => undefined);
++  }
++}
++
++/** Fetches the rest while the browser is idle, so that no later page has to wait for its code. */
++export function warmAllPages() {
++  const all = [loadFrame, ...[APP_PAGES, DOOR_PAGES, OPEN_PAGES].flatMap(Object.values)];
++  all.forEach((load: () => Promise<unknown>) => void load().catch(() => undefined));
++}
+diff --git a/frontend/src/stores/motionStore.ts b/frontend/src/stores/motionStore.ts
+index 666be89..487d7ee 100644
+--- a/frontend/src/stores/motionStore.ts
++++ b/frontend/src/stores/motionStore.ts
+@@ -1,53 +1,12 @@
+ import { create } from 'zustand';
+ 
+-/**
+- * Cross-cutting motion state that more than one tree needs to agree on.
+- *
+- * - `introDone`: the first-visit preloader has lifted. The hero holds its
+- *   headline reveal until then, otherwise it would play underneath the
+- *   preloader where nobody can see it.
+- * - `pending`: number of route chunks currently suspended. Drives the top
+- *   loading bar together with React Query's own fetch count.
+- */
++/** How many pages wait for their code. With the first loads of data it drives the top line. */
++export const useMotionStore = create<{ pending: number }>()(() => ({ pending: 0 }));
+ 
+-const INTRO_KEY = 'ka-intro-seen';
++const add = (step: 1 | -1) => useMotionStore.setState(({ pending }) => ({ pending: pending + step }));
+ 
+-function shouldPlayIntro(): boolean {
+-  if (typeof window === 'undefined') return false;
+-  try {
+-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+-    // Only the landing page earns an intro; deep links into the app should
+-    // never wait behind a brand moment.
+-    if (window.location.pathname !== '/') return false;
+-    return window.sessionStorage.getItem(INTRO_KEY) !== '1';
+-  } catch {
+-    return false;
+-  }
++export function trackPending<T>(work: Promise<T>): Promise<T> {
++  // `lazy` calls this while React renders, and a store must not change then.
++  queueMicrotask(() => add(1));
++  return work.finally(() => add(-1));
+ }
+-
+-interface MotionState {
+-  introDone: boolean;
+-  playIntro: boolean;
+-  finishIntro: () => void;
+-  pending: number;
+-  beginPending: () => void;
+-  endPending: () => void;
+-}
+-
+-const playIntro = shouldPlayIntro();
+-
+-export const useMotionStore = create<MotionState>()((set) => ({
+-  introDone: !playIntro,
+-  playIntro,
+-  finishIntro: () => {
+-    try {
+-      window.sessionStorage.setItem(INTRO_KEY, '1');
+-    } catch {
+-      /* private mode: the intro simply plays again next visit */
+-    }
+-    set({ introDone: true, playIntro: false });
+-  },
+-  pending: 0,
+-  beginPending: () => set((state) => ({ pending: state.pending + 1 })),
+-  endPending: () => set((state) => ({ pending: Math.max(0, state.pending - 1) })),
+-}));

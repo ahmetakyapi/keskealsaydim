@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   COLUMNS,
+  besides,
   blendRidge,
   chartRidge,
   farRidge,
   flatRidge,
   heightScale,
-  ridgeLine,
   spreadLabels,
   stackLabels,
 } from './ridge';
@@ -54,10 +54,21 @@ describe('ridges', () => {
     expect(out[10]).toBeCloseTo(0.25);
   });
 
-  it('draws the line with y downwards and stops at today', () => {
-    const line = ridgeLine(flatRidge(0.25), 0.8);
-    expect(line.startsWith('M0.0 750.0')).toBe(true);
-    expect(line.endsWith('L800.0 750.0')).toBe(true);
+  it('eases a price that stood still, so a far ridge has no stairs', () => {
+    const steps = farRidge([1, 1, 1, 10, 10, 10], 0, 1);
+    const jumps = [...steps].slice(1).map((value, i) => value - steps[i]);
+    expect(Math.max(...jumps)).toBeLessThan(0.03);
+    expect(jumps.every((jump) => jump >= -1e-6)).toBe(true);
+  });
+
+  it('lays a second line on the first where they nearly touch, without a jump', () => {
+    const first = flatRidge(0.5);
+    const second = Float32Array.from(first, (value, i) => value + (i / COLUMNS) * 0.1);
+    const out = besides(first, second, 0.01);
+    expect(out[5]).toBe(first[5]);
+    expect(out[COLUMNS - 1]).toBe(second[COLUMNS - 1]);
+    const jumps = [...out].slice(1).map((value, i) => value - out[i]);
+    expect(Math.max(...jumps)).toBeLessThan(0.002);
   });
 
   it('separates labels that would overlap and leaves the others alone', () => {

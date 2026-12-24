@@ -2,6 +2,12 @@
 
 Turkish stock comparison and portfolio tracking app: "what if I had bought X instead?"
 
+## Açık iş: önce ROUTEMAP
+
+Yarım kalan tasarım turu `docs/ROUTEMAP.md`de. Oturum başında oku ve sahibinin yeni işiyle birlikte
+gündeme al: önce onun istediğini yap, sonra listeden sırayla devam et. Bitirdiğin satırı aynı
+commit'te güncelle. (Sahibinin isteği, 24 Aralık 2026.)
+
 ## Commit yazarı
 
 Commitler her zaman `Ahmet Akyapı <ahmetakyapii@gmail.com>` adına atılır;
@@ -83,13 +89,13 @@ cd frontend && npm run lint && npm run test && npm run build   # test = vitest r
 - **A scene is the page's one big thing**: landing, dashboard hero, compare result, auth
   and 404 have it. Lists, forms, settings and tables stay on the neutral ground; no
   scene behind a table, no second scene next to the first (the pair gallery is one set).
-- **Colour has one job each** (`index.css`): green and red are gain and loss, nothing
-  else. Blue is the main button (`--action`), focus and *the share you bought*
-  (`--line-a`); amber is *the one you didn't* (`--line-b`). Marks, sparklines, badges'
-  ground and navigation stay grey. Never a full-blue surface.
-- One shared WebGL2 context paints every scene; without it the CSS sky (`.scene`) and the
-  SVG lines still show the data. Nothing loops: frames run only while data morphs, the
-  pointer moves the landing scene, or the race scrolls.
+- **Colour has one job each** (`index.css`): **gold is the wish** (`--line-b`), **ink, silver in
+  dark, is what you have** (`--line-a`). Green and red are gain and loss only, blue only the one main
+  button (`--action`) and focus. Marks and navigation stay grey. No brown or grey-green in a scene.
+- Scenes are painted with Canvas 2D (`scene/renderer.ts`, folds in `lib/folds.ts`, mixing in OKLab).
+  The sun or moon is the time cursor. Nothing loops: frames run only while something moves.
+- The wish in words comes from `lib/wish.ts` (`verdictOf`, `gapWords`, 1 % = "Fark etmezmiş") and the
+  question of `/compare` from `lib/ask.ts` (address bar, last asked, stored wish). Don't add a second one.
 - **Take away first**: one filled button per screen, one card per question. The
   dashboard is value, chart, market line and two lists; the rest has its own page.
 - **The sentence is the form**: "Keşke 3 yıl önce THYAO yerine ASELS alsaydım" with

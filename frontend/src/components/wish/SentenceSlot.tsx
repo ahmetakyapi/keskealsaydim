@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { SymbolSearch } from '@/components/SymbolSearch';
 import { SymbolMark } from '@/components/ui/symbol-mark';
-import { displaySymbol } from '@/lib/symbols';
+import { assetName, QUICK, REFUGES } from '@/lib/symbols';
 import { cn } from '@/lib/utils';
 
 interface SentenceSlotProps {
@@ -14,6 +14,8 @@ interface SentenceSlotProps {
   /** `a` and `b` carry the colour of their line; `plain` is underlined. */
   tone?: 'a' | 'b' | 'plain';
   error?: string;
+  /** Lets a message elsewhere on the page open this word. */
+  id?: string;
   /** The picker. Gets a function that closes it. */
   content: (close: () => void) => ReactNode;
   onClose?: () => void;
@@ -28,6 +30,7 @@ export function SentenceSlot({
   children,
   tone = 'plain',
   error,
+  id,
   content,
   onClose,
 }: SentenceSlotProps) {
@@ -42,6 +45,7 @@ export function SentenceSlot({
       <PopoverTrigger asChild>
         <button
           type="button"
+          id={id}
           aria-invalid={error ? true : undefined}
           className={cn('slot', TONE[tone], error && 'slot-error')}
         >
@@ -57,36 +61,29 @@ export function SentenceSlot({
   );
 }
 
-const QUICK = [
-  'THYAO',
-  'ASELS',
-  'GARAN',
-  'BIMAS',
-  'TUPRS',
-  'EREGL',
-  'AAPL',
-  'NVDA',
-  'SISE',
-] as const;
-
-/** Search plus eight well-known shares, for a slot that names a share. */
+/** Search plus eight well-known names, for a slot that says what was bought. */
 export function SymbolPicker({
   label,
   value,
   exclude,
+  wished = false,
   onPick,
 }: {
   label: string;
   value: string;
   /** The other side of the comparison. */
   exclude?: string;
+  /** Opens with gold, the dollar and the index before the shares. */
+  wished?: boolean;
   onPick: (symbol: string, name: string) => void;
 }) {
+  const quick = wished ? [...REFUGES, ...QUICK] : QUICK;
   return (
     <>
       <SymbolSearch label={label} onSelect={(item) => onPick(item.symbol, item.name)} autoFocus />
       <ul className="mt-3 grid grid-cols-2 gap-1">
-        {QUICK.filter((symbol) => symbol !== exclude)
+        {quick
+          .filter((symbol) => symbol !== exclude)
           .slice(0, 8)
           .map((symbol) => (
             <li key={symbol}>
@@ -97,7 +94,7 @@ export function SymbolPicker({
                 className="flex h-11 w-full items-center gap-2.5 rounded-xl px-2 text-left text-sm font-medium transition-colors hover:bg-accent aria-pressed:bg-accent"
               >
                 <SymbolMark symbol={symbol} size="sm" />
-                {displaySymbol(symbol)}
+                {assetName(symbol)}
               </button>
             </li>
           ))}

@@ -67,10 +67,12 @@ export function formatCurrency(value: number, currency = BASE_CURRENCY): string 
   }
 }
 
-/** Rounded lira for headlines, where kuruş is noise: "₺10.000". */
-export function formatWholeLira(value: number): string {
-  return formatCurrency(Math.round(value)).replace(/,00$/, '');
+/** Rounded money for headlines, where kuruş is noise: "₺10.000", "$1.042". */
+export function formatWhole(value: number, currency = BASE_CURRENCY): string {
+  return formatCurrency(Math.round(value), currency).replace(/,00(?=$|\s)/, '');
 }
+
+export const formatWholeLira = (value: number): string => formatWhole(value);
 
 /**
  * Money with an explicit sign in front of the symbol. Use for profit/loss,
@@ -94,6 +96,27 @@ export function formatNumber(value: number, decimals = 2): string {
 /** A share count: whole numbers stay whole, fractions keep what they need. */
 export function formatQuantity(value: number): string {
   return numberFormat({ maximumFractionDigits: 4 }).format(toFinite(value));
+}
+
+/**
+ * A number someone typed, or NaN when it cannot be read for certain. A comma is
+ * always the decimal sign. A dot separates thousands when it stands in groups
+ * of three ("1.250") and is a decimal point otherwise ("312.4", "0.125"), as
+ * English keyboards write it. Anything else is not guessed at.
+ */
+export function parseAmount(text: string): number {
+  const typed = text.replace(/[\s₺$€£¥]/g, '');
+  if (!/\d/.test(typed)) return Number.NaN;
+  if (/^[1-9]\d{0,2}(\.\d{3})+(,\d*)?$/.test(typed))
+    return Number(typed.replace(/\./g, '').replace(',', '.'));
+  if (/^\d*[.,]?\d*$/.test(typed)) return Number(typed.replace(',', '.'));
+  return Number.NaN;
+}
+
+/** The same number as it is written into a field: "1.250,5". Empty for none. */
+export function formatForInput(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return '';
+  return numberFormat({ maximumFractionDigits: 8 }).format(value);
 }
 
 /** Share prices need more precision than money totals for penny stocks. */
@@ -266,17 +289,6 @@ export function changeTextClass(value: number): string {
       return 'text-danger';
     default:
       return 'text-muted-foreground';
-  }
-}
-
-export function changeBadgeClass(value: number): string {
-  switch (directionOf(value)) {
-    case 'up':
-      return 'bg-success/12 text-success border-success/25';
-    case 'down':
-      return 'bg-danger/12 text-danger border-danger/25';
-    default:
-      return 'bg-muted text-muted-foreground border-border';
   }
 }
 

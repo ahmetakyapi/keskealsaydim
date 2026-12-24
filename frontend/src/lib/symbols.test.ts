@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { companyName, describeSymbol, displaySymbol, monogramOf } from './symbols';
+import {
+  assetName,
+  companyName,
+  currencyOfShare,
+  describeSymbol,
+  displaySymbol,
+  isInstrument,
+  monogramOf,
+  sentenceName,
+  spokenName,
+} from './symbols';
 
 describe('displaySymbol', () => {
   it('drops the Borsa İstanbul suffix from equities', () => {
@@ -15,6 +25,21 @@ describe('displaySymbol', () => {
 
   it('finds an index even without its suffix', () => {
     expect(displaySymbol('XU100')).toBe('BIST 100');
+  });
+});
+
+describe('assetName and spokenName', () => {
+  it('names the thing rather than its quote', () => {
+    expect(assetName('USDTRY=X')).toBe('Dolar');
+    expect(assetName('XU100.IS')).toBe('BIST 100');
+    expect(assetName('THYAO.IS')).toBe('THYAO');
+  });
+
+  it('lowers only names that are ordinary words, the Turkish way', () => {
+    expect(spokenName('GC=F')).toBe('altın');
+    expect(spokenName('SI=F')).toBe('gümüş');
+    expect(spokenName('XU100.IS')).toBe('BIST 100');
+    expect(spokenName('ASELS')).toBe('ASELS');
   });
 });
 
@@ -45,5 +70,30 @@ describe('monogram', () => {
     expect(monogramOf('THYAO.IS')).toBe('TH');
     expect(monogramOf('GC=F')).toBe('AL');
     expect(monogramOf('^GSPC')).toBe('SP');
+  });
+});
+
+describe('sentenceName', () => {
+  it('is the company for a share and the thing itself for the rest', () => {
+    expect(sentenceName('ASELS.IS', 'ASELSAN')).toBe('Aselsan');
+    expect(sentenceName('GC=F', 'Gold Dec 26')).toBe('Altın');
+    expect(sentenceName('XU100.IS')).toBe('BIST 100');
+  });
+});
+
+describe('currencyOfShare', () => {
+  it('knows Borsa İstanbul and the American exchanges, and leaves the rest open', () => {
+    expect(currencyOfShare('ARCLK.IS')).toBe('TRY');
+    expect(currencyOfShare('TCELL', 'BIST')).toBe('TRY');
+    expect(currencyOfShare('AAPL')).toBe('USD');
+    expect(currencyOfShare('KO', 'NYQ')).toBe('USD');
+    expect(currencyOfShare('TRK.WA', 'WSE')).toBeUndefined();
+  });
+
+  it('has none for what is not a share', () => {
+    expect(isInstrument('XU100.IS')).toBe(true);
+    expect(isInstrument('EURUSD=X')).toBe(true);
+    expect(currencyOfShare('XU100.IS')).toBeUndefined();
+    expect(currencyOfShare('GC=F', 'NYSE')).toBeUndefined();
   });
 });

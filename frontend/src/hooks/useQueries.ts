@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/stores/authStore';
+import { isRetryableError } from '@/lib/api-error';
+import { missingIn, type Question } from '@/lib/ask';
+import { sameMoney } from '@/lib/compare';
 import { subtractYears, toISODate, TODAY_ISO } from '@/lib/utils';
 import { portfolioService } from '@/services/portfolioService';
 import { marketService } from '@/services/marketService';
@@ -55,13 +58,13 @@ export const queryKeys = {
 
 // ── Queries ─────────────────────────────────────────────────────────────────
 
-export function usePortfolio() {
+export function usePortfolio(enabled = true) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
   return useQuery({
     queryKey: queryKeys.portfolio,
     queryFn: () => portfolioService.getPortfolio(),
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && enabled,
     staleTime: 30_000,
     refetchInterval: LIVE_REFETCH_MS,
     refetchOnWindowFocus: true,
@@ -109,23 +112,24 @@ export function useShowcase() {
   });
 }
 
-export function useMarketOverview() {
+export function useMarketOverview(enabled = true) {
   return useQuery({
     queryKey: queryKeys.market,
     queryFn: () => marketService.getOverview(),
+    enabled,
     staleTime: 60_000,
     refetchInterval: MARKET_REFETCH_MS,
     refetchOnWindowFocus: true,
   });
 }
 
-export function useWatchlist() {
+export function useWatchlist(enabled = true) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
   return useQuery({
     queryKey: queryKeys.watchlist,
     queryFn: () => watchlistService.getWatchlist(),
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && enabled,
     staleTime: 30_000,
     refetchInterval: LIVE_REFETCH_MS,
     refetchOnWindowFocus: true,
@@ -213,12 +217,28 @@ export function useDemoComparison(
   });
 }
 
+export const comparisonKey = (question: Question) => ['comparison', question] as const;
+
+/** The answer to the question in the address bar. */
+export function useComparison(question: Question) {
+  return useQuery({
+    queryKey: comparisonKey(question),
+    queryFn: () => compareService.compare(question),
+    enabled: missingIn(question) === null,
+    staleTime: 15 * 60_000,
+    retry: (count, error) => count < 2 && isRetryableError(error),
+    placeholderData: (previous) => previous,
+    select: sameMoney,
+  });
+}
+
 export function useSharedScenario(token: string | undefined) {
   return useQuery({
     queryKey: queryKeys.sharedScenario(token ?? ''),
     queryFn: () => compareService.getShared(token as string),
+    select: sameMoney,
     enabled: Boolean(token),
-    retry: false,
+    retry: (count, error) => count < 2 && isRetryableError(error),
     staleTime: 5 * 60_000,
   });
 }

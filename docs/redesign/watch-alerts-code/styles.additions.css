@@ -1,0 +1,24 @@
+.lane-in {
+  animation: lane-in 0.9s var(--ease-brand) backwards;
+}
+
+/* 8px wider than the drawing on both sides: rings and dots stand on its edges. */
+@keyframes lane-in {
+  from {
+    clip-path: inset(-10% 100% -10% -8px);
+  }
+  to {
+    clip-path: inset(-10% -8px -10% -8px);
+  }
+}
+
+/* Gold and grey grow out of the level itself; the origin is set inline. */
+.level-grow {
+  animation: level-grow 0.5s var(--ease-brand) backwards;
+}
+
+@keyframes level-grow {
+  from {
+    transform: scaleY(0);
+  }
+}

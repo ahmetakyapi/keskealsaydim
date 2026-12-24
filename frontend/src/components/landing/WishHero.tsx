@@ -61,7 +61,7 @@ export function WishHero({
     };
   }, [data]);
 
-  const { far, names } = useFarSeries();
+  const far = useFarSeries(symbolA, symbolB);
   const wide = useMediaQuery('(min-width: 768px)');
   const nameA = displaySymbol(symbolA);
   const nameB = displaySymbol(symbolB);
@@ -76,7 +76,7 @@ export function WishHero({
         nameB={nameB}
         far={far}
         plot={wide ? PLOT.wide : PLOT.tall}
-        sun={wide ? [0.72, 0.66] : [0.76, 0.52]}
+        sun={wide ? [0.8, 0.7] : [0.7, 0.53]}
         alive
         className="hero-scene"
       >
@@ -207,12 +207,6 @@ export function WishHero({
               compact
             />
           </div>
-        )}
-
-        {names.length > 0 && (
-          <p className="absolute bottom-10 right-6 max-w-[13rem] text-right text-xs text-muted-foreground max-lg:hidden">
-            Uzaktaki sırtlar: {names.join(', ')}
-          </p>
         )}
       </RidgeChart>
     </section>

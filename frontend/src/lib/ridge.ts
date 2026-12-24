@@ -5,7 +5,7 @@
  */
 import { extentOf, sampleAt } from '@/lib/spark';
 
-/** Columns per ridge: also the width of the texture the shader reads. */
+/** Columns per ridge. Enough for a wide screen, few enough to blend every frame. */
 export const COLUMNS = 256;
 
 export type Ridge = Float32Array;
@@ -48,33 +48,49 @@ export function chartRidge(
 
 /**
  * A far ridge: only its shape matters. Log scale, because five years of
- * inflation would otherwise leave a plain with one cliff at its right end.
+ * inflation would otherwise leave a plain with one cliff at its right end, and
+ * eased over a few columns, because a price that stands still for a month is a
+ * step and not a mountain.
  */
 export function farRidge(values: number[], base: number, relief: number): Ridge {
   const logs = values.map((value) => Math.log(Math.max(value, 1e-6)));
   const { min, max } = extentOf(logs);
   const span = max - min || 1;
+  const reach = 5 / (COLUMNS - 1);
   const ridge = new Float32Array(COLUMNS);
   for (let i = 0; i < COLUMNS; i += 1) {
-    ridge[i] = base + ((sampleAt(logs, i / (COLUMNS - 1)) - min) / span) * relief;
+    const x = i / (COLUMNS - 1);
+    const eased =
+      sampleAt(logs, x) * 0.4 + (sampleAt(logs, x - reach) + sampleAt(logs, x + reach)) * 0.3;
+    ridge[i] = base + ((eased - min) / span) * relief;
   }
   return ridge;
 }
 
-/** Writes the blend of two ridges into `out`. */
-export function blendRidge(from: Ridge, to: Ridge, t: number, out: Ridge): void {
-  for (let i = 0; i < COLUMNS; i += 1) out[i] = from[i] + (to[i] - from[i]) * t;
+/**
+ * Two ridges a hair apart would tangle into crumbs of each other's colour.
+ * Where they are closer than `touch` the second lies on the first; from there
+ * the distance grows back to its real size.
+ */
+export function besides(first: Ridge, second: Ridge, touch: number): Ridge {
+  const out = new Float32Array(COLUMNS);
+  for (let i = 0; i < COLUMNS; i += 1) {
+    const gap = second[i] - first[i];
+    const size = Math.abs(gap);
+    out[i] =
+      size <= touch
+        ? first[i]
+        : size < touch * 3
+          ? first[i] + Math.sign(gap) * (size - touch) * 1.5
+          : second[i];
+  }
+  return out;
 }
 
-/** SVG path of a ridge up to `today`, in a 1000 × 1000 box with y downwards. */
-export function ridgeLine(ridge: Ridge, today: number): string {
-  const last = today * (COLUMNS - 1);
-  let d = '';
-  for (let i = 0; i <= Math.floor(last); i += 1) {
-    d += `${i ? 'L' : 'M'}${((i / (COLUMNS - 1)) * 1000).toFixed(1)} ${((1 - ridge[i]) * 1000).toFixed(1)}`;
-  }
-  const end = ridge[Math.min(COLUMNS - 1, Math.round(last))];
-  return `${d}L${(today * 1000).toFixed(1)} ${((1 - end) * 1000).toFixed(1)}`;
+/** Writes the blend of two ridges into `out`. */
+export function blendRidge(from: Ridge, to: Ridge, t: number, out: Ridge): Ridge {
+  for (let i = 0; i < COLUMNS; i += 1) out[i] = from[i] + (to[i] - from[i]) * t;
+  return out;
 }
 
 /** Keeps two end labels readable when the values finish close together. */

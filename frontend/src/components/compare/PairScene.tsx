@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { RidgeScene, type SceneLand } from '@/components/scene/RidgeScene';
-import { chartRidge, heightScale, ridgeLine } from '@/lib/ridge';
+import { chartRidge, heightScale } from '@/lib/ridge';
 import { cn, formatWholeLira } from '@/lib/utils';
 import type { ShowcasePair } from '@/types';
 
@@ -37,16 +37,16 @@ export function PairScene({
 
   const lands = useMemo<SceneLand[]>(() => {
     const heightOf = heightScale([valuesA, valuesB], PLOT);
-    const land = (id: 'a' | 'b', values: number[], near: number): SceneLand => ({
+    const land = (id: 'a' | 'b', values: number[]): SceneLand => ({
       id,
       heights: chartRidge(values, heightOf, 1),
-      near,
-      tint: id,
+      near: 1,
+      tone: id,
+      ends: true,
     });
-    return gap >= 0
-      ? [land('b', valuesB, 0.6), land('a', valuesA, 1)]
-      : [land('a', valuesA, 0.6), land('b', valuesB, 1)];
-  }, [gap, valuesA, valuesB]);
+    // The gold peak stands behind: what shows of it is what was missed.
+    return [land('b', valuesB), land('a', valuesA)];
+  }, [valuesA, valuesB]);
 
   return (
     <button
@@ -56,25 +56,7 @@ export function PairScene({
     >
       <span className="scene relative isolate block aspect-[16/10] overflow-hidden rounded-[2rem]">
         <span className="absolute inset-0 transition-transform duration-1000 ease-brand group-hover:scale-[1.035]">
-          <RidgeScene framed lands={lands} sun={sun} />
-          <svg
-            viewBox="0 0 1000 1000"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-            className="absolute inset-0 h-full w-full"
-          >
-            {lands.map((land) => (
-              <path
-                key={land.id}
-                d={ridgeLine(land.heights, 1)}
-                fill="none"
-                className={land.id === 'a' ? 'stroke-line-a' : 'stroke-line-b'}
-                strokeWidth="2"
-                strokeLinejoin="round"
-                vectorEffect="non-scaling-stroke"
-              />
-            ))}
-          </svg>
+          <RidgeScene lands={lands} sun={sun} />
         </span>
         <span
           aria-hidden="true"

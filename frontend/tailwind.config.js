@@ -1,6 +1,8 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: ["class"],
+  // A tap must not leave a hover behind.
+  future: { hoverOnlyWhenSupported: true },
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     container: {
@@ -14,7 +16,11 @@ export default {
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
+        // The edge of a field, and the chosen part of a segmented control.
+        field: "hsl(var(--field))",
+        thumb: "hsl(var(--thumb))",
         ring: "hsl(var(--ring))",
+        scrim: "hsl(var(--scrim))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         primary: {
@@ -28,7 +34,7 @@ export default {
           foreground: "hsl(var(--action-foreground))",
         },
         "path-b": "hsl(var(--path-b) / <alpha-value>)",
-        // The two paths and the ground between them; see .stage in index.css.
+        // The two paths and the ground between them; see index.css.
         "line-a": "hsl(var(--line-a))",
         "line-b": "hsl(var(--line-b))",
         "gap-a": "hsl(var(--gap-a))",
@@ -78,10 +84,29 @@ export default {
           foreground: "hsl(var(--warning-foreground))",
         },
       },
+      // Controls 12, menus and toasts 16, cards 20, dialogs and sheets 28.
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 4px)",
-        sm: "calc(var(--radius) - 8px)",
+        sm: "0.5rem",
+        md: "0.625rem",
+        lg: "0.75rem",
+        xl: "1rem",
+        "2xl": "1.25rem",
+        "3xl": "1.75rem",
+      },
+      boxShadow: {
+        float: "var(--shadow-float)",
+        modal: "var(--shadow-modal)",
+      },
+      // What lies over what. No bare numbers in components.
+      zIndex: {
+        bar: "30",
+        search: "40",
+        scrim: "50",
+        modal: "51",
+        menu: "60",
+        toast: "70",
+        skip: "80",
+        top: "90",
       },
       fontFamily: {
         sans: ["'Google Sans'", "system-ui", "-apple-system", "sans-serif"],
@@ -103,6 +128,8 @@ export default {
         // transition picks up the house curve without restating it.
         DEFAULT: "var(--ease-brand)",
         brand: "var(--ease-brand)",
+        glide: "var(--ease-glide)",
+        sheet: "var(--ease-sheet)",
       },
       keyframes: {
         "accordion-down": {

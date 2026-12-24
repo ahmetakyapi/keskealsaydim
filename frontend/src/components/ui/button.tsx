@@ -1,78 +1,107 @@
 import * as React from 'react';
 import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Loader2 } from 'lucide-react';
+import { useDelayedFlag } from '@/hooks/useDelayedFlag';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
   [
-    'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium',
-    'transition-[color,background-color,border-color,box-shadow,transform] disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98]',
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-  ].join(' '),
+    'press relative inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium',
+    'disabled:pointer-events-none disabled:opacity-45',
+    '[&[aria-disabled=true]:not([aria-busy=true])]:cursor-default [&[aria-disabled=true]:not([aria-busy=true])]:opacity-45',
+  ],
   {
     variants: {
       variant: {
         default: 'bg-action text-action-foreground hover:bg-action-hover',
         destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
-        outline: 'border border-border bg-transparent hover:bg-accent hover:text-accent-foreground',
-        secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/90',
-        subtle: 'bg-accent text-accent-foreground hover:bg-accent/70',
-        ghost: 'hover:bg-accent hover:text-accent-foreground',
-        link: 'text-primary underline-offset-4 hover:underline',
-        success: 'bg-success text-success-foreground hover:bg-success/90',
+        outline: 'border border-input hover:bg-accent',
+        ghost: 'hover:bg-accent',
+        link: 'underline decoration-input underline-offset-4 hover:decoration-foreground',
       },
       size: {
-        default: 'h-10 px-4 py-2',
-        sm: 'h-9 rounded-lg px-3 text-xs',
-        lg: 'h-11 rounded-lg px-6',
-        xl: 'h-13 rounded-xl px-8 text-base',
-        icon: 'h-10 w-10',
-        'icon-sm': 'h-8 w-8 rounded-lg',
+        default: 'h-11 px-4 md:h-10',
+        lg: 'h-12 px-6 text-base',
+        sm: 'hit h-9 px-3',
+        icon: 'h-11 w-11 md:h-10 md:w-10 [&_svg]:h-5 [&_svg]:w-5',
+        'icon-sm': 'hit h-9 w-9 [&_svg]:h-[1.125rem] [&_svg]:w-[1.125rem]',
       },
     },
-    defaultVariants: {
-      variant: 'default',
-      size: 'default',
-    },
+    defaultVariants: { variant: 'default', size: 'default' },
   }
 );
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
+  /** Renders the single child, a link for example, as the button. */
   asChild?: boolean;
+  /** Turns a ring in place of the label and ignores clicks; the width stays. */
   loading?: boolean;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    { className, variant, size, asChild = false, loading = false, children, disabled, ...props },
+    { className, variant, size, asChild = false, loading = false, onClick, children, ...props },
     ref
   ) => {
-    const Comp = asChild ? Slot : 'button';
+    const ringing = useDelayedFlag(loading);
+    const busy = loading || ringing;
 
-    // `asChild` forwards to a single child element, so the spinner can only be
-    // injected when this renders its own <button>.
-    if (asChild) {
+    if (asChild)
       return (
-        <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props}>
+        <Slot
+          ref={ref}
+          className={cn(buttonVariants({ variant, size }), className)}
+          onClick={onClick}
+          {...props}
+        >
           {children}
-        </Comp>
+        </Slot>
       );
-    }
+
+    const idle = busy || props['aria-disabled'] === true || props['aria-disabled'] === 'true';
+    const filled = !variant || variant === 'default' || variant === 'destructive';
 
     return (
       <button
-        className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
-        disabled={disabled || loading}
-        aria-busy={loading || undefined}
+        className={cn(
+          buttonVariants({ variant, size }),
+          className,
+          // The label is hidden, not removed: it holds the width and is still read.
+          ringing && 'text-transparent [&>:not([data-ring])]:opacity-0'
+        )}
+        // Never `disabled` while it works: that would throw the focus away.
+        // A prevented click also keeps Enter in a field from submitting twice.
+        onClick={idle ? (event) => event.preventDefault() : onClick}
         {...props}
+        aria-busy={busy || undefined}
+        aria-disabled={idle || undefined}
       >
-        {/* The label stays put while loading; swapping it for "Yükleniyor..."
-            made buttons jump and lost the action's name for screen readers. */}
-        {loading && <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />}
         {children}
+        {ringing && (
+          <svg
+            data-ring=""
+            viewBox="0 0 16 16"
+            fill="none"
+            aria-hidden="true"
+            className={cn(
+              'absolute left-1/2 top-1/2 -ml-2 -mt-2 !h-4 !w-4 animate-spin',
+              filled ? 'text-action-foreground' : 'text-foreground'
+            )}
+          >
+            <circle
+              cx="8"
+              cy="8"
+              r="6.75"
+              pathLength="100"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeDasharray="70 30"
+            />
+          </svg>
+        )}
       </button>
     );
   }

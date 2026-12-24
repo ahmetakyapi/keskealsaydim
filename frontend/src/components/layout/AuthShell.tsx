@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { SplitText } from '@/components/fx/SplitText';
 import { RidgeScene } from '@/components/scene/RidgeScene';
-import { useFarLands } from '@/components/scene/useFarSeries';
+import { useWishLands } from '@/components/scene/useFarSeries';
 import { useShowcase } from '@/hooks/useQueries';
 import { formatWholeLira } from '@/lib/utils';
 
@@ -25,7 +25,7 @@ interface AuthShellProps {
  */
 export function AuthShell({ headline, children, footnote }: AuthShellProps) {
   const { data } = useShowcase();
-  const lands = useFarLands(0.5);
+  const lands = useWishLands({ top: 0.46 });
   const pair = data?.pairs[0];
   const gap = pair
     ? pair.valuesB[pair.valuesB.length - 1] - pair.valuesA[pair.valuesA.length - 1]
@@ -34,7 +34,7 @@ export function AuthShell({ headline, children, footnote }: AuthShellProps) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
       <aside className="relative hidden overflow-hidden lg:m-3 lg:mr-0 lg:block lg:rounded-[2rem] scene isolate">
-        <RidgeScene framed lands={lands} sun={[0.74, 0.52]} />
+        <RidgeScene lands={lands} sun={[0.36, 0.5]} />
         <div className="relative p-10">
           <Link to="/" aria-label="Keşke Alsaydım ana sayfa" className="inline-block">
             <BrandLogo size="md" />

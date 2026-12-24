@@ -80,7 +80,7 @@ export function PortfolioHero({ summary, masked }: { summary: PortfolioSummary; 
         far={drawn ? far : undefined}
         masked={masked}
         plot={wide ? PLOT.wide : PLOT.tall}
-        sun={wide ? [0.87, 0.78] : [0.84, 0.86]}
+        sun={wide ? [0.8, 0.76] : [0.68, 0.6]}
         className="h-[36rem] lg:h-[33rem]"
       >
         <div className="pointer-events-none relative p-5 sm:p-7 [&_button]:pointer-events-auto">

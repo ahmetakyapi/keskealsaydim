@@ -4,7 +4,7 @@ import { Compass, Home, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BrandLogo } from '@/components/BrandLogo';
 import { RidgeScene } from '@/components/scene/RidgeScene';
-import { useFarLands } from '@/components/scene/useFarSeries';
+import { useWishLands } from '@/components/scene/useFarSeries';
 import { Magnetic } from '@/components/fx/Magnetic';
 import { useAuthStore } from '@/stores/authStore';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -20,7 +20,7 @@ import { EASE_BRAND } from '@/lib/utils';
 export default function NotFoundPage() {
   const location = useLocation();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  const lands = useFarLands(0.44);
+  const lands = useWishLands({ index: 3, top: 0.4 });
   const reduced = usePrefersReducedMotion();
   const fine = useFinePointer();
   useDocumentTitle('Sayfa Bulunamadı');
@@ -43,7 +43,7 @@ export default function NotFoundPage() {
         my.set(event.clientY / window.innerHeight - 0.5);
       }}
     >
-      <RidgeScene lands={lands} sun={[0.8, 0.5]} />
+      <RidgeScene lands={lands} sun={[0.2, 0.44]} />
       <Link to="/" className="relative mb-6">
         <BrandLogo size="md" />
       </Link>

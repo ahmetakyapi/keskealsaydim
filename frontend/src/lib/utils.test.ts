@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { foldTurkish, initialsOf, matchesQuery, normalizeSymbolInput, truncate } from './utils';
+import { foldTurkish, initialsOf, matchesQuery, normalizeSymbolInput } from './utils';
 
 /**
  * Turkish casing is the recurring trap here: `toUpperCase()` turns "i" into
@@ -69,12 +69,5 @@ describe('initialsOf', () => {
   it('degrades for a missing name', () => {
     expect(initialsOf(undefined)).toBe('?');
     expect(initialsOf('')).toBe('?');
-  });
-});
-
-describe('truncate', () => {
-  it('leaves short text alone and ellipsises long text', () => {
-    expect(truncate('kısa', 10)).toBe('kısa');
-    expect(truncate('çok uzun bir metin', 8)).toBe('çok uzun…');
   });
 });

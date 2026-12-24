@@ -60,17 +60,37 @@
     --action-foreground: 0 0% 100%;
     /* The logo's second path; the tile is blue in both themes, so it is too. */
     --mark-amber: 38 96% 64%;
-    /* The two paths, and the ground between them. */
-    --line-a: 220 78% 74%;
-    --line-b: 34 72% 62%;
-    --gap-a: 220 26% 17%;
-    --gap-b: 34 24% 15%;
-    /* The landscape (components/scene): a clear night. Its foot is --background. */
-    --sky-top: 212 18% 10%;
-    --sky-low: 202 16% 17%;
-    --ink-far: 196 14% 30%;
-    --ink-near: 188 16% 17%;
-    --sun: 42 46% 84%;
+    /* The two paths: what you have, what you wish for, and the seam that keeps
+       them apart where they touch. The gaps are the quiet ground of an SVG line. */
+    --line-a: 218 36% 93%;
+    --line-b: 43 100% 73.8%;
+    --seam: 223 33% 8.4%;
+    --gap-a: 220 10% 22%;
+    --gap-b: 38 34% 20%;
+
+    /* The landscape (components/scene): a clear night. Each face of the land has a
+       colour at its crest and one at its foot; mixing happens in OKLab. */
+    --sky-top: 222 35% 6.4%;
+    --sky-mid: 229 30% 11.8%;
+    --sky-low: 247 25% 21.8%;
+    --sun: 45 59% 91.6%;
+    --halo: 239 14% 31.3%;
+    --back-lit: 232 16% 34%;
+    --back-lit-foot: 235 18% 27.2%;
+    --back-shade: 230 19% 27.4%;
+    --back-shade-foot: 234 19% 24.4%;
+    --front-lit: 227 24% 23.7%;
+    --front-lit-foot: 228 26% 17.5%;
+    --front-shade: 226 28% 15.9%;
+    --front-shade-foot: 227 28% 13.7%;
+    --land-a-lit: 218 19% 70.5%;
+    --land-a-lit-foot: 221 14% 44%;
+    --land-a-shade: 221 15% 40.5%;
+    --land-a-shade-foot: 223 21% 25.1%;
+    --land-b-lit: 43 100% 64.4%;
+    --land-b-lit-foot: 42 90% 48.3%;
+    --land-b-shade: 35 98% 46.8%;
+    --land-b-shade-foot: 32 94% 42.5%;
 
     --secondary: 34 74% 66%;
     /* Same amber for lines, dots and fills, which need 3:1 rather than 4.5. */
@@ -96,7 +116,21 @@
 
     --border: 220 5% 17%;
     --input: 220 5% 22%;
+    /* The edge of a field: 3:1 and more, so one can see where to write. */
+    --field: 220 5% 44%;
+    /* The chosen part of a segmented control. */
+    --thumb: 220 5% 25%;
     --ring: 220 78% 74%;
+    --scrim: 0 0% 0% / 0.62;
+    --shadow-float: 0 10px 28px -8px hsl(0 0% 0% / 0.5);
+    --shadow-modal: 0 24px 56px -16px hsl(0 0% 0% / 0.6);
+
+    /* The pattern of all days (scene/weave): three clean steps a side, the
+       third is the line itself, and one neutral for the days not chosen. */
+    --weave-a-1: 221 15% 34%;
+    --weave-a-2: 220 17% 57%;
+    --weave-b-1: 41 74% 46%;
+    --weave-b-2: 42 92% 58%;
 
     /* Hairlines and glass fills, expressed as themeable channels so light
        mode can tint with black instead of white. */
@@ -105,17 +139,38 @@
     --glass-fill-opacity: 0.04;
     --glass-border-opacity: 0.08;
 
-    --radius: 1rem;
-
-    /* Sticky header. The hero subtracts this so it fills
-       exactly one screen instead of guessing at a fixed height. */
-    --chrome-h: 65px;
+    /* The frame. Every page reads its widths and heights from these four. */
+    --bar-h: 3.5rem;
+    --tab-h: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+    --nav-w: 0px;
+    --gutter: 1rem;
+    --chrome-h: calc(var(--bar-h) + env(safe-area-inset-top, 0px));
 
     /* The house easing curve. Wired to Tailwind + the default transition
        timing so every transition inherits it without being restated. */
     --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
     /* Curtain curve for wipes and reveals: slow in, decisive, slow out. */
     --ease-curtain: cubic-bezier(0.76, 0, 0.24, 1);
+    /* A marker that glides from one place to the next. */
+    --ease-glide: cubic-bezier(0.65, 0, 0.35, 1);
+    /* A sheet that comes up from the bottom of a phone. */
+    --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  @media (min-width: 768px) {
+    :root {
+      --bar-h: 4rem;
+      --tab-h: 0px;
+      --nav-w: 5.5rem;
+      --gutter: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    :root {
+      --nav-w: 14rem;
+      --gutter: 2rem;
+    }
   }
 
   .light {
@@ -138,16 +193,34 @@
     --action: 222 64% 47%;
     --action-hover: 222 66% 40%;
     --action-foreground: 0 0% 100%;
-    --line-a: 222 64% 47%;
-    --line-b: 30 76% 47%;
-    --gap-a: 220 62% 95%;
-    --gap-b: 36 72% 93.5%;
+    --line-a: 227 35% 19.7%;
+    --line-b: 30 95% 45.4%;
+    --seam: 227 35% 19.7%;
+    --gap-a: 226 20% 91%;
+    --gap-b: 42 96% 88%;
+
     /* A clear morning. */
-    --sky-top: 196 34% 92%;
-    --sky-low: 34 60% 96%;
-    --ink-far: 186 18% 74%;
-    --ink-near: 186 30% 24%;
-    --sun: 26 94% 74%;
+    --sky-top: 209 86% 89.9%;
+    --sky-mid: 48 46% 94.4%;
+    --sky-low: 27 99% 94.4%;
+    --sun: 45 100% 79.2%;
+    --halo: 44 94% 96.5%;
+    --back-lit: 352 36% 92.1%;
+    --back-lit-foot: 18 57% 94.4%;
+    --back-shade: 279 20% 85.8%;
+    --back-shade-foot: 335 32% 92.3%;
+    --front-lit: 233 28% 80.6%;
+    --front-lit-foot: 259 28% 89.5%;
+    --front-shade: 230 26% 70.6%;
+    --front-shade-foot: 239 27% 84%;
+    --land-a-lit: 226 28% 31.5%;
+    --land-a-lit-foot: 227 30% 24.9%;
+    --land-a-shade: 228 34% 18.1%;
+    --land-a-shade-foot: 228 34% 16.4%;
+    --land-b-lit: 43 100% 65.8%;
+    --land-b-lit-foot: 44 99% 74.9%;
+    --land-b-shade: 34 97% 53.9%;
+    --land-b-shade-foot: 35 97% 63.8%;
 
     --secondary: 28 80% 34%;
     --path-b: 30 76% 47%;
@@ -171,7 +244,17 @@
 
     --border: 220 9% 91%;
     --input: 220 8% 85%;
+    --field: 220 6% 56%;
+    --thumb: 0 0% 100%;
     --ring: 222 64% 47%;
+    --scrim: 220 14% 10% / 0.42;
+    --shadow-float: 0 10px 28px -8px hsl(220 14% 10% / 0.18);
+    --shadow-modal: 0 24px 56px -16px hsl(220 14% 10% / 0.28);
+
+    --weave-a-1: 226 17% 61%;
+    --weave-a-2: 224 22% 38%;
+    --weave-b-1: 42 100% 73%;
+    --weave-b-2: 37 98% 58%;
 
     --hairline: 12 24 34;
     --glass-fill: 12 24 34;
@@ -187,6 +270,8 @@
 
   html {
     -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-color: hsl(var(--field)) transparent;
   }
 
   body {
@@ -223,26 +308,17 @@
     text-wrap: pretty;
   }
 
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+  /* One weight for every icon, whatever its size. */
+  .lucide {
+    stroke-width: 1.75;
   }
 
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    @apply bg-muted-foreground/30 rounded-full;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-muted-foreground/50;
+  .lucide > * {
+    vector-effect: non-scaling-stroke;
   }
 
   ::selection {
-    background: hsl(var(--primary) / 0.28);
-    color: hsl(var(--foreground));
+    background: hsl(var(--foreground) / 0.15);
   }
 
   /* Lenis drives the scroll position; native smooth-scroll would fight it. */
@@ -281,6 +357,196 @@
 }
 
 @layer components {
+  /*
+   * A page of the app: its children stand in the middle column, and one that
+   * says `data-bleed` spans the whole page area, a scene for example.
+   */
+  .page {
+    display: grid;
+    align-content: start;
+    row-gap: 1.5rem;
+    padding-block: 1.5rem calc(var(--tab-h) + 2.5rem);
+    grid-template-columns:
+      minmax(var(--gutter), 1fr) minmax(0, 80rem)
+      minmax(var(--gutter), 1fr);
+  }
+
+  .page > * {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .page > [data-bleed='all'] {
+    grid-column: 1 / -1;
+  }
+
+  .page[data-flush='all'] {
+    padding-top: 0;
+  }
+
+  @media (max-width: 767px) {
+    .page > [data-bleed='phone'] {
+      grid-column: 1 / -1;
+    }
+
+    .page[data-flush='phone'] {
+      padding-top: 0;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .page {
+      row-gap: 2rem;
+      padding-block: 2rem 4rem;
+    }
+  }
+
+  /* A small control with a full-size target: 44px around its middle. */
+  .hit {
+    position: relative;
+  }
+
+  .hit::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: max(100%, 2.75rem);
+    height: max(100%, 2.75rem);
+    translate: -50% -50%;
+  }
+
+  /* A control gives way under the finger, quicker down than back. */
+  .press {
+    transition:
+      color 0.16s var(--ease-brand),
+      background-color 0.16s var(--ease-brand),
+      border-color 0.16s var(--ease-brand),
+      text-decoration-color 0.16s var(--ease-brand),
+      opacity 0.16s var(--ease-brand),
+      scale 0.22s var(--ease-brand);
+  }
+
+  .press:active:not([aria-disabled='true']) {
+    scale: 0.97;
+    transition-duration: 0.1s;
+  }
+
+  .press.w-full:active:not([aria-disabled='true']) {
+    scale: 0.98;
+  }
+
+  .press[aria-label]:active:not([aria-disabled='true']) {
+    scale: 0.92;
+  }
+
+  /*
+   * Layers. A menu grows out of the corner of what opened it, a dialog out of
+   * its middle, a sheet comes up from the edge of the phone. `--from` is the
+   * corner, `--drag` how far a finger has already pulled the sheet down.
+   */
+  .layer-grow {
+    transform-origin: var(--from, center);
+  }
+
+  .layer-grow:where([data-state='open'], [data-state='delayed-open'], [data-state='instant-open']) {
+    animation:
+      layer-fade 0.12s linear,
+      layer-grow 0.2s var(--ease-brand);
+  }
+
+  .layer-grow[data-state='closed'] {
+    animation: layer-shrink 0.14s ease-in forwards;
+  }
+
+  .layer-rise[data-state='open'] {
+    animation: layer-rise 0.32s var(--ease-sheet);
+  }
+
+  .layer-rise[data-state='closed'] {
+    animation: layer-sink 0.22s var(--ease-sheet) forwards;
+  }
+
+  .layer-fade[data-state='open'] {
+    animation: layer-fade 0.2s linear;
+  }
+
+  .layer-fade[data-state='closed'] {
+    animation: layer-fade 0.14s linear reverse forwards;
+  }
+
+  @keyframes layer-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes layer-grow {
+    from {
+      scale: 0.96;
+    }
+  }
+
+  @keyframes layer-shrink {
+    to {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+
+  @keyframes layer-rise {
+    from {
+      translate: 0 100%;
+    }
+  }
+
+  @keyframes layer-sink {
+    from {
+      translate: 0 var(--drag, 0);
+    }
+    to {
+      translate: 0 100%;
+    }
+  }
+
+  /* Everything one writes or picks in: the same edge, focus and error. */
+  .field {
+    @apply h-11 w-full rounded-lg border bg-background px-3 text-base text-foreground md:h-10 md:text-sm;
+    border-color: hsl(var(--field));
+    transition:
+      border-color 0.16s var(--ease-brand),
+      box-shadow 0.16s var(--ease-brand);
+  }
+
+  .field::placeholder {
+    color: hsl(var(--muted-foreground));
+  }
+
+  .field:focus,
+  .field:focus-visible,
+  .field:focus-within {
+    outline: none;
+    border-color: hsl(var(--ring));
+    box-shadow: 0 0 0 1px hsl(var(--ring));
+  }
+
+  .field[aria-invalid='true'],
+  .field:has([aria-invalid='true']) {
+    border-color: hsl(var(--danger));
+    box-shadow: 0 0 0 1px hsl(var(--danger));
+  }
+
+  .field:disabled,
+  .field[aria-disabled='true'] {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  /* The browser's own yellow or blue ground would swallow the text in dark. */
+  input:-webkit-autofill {
+    -webkit-text-fill-color: hsl(var(--foreground));
+    box-shadow: 0 0 0 100px hsl(var(--background)) inset;
+  }
+
   /* Glass surface that works in both themes: the fill and border channels
      flip from white to ink under `.light`. */
   .glass-card {
@@ -326,12 +592,12 @@
     opacity: 1;
   }
 
-  /* The sky behind a landscape, until (or without) WebGL paints over it. */
+  /* The sky behind a landscape until its first frame is painted. */
   .scene {
     background: linear-gradient(
       hsl(var(--sky-top)),
-      hsl(var(--sky-low)) 60%,
-      hsl(var(--background))
+      hsl(var(--sky-mid)) 32%,
+      hsl(var(--sky-low)) 64%
     );
   }
 
@@ -412,6 +678,35 @@
     line-height: 1.38;
     letter-spacing: -0.026em;
     font-weight: 600;
+  }
+
+  /* The sentence inside a scene: it asks, the figure under it answers. */
+  .wish-scene {
+    text-wrap: balance;
+    font-size: clamp(1.375rem, 1.95vw, 1.75rem);
+    line-height: 1.52;
+    letter-spacing: -0.022em;
+    font-weight: 600;
+  }
+
+  /*
+   * The one big figure of a screen. One line whatever the amount: as large as
+   * its column allows, counted by its number of characters (`--n`).
+   */
+  .figure-room {
+    container-type: inline-size;
+  }
+
+  .figure {
+    display: block;
+    /* The sign's own white space, so that the figure stands on the text's edge. */
+    margin-left: -0.035em;
+    font-size: clamp(3rem, 12vw, var(--most, 7rem));
+    font-size: min(var(--most, 7rem), calc(100cqi / (var(--n) * 0.6)));
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+    font-weight: 600;
+    white-space: nowrap;
   }
 
   .spark-in {
@@ -541,15 +836,21 @@
     @apply text-danger font-semibold;
   }
 
+  /*
+   * Waiting. The blocks have the size of what comes; one band of light crosses
+   * the whole group. It has the colour of the ground, so it shows on the blocks
+   * and vanishes between them. Nothing appears for an answer within 300 ms.
+   */
   .skeleton {
-    @apply bg-muted animate-pulse rounded;
+    border-radius: 0.375rem;
+    background-color: hsl(var(--muted));
   }
 
   .skeleton-shimmer {
+    --ground: var(--card);
     position: relative;
     overflow: hidden;
-    background-color: rgb(var(--glass-fill) / 0.06);
-    border-radius: 0.75rem;
+    animation: layer-fade 0.16s 0.3s linear backwards;
   }
 
   .skeleton-shimmer::after {
@@ -557,19 +858,19 @@
     position: absolute;
     inset: 0;
     background: linear-gradient(
-      110deg,
-      transparent 25%,
-      rgb(var(--glass-fill) / 0.1) 37%,
-      transparent 63%
+      100deg,
+      transparent 30%,
+      hsl(var(--ground) / 0.75) 50%,
+      transparent 70%
     );
-    animation: skeleton-wave 1.8s ease-in-out infinite;
+    animation: skeleton-wave 1.6s 0.3s ease-in-out infinite backwards;
   }
 
   @keyframes skeleton-wave {
-    0% {
+    from {
       transform: translateX(-100%);
     }
-    100% {
+    to {
       transform: translateX(100%);
     }
   }
@@ -664,6 +965,23 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* A layer may fade; it only must not travel. */
+  :is(.layer-grow, .layer-rise, .layer-fade)[data-state] {
+    animation: layer-fade 0.15s linear !important;
+  }
+
+  :is(.layer-grow, .layer-rise, .layer-fade)[data-state='closed'] {
+    animation: layer-fade 0.1s linear reverse forwards !important;
+  }
+
+  .press:active {
+    scale: none !important;
+  }
+
+  .skeleton-shimmer::after {
+    display: none;
   }
 }
 

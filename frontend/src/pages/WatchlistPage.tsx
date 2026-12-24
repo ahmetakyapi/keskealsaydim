@@ -166,7 +166,8 @@ export default function WatchlistPage() {
             ).map((option) => (
               <Button
                 key={option.value}
-                variant={view === option.value ? 'subtle' : 'ghost'}
+                variant="ghost"
+                className={view === option.value ? 'bg-accent' : undefined}
                 size="icon-sm"
                 onClick={() => setView(option.value)}
                 aria-label={option.label}

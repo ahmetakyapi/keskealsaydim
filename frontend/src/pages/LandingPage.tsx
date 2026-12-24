@@ -10,7 +10,7 @@ import { SectionHeading } from '@/components/fx/SectionHeading';
 import { RollText } from '@/components/fx/RollText';
 import { getLenis, useSmoothScroll } from '@/components/fx/SmoothScroll';
 import { RidgeScene } from '@/components/scene/RidgeScene';
-import { useFarLands } from '@/components/scene/useFarSeries';
+import { useWishLands } from '@/components/scene/useFarSeries';
 import { WishHero, type Wish } from '@/components/landing/WishHero';
 import { FeatureBento } from '@/components/landing/FeatureBento';
 import { RaceSection } from '@/components/landing/RaceSection';
@@ -64,7 +64,7 @@ export default function LandingPage() {
   useDocumentTitle();
   useSmoothScroll();
   const reduced = usePrefersReducedMotion();
-  const closingLands = useFarLands();
+  const closingLands = useWishLands({ index: 2, top: 0.46 });
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const { resolvedTheme, setTheme } = useThemeStore();
 
@@ -273,7 +273,7 @@ export default function LandingPage() {
 
         {/* ── CTA ──────────────────────────────────────────────────────── */}
         <section className="scene relative isolate flex min-h-[90svh] flex-col overflow-hidden">
-          <RidgeScene lands={closingLands} sun={[0.8, 0.5]} />
+          <RidgeScene lands={closingLands} sun={[0.24, 0.5]} />
           <div className="relative mx-auto flex w-full max-w-[90rem] flex-col items-center px-4 pt-24 text-center sm:px-8 sm:pt-32">
             <h2 className="display max-w-[16ch] text-[clamp(2.5rem,6vw,6rem)]">
               <SplitText text="Bir Sonraki Keşkeyi Yaşamadan Hesaplayın" trigger="view" />

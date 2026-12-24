@@ -172,6 +172,19 @@ export interface CompareResultData {
   series: CompareSeriesPoint[];
 }
 
+/** A finished comparison, wherever it came from: just asked, saved or shared. */
+export interface Comparison {
+  symbolA: string;
+  symbolAName: string;
+  symbolB: string;
+  symbolBName: string;
+  startDate: string;
+  endDate?: string | null;
+  amount: number;
+  amountType: AmountType;
+  result: CompareResultData;
+}
+
 export interface CompareResponse {
   scenarioId?: string;
   shareToken?: string;

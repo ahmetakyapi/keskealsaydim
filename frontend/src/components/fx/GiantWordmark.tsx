@@ -17,15 +17,15 @@ export function GiantWordmark({ className }: { className?: string }) {
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end end'] });
   const y = useTransform(scrollYProgress, [0, 1], ['18%', '0%']);
 
-  const parts = [
-    { text: 'Keşke', accent: false },
-    { text: 'Alsaydım', accent: true },
-  ];
+  const parts = [{ text: 'Keşke' }, { text: 'Alsaydım' }];
 
   if (reduced) {
     return (
-      <div ref={ref} className={cn('display select-none whitespace-nowrap leading-[0.85]', className)}>
-        Keşke <span className="text-primary">Alsaydım</span>
+      <div
+        ref={ref}
+        className={cn('display select-none whitespace-nowrap leading-[0.85]', className)}
+      >
+        Keşke Alsaydım
       </div>
     );
   }
@@ -43,11 +43,14 @@ export function GiantWordmark({ className }: { className?: string }) {
       viewport={{ once: true, amount: 0.3 }}
     >
       {parts.map((part, partIndex) => (
-        <span key={part.text} className={cn('inline-block', part.accent && 'text-primary')}>
+        <span key={part.text} className="inline-block">
           {Array.from(part.text).map((letter) => {
             const delay = letterIndex++ * 0.035;
             return (
-              <span key={`${letter}-${delay}`} className="inline-block overflow-hidden pb-[0.06em] align-bottom">
+              <span
+                key={`${letter}-${delay}`}
+                className="inline-block overflow-hidden pb-[0.06em] align-bottom"
+              >
                 <motion.span
                   className="inline-block"
                   variants={{

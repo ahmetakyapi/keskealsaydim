@@ -17,7 +17,7 @@ export function Toaster() {
           toast:
             'group border border-border bg-popover text-popover-foreground shadow-xl rounded-xl',
           description: 'text-muted-foreground',
-          actionButton: 'bg-primary text-primary-foreground',
+          actionButton: 'bg-action text-action-foreground',
           cancelButton: 'bg-muted text-muted-foreground',
           error: 'border-danger/30',
           success: 'border-success/30',

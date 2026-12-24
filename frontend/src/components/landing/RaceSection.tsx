@@ -14,9 +14,9 @@ import type { Showcase } from '@/types';
 const TONES: Record<string, string> = {
   'USDTRY=X': 'var(--muted-foreground)',
   'XU100.IS': 'var(--mark-5)',
-  'GC=F': 'var(--mark-4)',
+  'GC=F': 'var(--path-b)',
   THYAO: 'var(--primary)',
-  NVDA: 'var(--secondary)',
+  NVDA: 'var(--mark-6)',
 };
 const toneOf = (symbol: string) => TONES[symbol] ?? 'var(--mark-6)';
 

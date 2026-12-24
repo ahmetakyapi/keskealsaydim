@@ -42,9 +42,9 @@ export function PairCard({
       <span className="flex items-center justify-between gap-3 border-t border-border px-6 py-4 text-sm">
         <span className="min-w-0 space-y-1">
           <Leg tone="bg-primary" name={pair.nameA} value={endA} />
-          <Leg tone="bg-secondary" name={pair.nameB} value={endB} />
+          <Leg tone="bg-path-b" name={pair.nameB} value={endB} />
         </span>
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border transition-colors duration-500 group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border transition-colors duration-500 group-hover:border-primary group-hover:bg-action group-hover:text-action-foreground">
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
           <span className="sr-only">{hint}</span>
         </span>

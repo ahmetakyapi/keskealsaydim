@@ -31,7 +31,7 @@ export function RouteCurtain({ children }: { children: ReactNode }) {
             return (
               <motion.div
                 key={index}
-                className="-mx-px h-full flex-1 bg-primary"
+                className="-mx-px h-full flex-1 bg-action"
                 initial={{ scaleY: 1, originY: 0 }}
                 animate={{
                   scaleY: 0,

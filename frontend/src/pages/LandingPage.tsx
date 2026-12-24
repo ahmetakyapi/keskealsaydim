@@ -156,7 +156,7 @@ export default function LandingPage() {
     <div className="relative min-h-dvh overflow-x-clip">
       <a
         href="#demo"
-        className="sr-only-focusable fixed left-4 top-4 z-[60] rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+        className="sr-only-focusable fixed left-4 top-4 z-[60] rounded-lg bg-action px-4 py-2 text-sm font-medium text-action-foreground"
       >
         İçeriğe atla
       </a>
@@ -320,12 +320,7 @@ export default function LandingPage() {
               style={reduced ? undefined : { y: pitchY, opacity: pitchOpacity }}
             >
               <h1 className="display hero-title">
-                <SplitText
-                  text="Keşke Onu Alsaydım"
-                  play={introDone}
-                  delay={0.1}
-                  wordClassName={(word) => (word === 'Alsaydım' ? 'text-primary' : undefined)}
-                />
+                <SplitText text="Keşke Onu Alsaydım" play={introDone} delay={0.1} />
               </h1>
               <p className="display-sm hero-subtitle mt-2 text-muted-foreground">
                 <SplitText
@@ -390,7 +385,7 @@ export default function LandingPage() {
                       }
                 }
               >
-                <Card className="lit-edge overflow-hidden border-primary/20 shadow-[0_40px_120px_-40px_hsl(var(--primary)/0.45)]">
+                <Card className="overflow-hidden shadow-[0_32px_80px_-40px_hsl(225_60%_20%/0.45)]">
                   <div className="border-b border-border bg-surface-raised/50 p-3.5 sm:p-4">
                     <Segmented
                       label="Hazır ikililer"
@@ -604,11 +599,7 @@ export default function LandingPage() {
 
           <div className="relative mx-auto w-full max-w-7xl px-4 py-24 text-center sm:py-36">
             <h2 className="display mx-auto max-w-5xl text-[clamp(2.5rem,7vw,6rem)]">
-              <SplitText
-                text="Bir Sonraki Keşkeyi Yaşamadan Hesaplayın"
-                trigger="view"
-                wordClassName={(word) => (word === 'Hesaplayın' ? 'text-primary' : undefined)}
-              />
+              <SplitText text="Bir Sonraki Keşkeyi Yaşamadan Hesaplayın" trigger="view" />
             </h2>
             <Reveal delay={0.2}>
               <p className="mx-auto mt-6 max-w-lg text-balance text-muted-foreground">

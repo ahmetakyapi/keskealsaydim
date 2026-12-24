@@ -430,7 +430,7 @@ export default function ComparePage() {
             <Button
               onClick={() => void runCompare()}
               loading={compare.isPending}
-              className="col-span-2 xl:col-span-1 xl:mt-[1.625rem]"
+              className="col-span-2 xl:col-span-1 xl:mt-8"
             >
               {!compare.isPending && <GitCompare className="h-4 w-4" aria-hidden="true" />}
               Karşılaştır

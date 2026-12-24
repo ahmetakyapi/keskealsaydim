@@ -53,7 +53,7 @@ export class ErrorBoundary extends Component<Props, State> {
             {canRetry ? (
               <button
                 onClick={this.handleReset}
-                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                className="inline-flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-sm font-medium text-action-foreground transition-colors hover:bg-action-hover"
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
                 Tekrar Dene
@@ -61,7 +61,7 @@ export class ErrorBoundary extends Component<Props, State> {
             ) : (
               <button
                 onClick={() => window.location.reload()}
-                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                className="inline-flex items-center gap-2 rounded-lg bg-action px-4 py-2 text-sm font-medium text-action-foreground transition-colors hover:bg-action-hover"
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
                 Sayfayı Yenile

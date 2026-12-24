@@ -147,7 +147,7 @@ export function CompareResultView({
 
   return (
     <div className="space-y-4">
-      <Card className="lit-edge overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="flex flex-wrap items-start justify-between gap-4 p-5 pb-0 sm:p-7 sm:pb-0">
           <div className="min-w-0 max-w-3xl">
             <p className="text-sm text-muted-foreground">
@@ -194,7 +194,7 @@ export function CompareResultView({
             name={nameB}
             value={legB.endValue}
             percent={legB.profitPercent}
-            tone="bg-secondary"
+            tone="bg-path-b"
           />
         </div>
 
@@ -291,13 +291,13 @@ export function CompareResultView({
         title="Yan Yana"
         description={`${formatNumber(metrics.tradingDays, 0)} işlem gününün kapanışıyla. Tutarlar her günün kuruyla liraya çevrildi.`}
       >
-        <table className="w-full text-[13px] sm:text-sm">
+        <table className="w-full text-xs sm:text-sm">
           <thead>
             <tr className="border-b border-border text-left">
               <td className="py-3" />
               {[
                 { symbol: symbolA, tone: 'bg-primary' },
-                { symbol: symbolB, tone: 'bg-secondary' },
+                { symbol: symbolB, tone: 'bg-path-b' },
               ].map((item) => (
                 <th
                   key={item.symbol}

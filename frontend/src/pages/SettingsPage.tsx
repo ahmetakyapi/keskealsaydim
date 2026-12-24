@@ -621,7 +621,7 @@ function DeleteAccountDialog({
 
           <div>
             <Label htmlFor="delete-confirm">
-              Onaylamak için <span className="font-mono">{CONFIRM_PHRASE}</span> yazın
+              Onaylamak için <span className="font-medium">{CONFIRM_PHRASE}</span> yazın
             </Label>
             <Input
               id="delete-confirm"

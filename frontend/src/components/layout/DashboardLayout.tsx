@@ -287,7 +287,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     <div className="min-h-dvh bg-background">
       <a
         href="#main-content"
-        className="sr-only-focusable fixed left-4 top-4 z-[60] rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+        className="sr-only-focusable fixed left-4 top-4 z-[60] rounded-lg bg-action px-4 py-2 text-sm font-medium text-action-foreground"
       >
         İçeriğe atla
       </a>
@@ -401,7 +401,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             >
               <Bell className="h-5 w-5" />
               {unreadCount > 0 && (
-                <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[11px] font-semibold leading-none text-danger-foreground">
+                <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-xs font-semibold leading-none text-danger-foreground">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}

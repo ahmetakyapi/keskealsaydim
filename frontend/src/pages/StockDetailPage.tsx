@@ -255,7 +255,7 @@ export default function StockDetailPage() {
         </div>
       </header>
 
-      <Card className="lit-edge grid overflow-hidden xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <Card className="grid overflow-hidden xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col p-5 sm:p-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             {quote ? (

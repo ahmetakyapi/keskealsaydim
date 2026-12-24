@@ -42,10 +42,23 @@ export function PointerAurora({ className }: { className?: string }) {
   }, [fine, reduced, px, py]);
 
   return (
-    <div ref={ref} aria-hidden="true" className={cn('pointer-events-none absolute inset-0', className)}>
-      <motion.div style={{ x: ax, y: ay }} className="bloom -top-24 left-[6%] h-[26rem] w-[26rem] bg-primary/30" />
-      <motion.div style={{ x: bx, y: by }} className="bloom -top-10 right-[4%] h-[30rem] w-[30rem] bg-secondary/25" />
-      <motion.div style={{ x: cx, y: cy }} className="bloom bottom-0 left-1/3 h-56 w-[32rem] bg-primary/12" />
+    <div
+      ref={ref}
+      aria-hidden="true"
+      className={cn('pointer-events-none absolute inset-0', className)}
+    >
+      <motion.div
+        style={{ x: ax, y: ay }}
+        className="bloom -top-24 left-[6%] h-[26rem] w-[26rem] bg-[hsl(var(--wash-1)/0.5)]"
+      />
+      <motion.div
+        style={{ x: bx, y: by }}
+        className="bloom -top-10 right-[4%] h-[30rem] w-[30rem] bg-[hsl(var(--wash-2)/0.38)]"
+      />
+      <motion.div
+        style={{ x: cx, y: cy }}
+        className="bloom bottom-0 left-1/3 h-56 w-[32rem] bg-[hsl(var(--wash-1)/0.25)]"
+      />
     </div>
   );
 }

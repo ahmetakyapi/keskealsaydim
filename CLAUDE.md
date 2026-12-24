@@ -71,6 +71,17 @@ cd frontend && npm run lint && npm run test && npm run build   # test = vitest r
   `border-border`, `text-success`, `text-danger`). Light mode is supported;
   `text-white` / `bg-white/10` break it. Chart colours come from
   `useChartPalette()` (re-reads CSS tokens on theme change; Recharts can't use classes).
+- **Colour has one job each** (`index.css`): green and red are gain and loss, nothing
+  else. Cobalt is the brand and *the share you bought* (`--primary` for lines and
+  links, `--action` for filled buttons); amber is *the one you didn't*
+  (`text-secondary` for words, `path-b` for lines, dots and fills). No body
+  gradients, grain or glows in the app; the blue wash belongs to the landing hero
+  and the auth panel.
+- **One typeface**: Google Sans, self-hosted in `public/fonts` (400–700). A new
+  family must contain ₺ and real tabular figures; many popular ones lack the sign.
+  `text-xs` is 13px and `text-sm` 15px here. Headlines are one colour.
+- The logo is `BrandLogo` (a K of two diverging paths); the PNGs, `favicon.svg`
+  and `og.png` in `public/` are drawn from it, so change them together.
 - Numbers: `Money`, `Percent`, `ChangeBadge`, `UnavailableValue` from
   `components/ui/value.tsx`, or `lib/format.ts`.
   - `formatPercent` / `formatSignedCurrency` add the sign — never prefix `+`.

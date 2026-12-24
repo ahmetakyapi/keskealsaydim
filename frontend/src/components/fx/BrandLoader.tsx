@@ -5,17 +5,27 @@ import { cn } from '@/lib/utils';
  * redraws, with a dot riding its tip. Pure CSS, so it plays before any
  * JavaScript chunk has arrived and the reduced-motion rule freezes it.
  */
-export function BrandLoader({ className, size = 'md' }: { className?: string; size?: 'sm' | 'md' }) {
+export function BrandLoader({
+  className,
+  size = 'md',
+}: {
+  className?: string;
+  size?: 'sm' | 'md';
+}) {
   return (
     <svg
       viewBox="0 0 120 48"
       aria-hidden="true"
-      className={cn('brand-loader overflow-visible', size === 'sm' ? 'h-8 w-20' : 'h-12 w-28', className)}
+      className={cn(
+        'brand-loader overflow-visible',
+        size === 'sm' ? 'h-8 w-20' : 'h-12 w-28',
+        className
+      )}
       fill="none"
     >
       <defs>
         <linearGradient id="brand-loader-gradient" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0%" style={{ stopColor: 'hsl(var(--secondary))' }} />
+          <stop offset="0%" style={{ stopColor: 'hsl(var(--primary))' }} />
           <stop offset="100%" style={{ stopColor: 'hsl(var(--primary))' }} />
         </linearGradient>
       </defs>

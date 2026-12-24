@@ -49,7 +49,7 @@ export function Segmented<T extends string | number>({
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              'relative h-9 shrink-0 whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-colors md:h-8',
+              'relative h-9 shrink-0 whitespace-nowrap rounded-lg px-3 text-xs font-medium transition-colors md:h-8',
               fill && 'flex-1',
               active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
             )}

@@ -102,8 +102,8 @@ export function DuelLine({
     >
       <defs>
         <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" className="[stop-color:hsl(var(--secondary)/0.28)]" />
-          <stop offset="100%" className="[stop-color:hsl(var(--secondary)/0)]" />
+          <stop offset="0%" className="[stop-color:hsl(var(--path-b)/0.28)]" />
+          <stop offset="100%" className="[stop-color:hsl(var(--path-b)/0)]" />
         </linearGradient>
       </defs>
       <path d={paths.fill} fill={`url(#${gradientId})`} />
@@ -118,7 +118,7 @@ export function DuelLine({
       <path
         d={paths.b}
         fill="none"
-        className="stroke-secondary"
+        className="stroke-path-b"
         strokeWidth="2"
         strokeLinejoin="round"
         vectorEffect="non-scaling-stroke"

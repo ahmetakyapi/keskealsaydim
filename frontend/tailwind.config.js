@@ -21,6 +21,13 @@ export default {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
         },
+        // Filled controls; see --action in index.css.
+        action: {
+          DEFAULT: "hsl(var(--action))",
+          hover: "hsl(var(--action-hover))",
+          foreground: "hsl(var(--action-foreground))",
+        },
+        "path-b": "hsl(var(--path-b) / <alpha-value>)",
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
           foreground: "hsl(var(--secondary-foreground))",
@@ -72,10 +79,19 @@ export default {
         sm: "calc(var(--radius) - 8px)",
       },
       fontFamily: {
-        // Archivo is a grotesque drawn for small-size legibility and has real
-        // tabular figures, which is what a screen full of prices needs.
-        sans: ["Archivo", "system-ui", "-apple-system", "sans-serif"],
-        mono: ["IBM Plex Mono", "ui-monospace", "monospace"],
+        sans: ["'Google Sans'", "system-ui", "-apple-system", "sans-serif"],
+      },
+      // One step up from Tailwind's defaults: 13px is the floor for a label and
+      // 15px is running text. Large sizes tighten as they grow.
+      fontSize: {
+        xs: ["0.8125rem", { lineHeight: "1.125rem" }],
+        sm: ["0.9375rem", { lineHeight: "1.375rem" }],
+        base: ["1rem", { lineHeight: "1.5rem" }],
+        lg: ["1.125rem", { lineHeight: "1.625rem", letterSpacing: "-0.01em" }],
+        xl: ["1.3125rem", { lineHeight: "1.75rem", letterSpacing: "-0.014em" }],
+        "2xl": ["1.625rem", { lineHeight: "2rem", letterSpacing: "-0.02em" }],
+        "3xl": ["2rem", { lineHeight: "2.375rem", letterSpacing: "-0.024em" }],
+        "4xl": ["2.5rem", { lineHeight: "2.75rem", letterSpacing: "-0.028em" }],
       },
       transitionTimingFunction: {
         // Tailwind's `transition-*` utilities read DEFAULT, so every

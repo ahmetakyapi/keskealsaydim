@@ -48,7 +48,7 @@ export function PortfolioHero({ summary, masked }: { summary: PortfolioSummary; 
   const compare = outcomes.find((item) => item.symbol === picked) ?? null;
 
   return (
-    <Card className="lit-edge grid overflow-hidden xl:grid-cols-[minmax(0,1fr)_21rem]">
+    <Card className="grid overflow-hidden xl:grid-cols-[minmax(0,1fr)_21rem]">
       <div className="min-w-0 p-5 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div className="min-w-0">
@@ -173,8 +173,8 @@ function AlternativeButton({
       className={cn(
         'flex min-h-[4.25rem] flex-1 items-center justify-between gap-3 lg:max-xl:flex-col lg:max-xl:items-start rounded-xl border px-4 py-3 text-left transition-colors duration-300',
         active
-          ? 'border-secondary/50 bg-secondary/10'
-          : 'border-border bg-card hover:border-secondary/30'
+          ? 'border-path-b/60 bg-path-b/10'
+          : 'border-border bg-card hover:border-foreground/20'
       )}
     >
       <span className="min-w-0">
@@ -183,7 +183,7 @@ function AlternativeButton({
             aria-hidden="true"
             className={cn(
               'h-0 w-4 border-t-2 border-dashed transition-colors',
-              active ? 'border-secondary' : 'border-muted-foreground/40'
+              active ? 'border-path-b' : 'border-muted-foreground/40'
             )}
           />
           {item.name}

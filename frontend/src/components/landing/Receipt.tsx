@@ -75,8 +75,8 @@ export function Receipt({ id }: { id: string }) {
         </div>
 
         {!demo.isError && (
-          <Reveal className="mx-auto w-full max-w-md" amount={0.3}>
-            <div className="receipt rotate-1 bg-surface-raised px-7 pb-10 pt-8 transition-transform duration-700 hover:rotate-0">
+          <Reveal className="mx-auto w-full max-w-md drop-shadow-xl" amount={0.3}>
+            <div className="receipt rotate-1 bg-surface-overlay px-7 pb-10 pt-8 transition-transform duration-700 hover:rotate-0">
               {lines && demo.data && leg ? (
                 <>
                   <p className="display-sm text-xl">10.000 liralık NVIDIA</p>

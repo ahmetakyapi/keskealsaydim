@@ -46,10 +46,7 @@ export function TopLoader() {
       className="pointer-events-none fixed inset-x-0 top-0 z-[96] h-0.5"
       style={{ opacity }}
     >
-      <motion.div
-        className="h-full origin-left bg-gradient-to-r from-secondary via-primary to-primary shadow-[0_0_12px_hsl(var(--primary)/0.7)]"
-        style={{ scaleX }}
-      />
+      <motion.div className="h-full origin-left bg-primary" style={{ scaleX }} />
     </motion.div>
   );
 }

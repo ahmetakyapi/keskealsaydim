@@ -3,6 +3,32 @@
 @tailwind utilities;
 
 /*
+ * Google Sans (OFL), self-hosted: no third-party request before the first text.
+ * Picked by measuring the files: many popular grotesques have no lira sign, so
+ * every price would borrow one from a system font. The sign lives in the
+ * latin-ext file, together with ğ, ş and İ.
+ */
+@font-face {
+  font-family: 'Google Sans';
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/google-sans-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+0100-0130, U+0132-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F,
+    U+20A0-20AB, U+20AD-20C4;
+}
+
+@font-face {
+  font-family: 'Google Sans';
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/google-sans-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
  * Tokens are defined in pairs: every colour that appears in dark mode has a
  * light counterpart under `.light`. Components must consume the semantic
  * tokens (`text-foreground`, `bg-card`, `border-border`) rather than literal
@@ -10,46 +36,59 @@
  */
 @layer base {
   :root {
-    --background: 204 42% 7%;
-    --foreground: 210 40% 96%;
+    --background: 225 13% 8.5%;
+    --foreground: 220 20% 96%;
 
-    --card: 204 34% 10%;
-    --card-foreground: 210 40% 96%;
+    --card: 225 12% 12%;
+    --card-foreground: 220 20% 96%;
 
     /* Elevated surfaces: sidebar, header, popovers, table headers. */
-    --surface: 204 36% 9%;
-    --surface-raised: 204 30% 13%;
-    --surface-overlay: 204 34% 11%;
+    --surface: 225 13% 9.5%;
+    --surface-raised: 225 11% 16%;
+    --surface-overlay: 225 12% 14%;
 
-    --popover: 204 34% 11%;
-    --popover-foreground: 210 40% 96%;
+    --popover: 225 12% 14%;
+    --popover-foreground: 220 20% 96%;
 
-    --primary: 160 84% 39%;
-    --primary-foreground: 205 47% 8%;
+    --primary: 222 96% 71%;
+    --primary-foreground: 225 40% 9%;
 
-    --secondary: 199 89% 48%;
-    --secondary-foreground: 204 42% 7%;
+    /* Filled controls. Separate from --primary, which is the lighter tone that
+       lines and links need on a dark surface; white text sits on this one. */
+    --action: 225 82% 58%;
+    --action-hover: 225 84% 64%;
+    --action-foreground: 0 0% 100%;
+    /* The logo's second path; the tile is blue in both themes, so it is too. */
+    --mark-amber: 38 96% 64%;
+    /* The hero's wash. */
+    --wash-1: 225 80% 52%;
+    --wash-2: 204 88% 52%;
 
-    --muted: 205 23% 16%;
-    --muted-foreground: 214 18% 67%;
+    --secondary: 35 92% 62%;
+    /* Same amber for lines, dots and fills, which need 3:1 rather than 4.5. */
+    --path-b: 35 92% 60%;
+    --secondary-foreground: 28 60% 9%;
 
-    --accent: 205 23% 16%;
-    --accent-foreground: 210 40% 96%;
+    --muted: 225 11% 17%;
+    --muted-foreground: 222 11% 68%;
 
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 210 40% 96%;
+    --accent: 225 11% 18%;
+    --accent-foreground: 220 20% 96%;
+
+    --destructive: 356 68% 52%;
+    --destructive-foreground: 0 0% 100%;
 
     /* Directional colours for market data. */
-    --success: 162 88% 40%;
-    --success-foreground: 205 47% 8%;
-    --danger: 355 85% 62%;
-    --danger-foreground: 0 0% 100%;
-    --warning: 38 92% 55%;
-    --warning-foreground: 205 47% 8%;
+    --success: 152 56% 54%;
+    --success-foreground: 155 60% 8%;
+    --danger: 357 88% 70%;
+    --danger-foreground: 357 60% 10%;
+    --warning: 44 92% 60%;
+    --warning-foreground: 40 60% 9%;
 
-    --border: 205 22% 18%;
-    --input: 205 22% 18%;
-    --ring: 160 84% 39%;
+    --border: 224 10% 20%;
+    --input: 224 10% 24%;
+    --ring: 222 96% 71%;
 
     /* Hairlines and glass fills, expressed as themeable channels so light
        mode can tint with black instead of white. */
@@ -59,12 +98,12 @@
     --glass-border-opacity: 0.08;
 
     /* Monogram tiles: six quiet tones, none of them the loss red. */
-    --mark-1: 160 58% 56%;
-    --mark-2: 199 76% 62%;
-    --mark-3: 230 72% 74%;
-    --mark-4: 38 74% 62%;
-    --mark-5: 280 52% 74%;
-    --mark-6: 176 50% 54%;
+    --mark-1: 222 90% 74%;
+    --mark-2: 198 74% 63%;
+    --mark-3: 258 78% 78%;
+    --mark-4: 35 82% 65%;
+    --mark-5: 318 56% 74%;
+    --mark-6: 178 46% 56%;
 
     --radius: 1rem;
 
@@ -77,65 +116,66 @@
     --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
     /* Curtain curve for wipes and reveals: slow in, decisive, slow out. */
     --ease-curtain: cubic-bezier(0.76, 0, 0.24, 1);
-
-    /* Specular sweep across filled buttons. Light in both themes on purpose:
-       it reads as a highlight on the coloured surface, not as text. */
-    --sheen: 255 255 255;
-    --grain-opacity: 0.05;
   }
 
   .light {
-    --background: 210 40% 98%;
-    --foreground: 205 42% 10%;
+    --background: 220 20% 97%;
+    --foreground: 224 26% 11%;
 
     --card: 0 0% 100%;
-    --card-foreground: 205 42% 10%;
+    --card-foreground: 224 26% 11%;
 
     --surface: 0 0% 100%;
-    --surface-raised: 210 30% 96%;
+    --surface-raised: 220 18% 95.5%;
     --surface-overlay: 0 0% 100%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 205 42% 10%;
+    --popover-foreground: 224 26% 11%;
 
-    --primary: 160 84% 30%;
+    --primary: 225 78% 50%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 199 89% 38%;
+    --action: 225 78% 50%;
+    --action-hover: 225 80% 43%;
+    --action-foreground: 0 0% 100%;
+    --wash-1: 222 92% 72%;
+    --wash-2: 200 92% 74%;
+
+    --secondary: 22 94% 35%;
+    --path-b: 29 96% 46%;
     --secondary-foreground: 0 0% 100%;
 
-    --muted: 210 20% 95%;
-    --muted-foreground: 215 16% 38%;
+    --muted: 220 16% 94.5%;
+    --muted-foreground: 222 11% 39%;
 
-    --accent: 210 25% 94%;
-    --accent-foreground: 205 42% 10%;
+    --accent: 220 18% 94%;
+    --accent-foreground: 224 26% 11%;
 
-    --destructive: 0 72% 46%;
+    --destructive: 356 70% 45%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 162 88% 27%;
+    --success: 156 86% 25%;
     --success-foreground: 0 0% 100%;
-    --danger: 355 78% 47%;
+    --danger: 356 72% 45%;
     --danger-foreground: 0 0% 100%;
-    --warning: 32 90% 38%;
+    --warning: 36 94% 29%;
     --warning-foreground: 0 0% 100%;
 
-    --border: 214 24% 88%;
-    --input: 214 24% 88%;
-    --ring: 160 84% 30%;
+    --border: 220 15% 89%;
+    --input: 220 14% 84%;
+    --ring: 225 78% 50%;
 
-    --mark-1: 160 74% 25%;
-    --mark-2: 201 86% 31%;
-    --mark-3: 232 48% 48%;
-    --mark-4: 32 84% 33%;
-    --mark-5: 280 42% 44%;
-    --mark-6: 178 72% 25%;
+    --mark-1: 225 66% 48%;
+    --mark-2: 201 86% 32%;
+    --mark-3: 256 48% 52%;
+    --mark-4: 28 86% 33%;
+    --mark-5: 320 50% 42%;
+    --mark-6: 180 72% 25%;
 
     --hairline: 12 24 34;
     --glass-fill: 12 24 34;
     --glass-fill-opacity: 0.025;
     --glass-border-opacity: 0.09;
-    --grain-opacity: 0.035;
   }
 }
 
@@ -150,27 +190,7 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    background-image:
-      radial-gradient(circle at 20% 10%, hsl(var(--primary) / 0.12), transparent 38%),
-      radial-gradient(circle at 80% 5%, hsl(var(--secondary) / 0.14), transparent 42%),
-      radial-gradient(circle at 50% 90%, hsl(var(--primary) / 0.08), transparent 44%);
-    background-attachment: fixed;
     min-height: 100dvh;
-  }
-
-  .light body {
-    background-image:
-      radial-gradient(circle at 20% 0%, hsl(var(--primary) / 0.07), transparent 38%),
-      radial-gradient(circle at 80% 5%, hsl(var(--secondary) / 0.08), transparent 42%),
-      radial-gradient(circle at 50% 95%, hsl(var(--primary) / 0.05), transparent 44%);
-  }
-
-  /* `background-attachment: fixed` repaints the whole viewport on every scroll
-     frame on mobile Safari; scroll-attach it there instead. */
-  @media (max-width: 768px) {
-    body {
-      background-attachment: scroll;
-    }
   }
 
   /* Numbers in tables and stat cards must not jitter as they tick. */
@@ -181,24 +201,25 @@
   }
 
   /*
-   * Display cut. Archivo ships a width axis (75–125), so headlines get
-   * presence from the same family the body text uses — no second font to
-   * download, no clash. Falls back to the normal cut where the variable
-   * font is unavailable.
+   * Headlines: the text family, tighter and a little heavier. Hierarchy comes
+   * from size and space, so nothing here needs a second typeface or a wide cut.
    */
   .display {
-    font-stretch: 118%;
-    letter-spacing: -0.035em;
-    font-weight: 700;
-    line-height: 0.98;
+    letter-spacing: -0.032em;
+    font-weight: 600;
+    line-height: 1.06;
     text-wrap: balance;
   }
 
   .display-sm {
-    font-stretch: 110%;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.016em;
     font-weight: 600;
+    line-height: 1.25;
     text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   ::-webkit-scrollbar {
@@ -218,24 +239,8 @@
     @apply bg-muted-foreground/50;
   }
 
-  /*
-   * Film grain over everything. Static (no animation), pointer-transparent,
-   * and cheap: one tiny SVG noise tile. It takes the flat, digital edge off
-   * the gradients and gives the dark theme some tooth.
-   */
-  body::after {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: 70;
-    pointer-events: none;
-    opacity: var(--grain-opacity);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    mix-blend-mode: overlay;
-  }
-
   ::selection {
-    background: hsl(var(--primary) / 0.35);
+    background: hsl(var(--primary) / 0.28);
     color: hsl(var(--foreground));
   }
 
@@ -320,7 +325,7 @@
     transition: opacity 0.45s var(--ease-brand);
     background: radial-gradient(
       380px circle at var(--mx, 50%) var(--my, 50%),
-      hsl(var(--primary) / 0.09),
+      hsl(var(--foreground) / 0.035),
       transparent 60%
     );
   }
@@ -331,12 +336,10 @@
 
   .symbol-mark {
     color: hsl(var(--mark));
-    background: linear-gradient(
-      150deg,
-      hsl(var(--mark) / 0.24),
-      hsl(var(--mark) / 0.09)
-    );
-    box-shadow: inset 0 0 0 1px hsl(var(--mark) / 0.2);
+    /* Opaque: two marks overlap in saved scenarios. */
+    background:
+      linear-gradient(hsl(var(--mark) / 0.13), hsl(var(--mark) / 0.13)),
+      hsl(var(--card));
   }
 
   /*
@@ -368,34 +371,15 @@
       linear-gradient(black, black) top / 100% calc(100% - var(--tooth) / 2 + 0.5px) no-repeat;
   }
 
-  /* Specular sweep on primary buttons. */
-  .btn-shine {
-    position: relative;
-    overflow: hidden;
-    isolation: isolate;
-  }
-
-  .btn-shine::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    transform: translateX(-130%) skewX(-20deg);
-    background: linear-gradient(90deg, transparent, rgb(var(--sheen) / 0.3), transparent);
-    transition: transform 0.8s var(--ease-brand);
-  }
-
-  .btn-shine:hover::after {
-    transform: translateX(130%) skewX(-20deg);
-  }
-
   /* Underline that draws from the left on hover and retracts to the right. */
   .link-draw {
     background-image: linear-gradient(currentColor, currentColor);
     background-size: 0% 1px;
     background-position: 100% 100%;
     background-repeat: no-repeat;
-    transition: background-size 0.5s var(--ease-brand), color 0.2s;
+    transition:
+      background-size 0.5s var(--ease-brand),
+      color 0.2s;
   }
 
   .link-draw:hover,
@@ -413,23 +397,45 @@
     animation: rise-in 0.7s var(--ease-brand) both;
   }
 
-  .page-stagger > * > *:nth-child(2) { animation-delay: 60ms; }
-  .page-stagger > * > *:nth-child(3) { animation-delay: 120ms; }
-  .page-stagger > * > *:nth-child(4) { animation-delay: 180ms; }
-  .page-stagger > * > *:nth-child(5) { animation-delay: 240ms; }
-  .page-stagger > * > *:nth-child(6) { animation-delay: 300ms; }
-  .page-stagger > * > *:nth-child(n + 7) { animation-delay: 360ms; }
+  .page-stagger > * > *:nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .page-stagger > * > *:nth-child(3) {
+    animation-delay: 120ms;
+  }
+  .page-stagger > * > *:nth-child(4) {
+    animation-delay: 180ms;
+  }
+  .page-stagger > * > *:nth-child(5) {
+    animation-delay: 240ms;
+  }
+  .page-stagger > * > *:nth-child(6) {
+    animation-delay: 300ms;
+  }
+  .page-stagger > * > *:nth-child(n + 7) {
+    animation-delay: 360ms;
+  }
 
   /* Same idea for a flat list of children, e.g. the auth form column. */
   .stagger-children > * {
     animation: rise-in 0.8s var(--ease-brand) both;
   }
 
-  .stagger-children > *:nth-child(2) { animation-delay: 80ms; }
-  .stagger-children > *:nth-child(3) { animation-delay: 160ms; }
-  .stagger-children > *:nth-child(4) { animation-delay: 240ms; }
-  .stagger-children > *:nth-child(5) { animation-delay: 320ms; }
-  .stagger-children > *:nth-child(n + 6) { animation-delay: 400ms; }
+  .stagger-children > *:nth-child(2) {
+    animation-delay: 80ms;
+  }
+  .stagger-children > *:nth-child(3) {
+    animation-delay: 160ms;
+  }
+  .stagger-children > *:nth-child(4) {
+    animation-delay: 240ms;
+  }
+  .stagger-children > *:nth-child(5) {
+    animation-delay: 320ms;
+  }
+  .stagger-children > *:nth-child(n + 6) {
+    animation-delay: 400ms;
+  }
 
   @keyframes rise-in {
     from {
@@ -536,7 +542,7 @@
    * past what the column can hold.
    */
   .hero-title {
-    font-size: clamp(2.5rem, 4.6vw + 0.5rem, 4.5rem);
+    font-size: clamp(3rem, 5vw + 0.75rem, 5.25rem);
   }
 
   .hero-subtitle {
@@ -544,7 +550,8 @@
   }
 
   .hero-lede {
-    font-size: clamp(0.9375rem, 0.4vw + 0.8rem, 1.0625rem);
+    font-size: clamp(1rem, 0.4vw + 0.85rem, 1.1875rem);
+    line-height: 1.55;
   }
 
   /* The hero chart shrinks with the viewport so the panel stays on screen. */
@@ -568,7 +575,7 @@
     }
 
     .hero-title {
-      font-size: clamp(2.25rem, 3.4vw + 0.5rem, 3.25rem);
+      font-size: clamp(2.75rem, 3.8vw + 0.5rem, 3.75rem);
     }
   }
 
@@ -586,26 +593,6 @@
     pointer-events: none;
     filter: blur(80px);
     opacity: 0.5;
-  }
-
-  /* Accent hairline that reads as a lit edge on the primary surface. */
-  .lit-edge {
-    position: relative;
-  }
-
-  .lit-edge::before {
-    content: '';
-    position: absolute;
-    inset-inline: 15%;
-    top: 0;
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      hsl(var(--primary) / 0.55),
-      hsl(var(--secondary) / 0.45),
-      transparent
-    );
   }
 
   /* Horizontal marquee for the live market strip. */

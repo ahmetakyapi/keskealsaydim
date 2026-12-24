@@ -2,8 +2,8 @@
   "name": "Keşke Alsaydım",
   "short_name": "Keşke",
   "description": "Hisse senedi karşılaştırma ve tarihsel yatırım senaryoları uygulaması.",
-  "background_color": "#081217",
-  "theme_color": "#081217",
+  "background_color": "#13151a",
+  "theme_color": "#13151a",
   "display": "standalone",
   "start_url": "/",
   "icons": [

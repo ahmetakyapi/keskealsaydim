@@ -79,7 +79,7 @@ function toPath(points: Point[]) {
   const segments = toBezierSegments(points);
   return segments.reduce(
     (d, [, c1, c2, end]) => `${d} C ${c1[0]} ${c1[1]}, ${c2[0]} ${c2[1]}, ${end[0]} ${end[1]}`,
-    `M ${points[0][0]} ${points[0][1]}`,
+    `M ${points[0][0]} ${points[0][1]}`
   );
 }
 
@@ -205,8 +205,8 @@ export function Preloader() {
             transition: { duration: 0.85, ease: EASE_CURTAIN },
           }}
         >
-          <div className="bloom -left-24 top-1/4 h-96 w-96 bg-primary/20" />
-          <div className="bloom -right-16 top-0 h-80 w-80 bg-secondary/15" />
+          <div className="bloom -left-24 top-1/4 h-96 w-96 bg-[hsl(var(--wash-1)/0.35)]" />
+          <div className="bloom -right-16 top-0 h-80 w-80 bg-[hsl(var(--wash-2)/0.25)]" />
 
           {/* Chart */}
           <motion.div
@@ -227,7 +227,11 @@ export function Preloader() {
                   y1={row * H}
                   y2={row * H}
                   {...HAIRLINE}
-                  style={{ stroke: 'hsl(var(--border))', transformOrigin: '0% 50%', transformBox: 'fill-box' }}
+                  style={{
+                    stroke: 'hsl(var(--border))',
+                    transformOrigin: '0% 50%',
+                    transformBox: 'fill-box',
+                  }}
                   initial={{ scaleX: 0, opacity: 0 }}
                   animate={{ scaleX: 1, opacity: 1 }}
                   transition={{ duration: 0.9, ease: EASE_OUT, delay: index * 0.05 }}
@@ -259,8 +263,14 @@ export function Preloader() {
               >
                 <defs>
                   <linearGradient id="preloader-gap" x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="0%" style={{ stopColor: 'hsl(var(--success))', stopOpacity: 0.26 }} />
-                    <stop offset="100%" style={{ stopColor: 'hsl(var(--success))', stopOpacity: 0.02 }} />
+                    <stop
+                      offset="0%"
+                      style={{ stopColor: 'hsl(var(--success))', stopOpacity: 0.26 }}
+                    />
+                    <stop
+                      offset="100%"
+                      style={{ stopColor: 'hsl(var(--success))', stopOpacity: 0.02 }}
+                    />
                   </linearGradient>
                   <clipPath id="preloader-above-bought">
                     <path d={`${BOUGHT_D} L ${W} 0 L 0 0 Z`} />
@@ -320,7 +330,7 @@ export function Preloader() {
               {['Keşke', 'Alsaydım'].map((wordText, index) => (
                 <span key={wordText} className="block overflow-hidden pb-[0.08em]">
                   <motion.span
-                    className={index === 1 ? 'block text-primary' : 'block'}
+                    className="block"
                     initial={{ y: '110%' }}
                     animate={{ y: '0%' }}
                     transition={{ duration: 0.85, ease: EASE_CURTAIN, delay: 0.45 + index * 0.1 }}

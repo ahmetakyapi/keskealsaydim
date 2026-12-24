@@ -22,38 +22,33 @@
       content="Hisse senetlerini geçmişe dönük karşılaştırın, kaçırdığınız fırsatı rakamla görün."
     />
     <meta property="og:url" content="https://keskealsaydim.vercel.app/" />
-    <meta property="og:image" content="https://keskealsaydim.vercel.app/logo-1024x1024-rounded.png" />
-    <meta property="og:image:width" content="1024" />
-    <meta property="og:image:height" content="1024" />
+    <meta property="og:image" content="https://keskealsaydim.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Keşke Alsaydım — Yatırım Karşılaştırma" />
     <meta
       name="twitter:description"
       content="Hisse senetlerini geçmişe dönük karşılaştırın, kaçırdığınız fırsatı rakamla görün."
     />
-    <meta name="twitter:image" content="https://keskealsaydim.vercel.app/logo-1024x1024-rounded.png" />
+    <meta name="twitter:image" content="https://keskealsaydim.vercel.app/og.png" />
 
-    <meta name="theme-color" content="#0a1419" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#f7fafc" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#13151a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
     <meta name="apple-mobile-web-app-title" content="Keşke Alsaydım" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="shortcut icon" href="/favicon-32x32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
 
-    <!-- The two families the design system actually uses. Loading them here
-         (rather than via an @import in CSS) avoids a second, serialised
-         request chain. Archivo carries the Turkish diacritics and the ₺ sign
-         in its latin/latin-ext subsets, which Google serves by unicode-range. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Both halves of the one family: every screen has a price, and the lira
+         sign is in the second file. -->
+    <link rel="preload" href="/fonts/google-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/google-sans-latin-ext.woff2" as="font" type="font/woff2" crossorigin />
 
     <script>
       // Apply the stored theme before first paint so a light-mode user does

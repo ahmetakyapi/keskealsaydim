@@ -130,7 +130,7 @@ export default function DashboardPage() {
       ) : summary && holdings.length > 0 ? (
         <PortfolioHero summary={summary} masked={valuesHidden} />
       ) : (
-        <Card className="lit-edge">
+        <Card>
           <EmptyState
             icon={Wallet}
             title="İlk Yatırımınızı Ekleyin"

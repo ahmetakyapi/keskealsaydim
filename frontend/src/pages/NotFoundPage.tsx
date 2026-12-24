@@ -64,7 +64,12 @@ export default function NotFoundPage() {
               className="inline-block"
               initial={reduced ? false : { y: '-120%', rotate: index === 1 ? -25 : 15, opacity: 0 }}
               animate={{ y: '0%', rotate: index === 1 ? -8 : 0, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 120, damping: 11, delay: 0.25 + index * 0.12 }}
+              transition={{
+                type: 'spring',
+                stiffness: 120,
+                damping: 11,
+                delay: 0.25 + index * 0.12,
+              }}
             >
               {digit}
             </motion.span>
@@ -96,9 +101,11 @@ export default function NotFoundPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, ease: EASE_BRAND, delay: 1 }}
       >
-        <h1 className="display-sm text-2xl sm:text-3xl">Bu sayfa piyasadan çekilmiş</h1>
+        <h1 className="display-sm text-2xl sm:text-3xl">Bu Sayfa Piyasadan Çekilmiş</h1>
         <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">
-          <span className="break-all font-mono text-xs text-foreground/70">{location.pathname}</span>{' '}
+          <span className="break-all font-medium text-xs text-foreground/70">
+            {location.pathname}
+          </span>{' '}
           adresi taşınmış, silinmiş ya da hiç var olmamış olabilir.
         </p>
 

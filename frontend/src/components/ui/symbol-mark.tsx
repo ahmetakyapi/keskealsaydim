@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 
 const SIZE = {
   sm: 'h-8 w-8 rounded-[10px] text-xs',
-  md: 'h-10 w-10 rounded-xl text-[13px]',
+  md: 'h-10 w-10 rounded-xl text-xs',
   lg: 'h-14 w-14 rounded-2xl text-lg',
 } as const;
 

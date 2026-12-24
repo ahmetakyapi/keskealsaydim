@@ -32,28 +32,28 @@ function readTokenAlpha(name: string, alpha: number, fallback: string): string {
 }
 
 export function readChartPalette(): ChartPalette {
-  const primary = readToken('--primary', 'hsl(160 84% 39%)');
-  const secondary = readToken('--secondary', 'hsl(199 89% 48%)');
+  const primary = readToken('--primary', 'hsl(222 96% 71%)');
+  const secondary = readToken('--path-b', 'hsl(35 92% 62%)');
 
   return {
-    grid: readTokenAlpha('--border', 0.6, 'hsl(205 22% 18% / 0.6)'),
-    axis: readToken('--muted-foreground', 'hsl(214 18% 67%)'),
-    tooltipBg: readToken('--popover', 'hsl(204 34% 11%)'),
-    tooltipBorder: readToken('--border', 'hsl(205 22% 18%)'),
-    text: readToken('--foreground', 'hsl(210 40% 96%)'),
-    muted: readToken('--muted-foreground', 'hsl(214 18% 67%)'),
+    grid: readTokenAlpha('--border', 0.6, 'hsl(224 10% 20% / 0.6)'),
+    axis: readToken('--muted-foreground', 'hsl(222 11% 68%)'),
+    tooltipBg: readToken('--popover', 'hsl(225 12% 14%)'),
+    tooltipBorder: readToken('--border', 'hsl(224 10% 20%)'),
+    text: readToken('--foreground', 'hsl(220 20% 96%)'),
+    muted: readToken('--muted-foreground', 'hsl(222 11% 68%)'),
     // Two-series comparisons read best when the pair is clearly distinct;
     // the rest are for distribution charts.
     series: [
       primary,
       secondary,
-      readToken('--warning', 'hsl(38 92% 55%)'),
-      'hsl(280 65% 60%)',
-      'hsl(20 85% 58%)',
-      'hsl(200 20% 55%)',
+      readToken('--warning', 'hsl(44 92% 60%)'),
+      readToken('--mark-6', 'hsl(178 46% 56%)'),
+      readToken('--mark-5', 'hsl(318 56% 74%)'),
+      readToken('--mark-3', 'hsl(258 78% 78%)'),
     ],
-    up: readToken('--success', 'hsl(162 88% 40%)'),
-    down: readToken('--danger', 'hsl(355 85% 62%)'),
+    up: readToken('--success', 'hsl(152 56% 54%)'),
+    down: readToken('--danger', 'hsl(357 88% 70%)'),
   };
 }
 
@@ -64,6 +64,7 @@ export const axisDefaults = (palette: ChartPalette) => ({
   fontSize: 12,
   tickLine: false,
   axisLine: false,
+  tickMargin: 8,
 });
 
 const DAY_MS = 86_400_000;
@@ -93,7 +94,9 @@ function parseDay(value: string): Date | null {
  * get "Oca 2025" instead.
  */
 export function dateTickFormatter(first: string, last: string): (value: string) => string {
-  const format = labelsByMonth(first, last) ? (date: Date) => monthYearFormat.format(date) : dayMonth;
+  const format = labelsByMonth(first, last)
+    ? (date: Date) => monthYearFormat.format(date)
+    : dayMonth;
 
   return (value: string) => {
     const date = parseDay(value);

@@ -11,8 +11,7 @@ const Card = React.forwardRef<
     data-spotlight=""
     className={cn(
       'rounded-2xl border border-border bg-card text-card-foreground shadow-sm transition-[border-color,box-shadow,transform] duration-300',
-      interactive &&
-        'hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_18px_40px_-24px_hsl(var(--primary)/0.55)]',
+      interactive && 'hover:-translate-y-0.5 hover:border-foreground/20',
       className
     )}
     {...props}

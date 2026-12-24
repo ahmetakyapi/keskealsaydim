@@ -187,7 +187,7 @@ function PortfolioDemo({ data }: { data: Showcase }) {
               d: `path("${linePath(otherPoints)}")`,
             } as React.CSSProperties
           }
-          className="stroke-secondary"
+          className="stroke-path-b"
           strokeWidth="2"
           strokeDasharray="6 6"
           strokeLinejoin="round"

@@ -43,13 +43,7 @@ export function AuthShell({ headline, children, footnote }: AuthShellProps) {
 
         <div className="relative px-10">
           <h2 className="display text-[clamp(2.5rem,4.4vw,4.25rem)]">
-            <SplitText
-              text={headline}
-              delay={0.35}
-              wordClassName={(_, index) =>
-                index === headline.split(' ').length - 1 ? 'text-primary' : undefined
-              }
-            />
+            <SplitText text={headline} delay={0.35} />
           </h2>
         </div>
 

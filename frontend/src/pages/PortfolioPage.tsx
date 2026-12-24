@@ -270,7 +270,7 @@ export default function PortfolioPage() {
         </Card>
       ) : (
         <>
-          <Card className="lit-edge p-5 sm:p-7">
+          <Card className="p-5 sm:p-7">
             <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-end">
               <div>
                 <p className="text-sm text-muted-foreground">Bugünkü Değer</p>

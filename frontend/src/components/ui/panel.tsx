@@ -36,7 +36,7 @@ export function Panel({
         {link && (
           <Link
             to={link.to}
-            className="group -my-2 -mr-2 inline-flex h-10 shrink-0 items-center gap-1 rounded-lg px-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="group -my-2 -mr-2 inline-flex h-10 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             {link.label}
             <ArrowRight

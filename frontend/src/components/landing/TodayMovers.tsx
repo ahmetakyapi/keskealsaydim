@@ -74,6 +74,9 @@ export function TodayMovers({ onPick }: { onPick: (symbol: string) => void }) {
                     </span>
                     <Sparkline
                       values={sparkFor(sparks, quote.symbol)}
+                      // The month's line beside today's change: coloured by its own
+                      // direction, a red line sat next to a green badge.
+                      tone="brand"
                       className="h-9 w-16 sm:h-14 sm:w-full"
                     />
                     <span className="flex flex-col items-end gap-1 sm:flex-row sm:items-center sm:justify-between">

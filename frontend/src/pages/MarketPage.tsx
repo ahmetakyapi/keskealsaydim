@@ -12,7 +12,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { ShimmerBlock, ShimmerTable } from '@/components/ui/skeleton';
 import { SortMenu } from '@/components/ui/sort-menu';
 import { Sparkline } from '@/components/ui/sparkline';
-import { SymbolRow } from '@/components/ui/symbol-row';
+import { SymbolListHead, SymbolRow } from '@/components/ui/symbol-row';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { ChangeBadge, Money } from '@/components/ui/value';
 import { useMarketOverview, useSparks } from '@/hooks/useQueries';
@@ -26,7 +26,7 @@ import {
   formatCompact,
   formatNumber,
   formatPercent,
-  formatRelativeTime,
+  updatedLabel,
   matchesQuery,
 } from '@/lib/utils';
 import type { MarketCategory, MarketQuote } from '@/types';
@@ -121,7 +121,7 @@ export default function MarketPage() {
                   MARKET_STATE.UNKNOWN}
               </Badge>
               <span className="text-xs text-muted-foreground">
-                Güncelleme: {formatRelativeTime(new Date(dataUpdatedAt), now)}
+                {updatedLabel(dataUpdatedAt, now)}
               </span>
               {data.partial && (
                 <Tooltip>
@@ -146,7 +146,7 @@ export default function MarketPage() {
             loading={isFetching && !isLoading}
           >
             {!(isFetching && !isLoading) && <RefreshCw className="h-4 w-4" aria-hidden="true" />}
-            Yenile
+            <span className="max-sm:sr-only">Yenile</span>
           </Button>
         }
       />
@@ -167,12 +167,12 @@ export default function MarketPage() {
           ) : (
             headline.length > 0 && (
               // One surface with hairlines between cells, not eight cards.
-              <Card className="grid grid-cols-2 gap-px overflow-hidden bg-border lg:grid-cols-4">
+              <Card className="grid grid-cols-2 gap-px overflow-hidden bg-border xl:grid-cols-4">
                 {headline.map((quote) => (
                   <Link
                     key={quote.symbol}
                     to={`/stocks/${encodeURIComponent(quote.symbol)}`}
-                    className="group bg-card p-4 transition-colors hover:bg-surface-raised sm:p-5"
+                    className="group bg-card p-3 sm:p-4 transition-colors hover:bg-surface-raised sm:p-5"
                   >
                     <span className="flex items-start justify-between gap-2">
                       <span className="truncate text-sm text-muted-foreground">
@@ -234,6 +234,11 @@ export default function MarketPage() {
               </p>
             ) : (
               <>
+                <SymbolListHead
+                  figures="Fiyat ve Bugün"
+                  figuresClassName="w-32"
+                  columns={<span className="hidden w-32 text-right lg:block">Hacim</span>}
+                />
                 <ul className="divide-y divide-border/70">
                   {listed.map((quote) => (
                     <li key={quote.symbol}>
@@ -242,9 +247,9 @@ export default function MarketPage() {
                         detail={companyName(quote.symbol, quote.name)}
                         spark={sparkFor(sparks, quote.symbol)}
                         columns={
-                          <span className="hidden w-32 text-right text-xs text-muted-foreground md:block">
+                          <span className="hidden w-32 text-right text-xs text-muted-foreground lg:block">
                             {quote.volume > 0 && (
-                              <span data-numeric="">{formatCompact(quote.volume)} hacim</span>
+                              <span data-numeric="">{formatCompact(quote.volume)}</span>
                             )}
                           </span>
                         }
@@ -316,7 +321,7 @@ function HeatMap({ quotes, loading }: { quotes: MarketQuote[]; loading: boolean 
       title="Bugünün Haritası"
       description={`İzlenen ${equities.length} hisseden ${up} tanesi yükseliyor, ${down} tanesi düşüyor.`}
     >
-      <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-6 lg:grid-cols-[repeat(11,minmax(0,1fr))]">
+      <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-6 xl:grid-cols-[repeat(11,minmax(0,1fr))]">
         {equities.map((quote) => {
           const heat = heatOf(quote.changePercent);
           return (
@@ -333,7 +338,7 @@ function HeatMap({ quotes, loading }: { quotes: MarketQuote[]; loading: boolean 
                   } as React.CSSProperties
                 }
                 className={cn(
-                  'flex h-[4.5rem] flex-col items-center justify-center rounded-xl ring-inset ring-foreground/20 transition-[box-shadow,transform] duration-300 hover:scale-[1.04] hover:ring-2 active:scale-100',
+                  'flex h-12 flex-col sm:h-[4.5rem] items-center justify-center rounded-xl ring-inset ring-foreground/20 transition-[box-shadow,transform] duration-300 hover:scale-[1.04] hover:ring-2 active:scale-100',
                   heat.direction === 'flat' && 'bg-muted'
                 )}
               >

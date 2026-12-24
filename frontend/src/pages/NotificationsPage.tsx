@@ -12,6 +12,8 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react';
+import { AlertRow } from '@/components/alerts/AlertRow';
+import { Panel } from '@/components/ui/panel';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -22,6 +24,7 @@ import { ShimmerRow } from '@/components/ui/skeleton';
 import { Segmented } from '@/components/ui/segmented';
 import { SymbolMark } from '@/components/ui/symbol-mark';
 import {
+  useAlerts,
   useDeleteNotification,
   useMarkNotificationsRead,
   useNotifications,
@@ -103,7 +106,7 @@ export default function NotificationsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="space-y-5">
       <PageHeader
         title="Bildirimler"
         actions={
@@ -115,7 +118,7 @@ export default function NotificationsPage() {
               loading={markRead.isPending}
             >
               <CheckCheck className="h-4 w-4" aria-hidden="true" />
-              Hepsini Okundu Say
+              <span className="max-sm:sr-only">Hepsini Okundu Say</span>
             </Button>
             <Button
               variant="ghost"
@@ -123,7 +126,7 @@ export default function NotificationsPage() {
               disabled={notifications.length === 0}
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
-              Temizle
+              <span className="max-sm:sr-only">Temizle</span>
             </Button>
           </>
         }
@@ -145,77 +148,82 @@ export default function NotificationsPage() {
         }}
       />
 
-      {isLoading ? (
-        <div className="space-y-3">
-          {Array.from({ length: 4 }, (_, index) => (
-            <ShimmerRow key={`notification-skeleton-${index}`} />
-          ))}
-        </div>
-      ) : isError ? (
-        <Card>
-          <ErrorState error={error} onRetry={() => void refetch()} retrying={isFetching} />
-        </Card>
-      ) : notifications.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon={Bell}
-            title={unreadOnly ? 'Okunmamış bildirim yok' : 'Henüz bildirim yok'}
-            description={
-              unreadOnly
-                ? 'Tüm bildirimlerinizi okumuşsunuz.'
-                : 'Bir hisse için fiyat alarmı kurduğunuzda, hedef fiyata ulaşıldığında burada bildirim görürsünüz.'
-            }
-            actionLabel={unreadOnly ? undefined : 'Fiyat Alarmı Kur'}
-            onAction={unreadOnly ? undefined : () => navigate('/alerts')}
-          />
-        </Card>
-      ) : (
-        groupByDay(notifications, now).map((group) => (
-          <section key={group.label}>
-            <h2 className="mb-2 text-sm font-medium text-muted-foreground">{group.label}</h2>
-            <Card className="overflow-hidden">
-              <ul className="divide-y divide-border/70">
-                {group.items.map((notification) => (
-                  <NotificationRow
-                    key={notification.id}
-                    notification={notification}
-                    now={now}
-                    onOpen={() => void handleOpen(notification)}
-                    onRead={() => markRead.mutate(notification.id)}
-                    onDelete={() => removeNotification.mutate(notification.id)}
-                  />
-                ))}
-              </ul>
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="min-w-0 space-y-5">
+          {isLoading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 4 }, (_, index) => (
+                <ShimmerRow key={`notification-skeleton-${index}`} />
+              ))}
+            </div>
+          ) : isError ? (
+            <Card>
+              <ErrorState error={error} onRetry={() => void refetch()} retrying={isFetching} />
             </Card>
-          </section>
-        ))
-      )}
+          ) : notifications.length === 0 ? (
+            <Card>
+              <EmptyState
+                icon={Bell}
+                title={unreadOnly ? 'Okunmamış bildirim yok' : 'Henüz bildirim yok'}
+                description={
+                  unreadOnly
+                    ? 'Tüm bildirimlerinizi okumuşsunuz.'
+                    : 'Bir hisse için fiyat alarmı kurduğunuzda, hedef fiyata ulaşıldığında burada bildirim görürsünüz.'
+                }
+                actionLabel={unreadOnly ? undefined : 'Fiyat Alarmı Kur'}
+                onAction={unreadOnly ? undefined : () => navigate('/alerts')}
+              />
+            </Card>
+          ) : (
+            groupByDay(notifications, now).map((group) => (
+              <section key={group.label}>
+                <h2 className="mb-2 text-sm font-medium text-muted-foreground">{group.label}</h2>
+                <Card className="overflow-hidden">
+                  <ul className="divide-y divide-border/70">
+                    {group.items.map((notification) => (
+                      <NotificationRow
+                        key={notification.id}
+                        notification={notification}
+                        now={now}
+                        onOpen={() => void handleOpen(notification)}
+                        onRead={() => markRead.mutate(notification.id)}
+                        onDelete={() => removeNotification.mutate(notification.id)}
+                      />
+                    ))}
+                  </ul>
+                </Card>
+              </section>
+            ))
+          )}
 
-      {totalPages > 1 && (
-        <nav className="flex items-center justify-between" aria-label="Bildirim sayfaları">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page === 0}
-            onClick={() => setPage((current) => Math.max(0, current - 1))}
-          >
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            Önceki
-          </Button>
-          <span className="text-sm text-muted-foreground">
-            Sayfa {page + 1} / {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages - 1}
-            onClick={() => setPage((current) => current + 1)}
-          >
-            Sonraki
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </nav>
-      )}
+          {totalPages > 1 && (
+            <nav className="flex items-center justify-between" aria-label="Bildirim sayfaları">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page === 0}
+                onClick={() => setPage((current) => Math.max(0, current - 1))}
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                Önceki
+              </Button>
+              <span className="text-sm text-muted-foreground">
+                Sayfa {page + 1} / {totalPages}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page >= totalPages - 1}
+                onClick={() => setPage((current) => current + 1)}
+              >
+                Sonraki
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </nav>
+          )}
+        </div>
+        <WaitingAlerts />
+      </div>
 
       <ConfirmDialog
         open={clearOpen}
@@ -228,6 +236,43 @@ export default function NotificationsPage() {
         onConfirm={handleClearAll}
       />
     </div>
+  );
+}
+
+/** What the next notifications will be about. */
+function WaitingAlerts() {
+  const navigate = useNavigate();
+  const { data, isLoading, isError } = useAlerts();
+  const waiting = (data?.content ?? []).filter((alert) => alert.status === 'ACTIVE');
+
+  // The feed is the page; a side list that failed must not shout over it.
+  if (isLoading || isError) return null;
+
+  return (
+    <Panel
+      title="Bekleyen Alarmlar"
+      link={{ to: '/alerts', label: 'Tümü' }}
+      className="h-auto xl:mt-7"
+    >
+      {waiting.length === 0 ? (
+        <EmptyState
+          icon={BellRing}
+          compact
+          title="Bekleyen alarm yok"
+          description="Bir hisse aklınızdaki fiyata gelince haber verelim."
+          secondaryLabel="Alarm Kur"
+          onSecondary={() => navigate('/alerts')}
+        />
+      ) : (
+        <ul className="divide-y divide-border/70">
+          {waiting.slice(0, 5).map((alert) => (
+            <li key={alert.id} className="py-0.5">
+              <AlertRow alert={alert} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
   );
 }
 

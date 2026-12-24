@@ -180,7 +180,7 @@ export default function LandingPage() {
             <BrandLogo size="sm" />
           </Link>
 
-          <nav className="hidden items-center gap-7 md:flex" aria-label="Bölümler">
+          <nav className="hidden items-center gap-7 lg:flex" aria-label="Bölümler">
             {NAV_LINKS.map((item) => (
               <a
                 key={item.href}
@@ -196,6 +196,7 @@ export default function LandingPage() {
             <Button
               variant="ghost"
               size="icon"
+              className="max-[399px]:hidden"
               onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
               aria-label={resolvedTheme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
             >
@@ -227,7 +228,7 @@ export default function LandingPage() {
             <Button
               variant="ghost"
               size="icon"
-              className="md:hidden"
+              className="lg:hidden"
               onClick={() => setMenuOpen((current) => !current)}
               aria-label={menuOpen ? 'Menüyü kapat' : 'Menüyü aç'}
               aria-expanded={menuOpen}
@@ -240,7 +241,7 @@ export default function LandingPage() {
         <AnimatePresence initial={false}>
           {menuOpen && (
             <motion.nav
-              className="overflow-hidden border-t border-border px-4 md:hidden"
+              className="overflow-hidden border-t border-border px-4 lg:hidden"
               aria-label="Bölümler"
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
@@ -262,17 +263,27 @@ export default function LandingPage() {
                     <a
                       href={item.href}
                       onClick={() => setMenuOpen(false)}
-                      className="block rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                      className="block rounded-lg px-3 py-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                     >
                       {item.label}
                     </a>
                   </motion.li>
                 ))}
+                {/* The narrowest phones have no room for the toggle in the bar. */}
+                <li className="min-[400px]:hidden">
+                  <button
+                    type="button"
+                    onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+                    className="block w-full rounded-lg px-3 py-3 text-left text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    {resolvedTheme === 'dark' ? 'Açık Tema' : 'Koyu Tema'}
+                  </button>
+                </li>
                 {!isAuthenticated && (
                   <li>
                     <Link
                       to="/login"
-                      className="block rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                      className="block rounded-lg px-3 py-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                     >
                       Giriş Yap
                     </Link>
@@ -623,8 +634,8 @@ export default function LandingPage() {
 
       <footer className="border-t border-border bg-surface/40">
         <div className="mx-auto w-full max-w-7xl px-4 py-12">
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="lg:col-span-2">
+          <div className="grid gap-8 grid-cols-2 sm:grid-cols-4">
+            <div className="col-span-2">
               <BrandLogo size="sm" />
               <p className="mt-3 max-w-sm text-sm text-muted-foreground">
                 Geçmişe dönük yatırım senaryolarını gerçek fiyatlarla hesaplayan, portföyünüzü Türk

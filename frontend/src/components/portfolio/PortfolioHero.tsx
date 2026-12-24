@@ -48,7 +48,7 @@ export function PortfolioHero({ summary, masked }: { summary: PortfolioSummary; 
   const compare = outcomes.find((item) => item.symbol === picked) ?? null;
 
   return (
-    <Card className="lit-edge grid overflow-hidden lg:grid-cols-[minmax(0,1fr)_21rem]">
+    <Card className="lit-edge grid overflow-hidden xl:grid-cols-[minmax(0,1fr)_21rem]">
       <div className="min-w-0 p-5 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div className="min-w-0">
@@ -120,13 +120,13 @@ export function PortfolioHero({ summary, masked }: { summary: PortfolioSummary; 
         </div>
       </div>
 
-      <div className="flex flex-col border-t border-border bg-surface-raised/40 p-5 sm:p-6 lg:border-l lg:border-t-0">
+      <div className="flex flex-col border-t border-border bg-surface-raised/40 p-5 sm:p-6 xl:border-l xl:border-t-0">
         <h2 className="display-sm text-lg leading-snug">Aynı Parayı Başka Yere Koysaydınız</h2>
         <p className="mt-1.5 text-sm text-muted-foreground">
           Her alışınızı aynı gün, aynı tutarla bunlardan birine yapmış olsaydınız bugün:
         </p>
 
-        <div className="mt-4 flex flex-1 flex-col gap-2">
+        <div className="mt-4 flex flex-1 flex-col gap-2 lg:flex-row xl:flex-col">
           {history.isLoading
             ? Array.from({ length: 3 }, (_, index) => (
                 <ShimmerBlock key={index} className="min-h-[4.25rem] w-full flex-1" />
@@ -171,7 +171,7 @@ function AlternativeButton({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'flex min-h-[4.25rem] flex-1 items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors duration-300',
+        'flex min-h-[4.25rem] flex-1 items-center justify-between gap-3 lg:max-xl:flex-col lg:max-xl:items-start rounded-xl border px-4 py-3 text-left transition-colors duration-300',
         active
           ? 'border-secondary/50 bg-secondary/10'
           : 'border-border bg-card hover:border-secondary/30'

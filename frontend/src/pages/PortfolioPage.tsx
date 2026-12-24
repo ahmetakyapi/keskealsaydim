@@ -21,7 +21,7 @@ import { AnimatedNumber } from '@/components/ui/animated-number';
 import { Panel } from '@/components/ui/panel';
 import { Segmented } from '@/components/ui/segmented';
 import { SortMenu } from '@/components/ui/sort-menu';
-import { SymbolRow } from '@/components/ui/symbol-row';
+import { SymbolListHead, SymbolRow } from '@/components/ui/symbol-row';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -69,7 +69,7 @@ import {
   formatPercentValue,
   formatPrice,
   formatQuantity,
-  formatRelativeTime,
+  updatedLabel,
   matchesQuery,
   TODAY_ISO,
 } from '@/lib/utils';
@@ -199,7 +199,7 @@ export default function PortfolioPage() {
           data && (
             <>
               <span className="text-xs text-muted-foreground">
-                Güncelleme: {formatRelativeTime(new Date(dataUpdatedAt), now)}
+                {updatedLabel(dataUpdatedAt, now)}
               </span>
               {staleCount > 0 && (
                 <Tooltip>
@@ -232,11 +232,11 @@ export default function PortfolioPage() {
             </Button>
             <Button variant="outline" onClick={exportCsv} disabled={holdings.length === 0}>
               <Download className="h-4 w-4" aria-hidden="true" />
-              CSV İndir
+              <span className="max-sm:sr-only">CSV İndir</span>
             </Button>
             <Button onClick={() => setAddOpen(true)}>
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Yatırım Ekle
+              <span className="max-sm:sr-only">Yatırım Ekle</span>
             </Button>
           </>
         }
@@ -271,7 +271,7 @@ export default function PortfolioPage() {
       ) : (
         <>
           <Card className="lit-edge p-5 sm:p-7">
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-end">
               <div>
                 <p className="text-sm text-muted-foreground">Bugünkü Değer</p>
                 <p
@@ -283,7 +283,12 @@ export default function PortfolioPage() {
                   <AnimatedNumber value={data?.totalValue ?? 0} format="currency" />
                 </p>
               </div>
-              <dl className="grid grid-cols-2 gap-x-10 gap-y-4 sm:flex">
+              <dl
+                className={cn(
+                  'grid gap-x-3 gap-y-4 text-sm sm:flex sm:gap-x-10 sm:text-base',
+                  closed.length > 0 ? 'grid-cols-2' : 'grid-cols-3'
+                )}
+              >
                 <Figure label="Maliyet" masked={valuesHidden}>
                   <Money value={data?.totalCost ?? 0} />
                 </Figure>
@@ -349,19 +354,32 @@ export default function PortfolioPage() {
                       “{query}” için pozisyon bulunamadı.
                     </p>
                   ) : (
-                    <ul className="divide-y divide-border/70">
-                      {visibleHoldings.map((holding) => (
-                        <HoldingRow
-                          key={holding.id}
-                          holding={holding}
-                          spark={sparkFor(sparks, holding.symbol)}
-                          masked={valuesHidden}
-                          onEdit={() => setEditing(holding)}
-                          onSell={() => setSelling(holding)}
-                          onDelete={() => setPendingDelete(holding)}
-                        />
-                      ))}
-                    </ul>
+                    <>
+                      <SymbolListHead
+                        figures="Değer ve Kâr / Zarar"
+                        figuresClassName="w-40"
+                        withActions
+                        columns={
+                          <>
+                            <span className="hidden w-28 text-right xl:block">Alış Tarihi</span>
+                            <span className="hidden w-28 px-2 text-right lg:block">Pay</span>
+                          </>
+                        }
+                      />
+                      <ul className="divide-y divide-border/70">
+                        {visibleHoldings.map((holding) => (
+                          <HoldingRow
+                            key={holding.id}
+                            holding={holding}
+                            spark={sparkFor(sparks, holding.symbol)}
+                            masked={valuesHidden}
+                            onEdit={() => setEditing(holding)}
+                            onSell={() => setSelling(holding)}
+                            onDelete={() => setPendingDelete(holding)}
+                          />
+                        ))}
+                      </ul>
+                    </>
                   )}
                 </>
               )
@@ -492,12 +510,12 @@ function HoldingRow({
         spark={spark}
         columns={
           <>
-            <span className="hidden w-28 text-right text-xs text-muted-foreground lg:block">
+            <span className="hidden w-28 text-right text-xs text-muted-foreground xl:block">
               {formatDate(holding.buyDate)}
             </span>
-            <span className="hidden w-28 px-2 md:block">
+            <span className="hidden w-28 px-2 lg:block">
               <span className="block text-right text-xs text-muted-foreground" data-numeric="">
-                {formatPercentValue(holding.weight, 1)} pay
+                {formatPercentValue(holding.weight, 1)}
               </span>
               <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-muted">
                 <span

@@ -91,6 +91,8 @@ cd frontend && npm run lint && npm run test && npm run build   # test = vitest r
 - Shared parts before new ones: `SymbolRow` (every list of shares: `columns`,
   `actions`, spark), `SymbolMark`, `Panel`, `Segmented` (filters and ranges),
   `SortMenu`, `RangeBar`, `TargetChart`, `Sparkline`/`DuelLine`, `PairCard`.
+- The sidebar takes 256px from `md` up, so an app page at 1024 has a phone-and-a-half
+  of room: put side-by-side layouts at `xl`, not `lg`, and look at 768 and 1024 too.
 - Compare legs come back per share in **TRY** with `startRate`/`endRate`; print a
   leg's own-currency price through `legPrice` (`lib/compare.ts`), never `$` + the raw value.
 - Format with prettier `--single-quote --print-width 100 --trailing-comma es5`;

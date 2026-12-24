@@ -279,3 +279,8 @@ export function changeBadgeClass(value: number): string {
       return 'bg-muted text-muted-foreground border-border';
   }
 }
+
+/** "Güncelleme: az önce"; the relative time continues a sentence here. */
+export function updatedLabel(updatedAt: number, now: Date): string {
+  return `Güncelleme: ${formatRelativeTime(new Date(updatedAt), now).toLocaleLowerCase('tr-TR')}`;
+}

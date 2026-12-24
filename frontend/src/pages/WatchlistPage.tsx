@@ -26,7 +26,7 @@ import { ShimmerTable } from '@/components/ui/skeleton';
 import { SortMenu } from '@/components/ui/sort-menu';
 import { Sparkline } from '@/components/ui/sparkline';
 import { SymbolMark } from '@/components/ui/symbol-mark';
-import { SymbolRow } from '@/components/ui/symbol-row';
+import { SymbolListHead, SymbolRow } from '@/components/ui/symbol-row';
 import {
   Dialog,
   DialogContent,
@@ -55,7 +55,7 @@ import { useNow } from '@/hooks/useNow';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { sparkFor } from '@/lib/spark';
 import { companyName } from '@/lib/symbols';
-import { formatPrice, formatRelativeTime, matchesQuery } from '@/lib/utils';
+import { formatPrice, updatedLabel, matchesQuery } from '@/lib/utils';
 import type { WatchlistItem } from '@/types';
 
 type SortKey = 'order' | 'changeDesc' | 'changeAsc' | 'symbol';
@@ -132,15 +132,14 @@ export default function WatchlistPage() {
         meta={
           data && (
             <span className="text-xs text-muted-foreground">
-              Fiyatlar dakikada bir yenilenir. Güncelleme:{' '}
-              {formatRelativeTime(new Date(dataUpdatedAt), now)}
+              {updatedLabel(dataUpdatedAt, now)}
             </span>
           )
         }
         actions={
           <Button onClick={() => setAddOpen(true)}>
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Hisse Ekle
+            <span className="max-sm:sr-only">Hisse Ekle</span>
           </Button>
         }
       />
@@ -213,6 +212,12 @@ export default function WatchlistPage() {
         </Card>
       ) : view === 'list' ? (
         <Card className="px-5 py-2 sm:px-6">
+          <SymbolListHead
+            figures="Fiyat ve Bugün"
+            figuresClassName="w-32"
+            withActions
+            columns={<span className="hidden w-52 px-4 xl:block">52 Hafta</span>}
+          />
           <ul className="divide-y divide-border/70">
             {visibleItems.map((item) => (
               <li key={item.id} className="py-1">
@@ -221,7 +226,7 @@ export default function WatchlistPage() {
                   detail={item.notes || companyName(item.symbol, item.symbolName)}
                   spark={sparkFor(sparks, item.symbol)}
                   columns={
-                    <span className="hidden w-52 px-4 lg:block">
+                    <span className="hidden w-52 px-4 xl:block">
                       {item.priceAvailable && <YearRange item={item} compact />}
                     </span>
                   }

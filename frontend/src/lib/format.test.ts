@@ -16,6 +16,7 @@ import {
   subtractMonths,
   subtractYears,
   toISODate,
+  updatedLabel,
 } from './format';
 
 /**
@@ -164,5 +165,13 @@ describe('formatPercent around zero', () => {
     expect(formatPercent(-0.004)).toBe('%0,00');
     expect(formatPercent(0.4, 0)).toBe('%0');
     expect(formatPercent(-0.01)).toBe('−%0,01');
+  });
+});
+
+describe('updatedLabel', () => {
+  it('continues the sentence in lower case', () => {
+    const now = new Date('2026-08-20T12:00:00Z');
+    expect(updatedLabel(now.getTime() - 5_000, now)).toBe('Güncelleme: az önce');
+    expect(updatedLabel(now.getTime() - 30 * 60_000, now)).toBe('Güncelleme: 30 dakika önce');
   });
 });

@@ -131,7 +131,7 @@ export default function AlertsPage() {
         actions={
           <Button onClick={() => setFormOpen(true)}>
             <BellPlus className="h-4 w-4" aria-hidden="true" />
-            Yeni Alarm
+            <span className="max-sm:sr-only">Yeni Alarm</span>
           </Button>
         }
       />

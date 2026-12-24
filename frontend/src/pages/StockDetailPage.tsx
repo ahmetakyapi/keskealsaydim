@@ -255,7 +255,7 @@ export default function StockDetailPage() {
         </div>
       </header>
 
-      <Card className="lit-edge grid overflow-hidden lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <Card className="lit-edge grid overflow-hidden xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col p-5 sm:p-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             {quote ? (
@@ -292,7 +292,7 @@ export default function StockDetailPage() {
             />
           </div>
 
-          <div className="relative mt-6 h-[17rem] w-full sm:h-[22rem] lg:h-auto lg:min-h-[22rem] lg:flex-1">
+          <div className="relative mt-6 h-[17rem] w-full sm:h-[22rem] xl:h-auto xl:min-h-[22rem] xl:flex-1">
             {historyQuery.isLoading ? (
               <ShimmerBlock className="h-full w-full rounded-xl" />
             ) : historyQuery.isError ? (
@@ -359,7 +359,7 @@ export default function StockDetailPage() {
           </div>
         </div>
 
-        <aside className="flex flex-col gap-6 border-t border-border bg-surface-raised/40 p-5 sm:p-6 lg:border-l lg:border-t-0">
+        <aside className="flex flex-col gap-6 border-t border-border bg-surface-raised/40 p-5 sm:p-6 xl:border-l xl:border-t-0">
           <div>
             <h2 className="display-sm text-lg leading-snug">{rangeConfig.label} Önce Alsaydınız</h2>
             {rangeReturn === null ? (

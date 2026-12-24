@@ -24,18 +24,12 @@ import {
 } from '@/hooks/useQueries';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useNow } from '@/hooks/useNow';
-import { distanceToTarget } from '@/lib/alerts';
+import { AlertRow } from '@/components/alerts/AlertRow';
 import { downsample } from '@/lib/chart';
 import { allocationOf } from '@/lib/portfolio';
 import { sparkFor } from '@/lib/spark';
 import { displaySymbol } from '@/lib/symbols';
-import {
-  cn,
-  formatNumber,
-  formatPercentValue,
-  formatQuantity,
-  formatRelativeTime,
-} from '@/lib/utils';
+import { cn, formatNumber, formatQuantity, updatedLabel } from '@/lib/utils';
 import type { MarketQuote, SavedScenario } from '@/types';
 
 function greetingFor(date: Date): string {
@@ -100,7 +94,7 @@ export default function DashboardPage() {
         title={`${greetingFor(now)}${profile?.name ? `, ${profile.name.split(' ')[0]}` : ''}`}
         description={
           market.data
-            ? `${marketState === 'OPEN' ? 'Borsa İstanbul açık.' : 'Borsa İstanbul kapalı, fiyatlar son kapanıştan.'} Güncelleme: ${formatRelativeTime(new Date(market.dataUpdatedAt), now).toLocaleLowerCase('tr-TR')}.`
+            ? `${marketState === 'OPEN' ? 'Borsa İstanbul açık.' : 'Borsa İstanbul kapalı, fiyatlar son kapanıştan.'} ${updatedLabel(market.dataUpdatedAt, now)}.`
             : 'Fiyatlar alınıyor…'
         }
         actions={
@@ -108,10 +102,11 @@ export default function DashboardPage() {
             <Button variant="outline" asChild>
               <Link to="/portfolio?add=">
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                Yatırım Ekle
+                <span className="max-lg:sr-only">Yatırım Ekle</span>
               </Link>
             </Button>
-            <Button asChild>
+            {/* The phone's tab bar already carries it. */}
+            <Button asChild className="max-sm:hidden">
               <Link to="/compare">
                 <GitCompare className="h-4 w-4" aria-hidden="true" />
                 Karşılaştır
@@ -280,47 +275,11 @@ export default function DashboardPage() {
             />
           ) : (
             <ul className="flex flex-1 flex-col divide-y divide-border/70">
-              {activeAlerts.slice(0, 3).map((alert) => {
-                const currency = alert.currency ?? 'TRY';
-                const distance = distanceToTarget(
-                  alert.currentPrice,
-                  alert.targetPrice,
-                  alert.direction
-                );
-                return (
-                  <li key={alert.id} className="flex flex-1 flex-col justify-center py-0.5">
-                    <SymbolRow
-                      symbol={alert.symbol}
-                      spark={null}
-                      detail={
-                        <>
-                          <Money value={alert.targetPrice} currency={currency} price />{' '}
-                          {alert.direction === 'ABOVE' ? 'üstüne çıkınca' : 'altına inince'}
-                        </>
-                      }
-                    >
-                      {alert.currentPrice > 0 ? (
-                        <>
-                          <Money
-                            value={alert.currentPrice}
-                            currency={currency}
-                            price
-                            className="text-sm font-semibold"
-                          />
-                          {distance && !distance.reached && (
-                            <span className="text-xs text-muted-foreground" data-numeric="">
-                              {formatPercentValue(Math.abs(distance.movePercent), 1)}{' '}
-                              {distance.movePercent > 0 ? 'yükselmeli' : 'düşmeli'}
-                            </span>
-                          )}
-                        </>
-                      ) : (
-                        <UnavailableValue />
-                      )}
-                    </SymbolRow>
-                  </li>
-                );
-              })}
+              {activeAlerts.slice(0, 3).map((alert) => (
+                <li key={alert.id} className="flex flex-1 flex-col justify-center py-0.5">
+                  <AlertRow alert={alert} />
+                </li>
+              ))}
             </ul>
           )}
         </Panel>
@@ -357,7 +316,7 @@ function MarketPulse({
       <ul className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3 xl:grid-cols-6">
         {loading
           ? PULSE.map((symbol) => (
-              <li key={symbol} className="bg-card p-4">
+              <li key={symbol} className="bg-card p-3 xl:p-4">
                 <ShimmerBlock className="h-20 w-full" />
               </li>
             ))
@@ -365,7 +324,7 @@ function MarketPulse({
               <li key={quote.symbol} className="bg-card">
                 <Link
                   to={`/stocks/${encodeURIComponent(quote.symbol)}`}
-                  className="flex h-full flex-col p-4 transition-colors hover:bg-accent/60"
+                  className="flex h-full flex-col p-3 xl:p-4 transition-colors hover:bg-accent/60"
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span className="truncate text-xs text-muted-foreground">
@@ -413,7 +372,7 @@ function ScenarioRow({ scenario }: { scenario: SavedScenario }) {
         className="h-9 w-16 shrink-0"
       />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">
+        <span className="block line-clamp-2 text-sm font-semibold">
           {scenario.title ||
             `${displaySymbol(scenario.symbolA)} yerine ${displaySymbol(scenario.symbolB)}`}
         </span>

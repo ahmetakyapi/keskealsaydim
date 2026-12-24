@@ -407,10 +407,10 @@ export default function SettingsPage() {
       {anyDirty && (
         <div
           role="status"
-          className="glass-card sticky bottom-24 z-20 mx-auto flex max-w-xl animate-fade-in flex-wrap items-center justify-between gap-3 rounded-2xl p-3 pl-5 shadow-lg md:bottom-6"
+          className="sticky border border-border bg-card bottom-24 z-20 mx-auto flex max-w-xl animate-fade-in items-center justify-between gap-3 rounded-2xl p-3 pl-5 shadow-lg md:bottom-6"
         >
-          <span className="text-sm">Kaydedilmemiş değişiklikler var</span>
-          <span className="flex gap-2">
+          <span className="text-sm">Değişiklikler kaydedilmedi</span>
+          <span className="flex shrink-0 gap-2">
             <Button variant="ghost" onClick={resetForm}>
               Vazgeç
             </Button>

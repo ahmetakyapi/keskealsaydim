@@ -179,7 +179,7 @@ export function CompareResultView({
           {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
         </div>
 
-        <div className="mt-6 grid gap-px border-y border-border bg-border sm:grid-cols-2">
+        <div className="mt-6 grid gap-px border-y border-border bg-border grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))]">
           <LegTotal
             label="Aldığınız"
             symbol={symbolA}

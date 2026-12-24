@@ -317,7 +317,7 @@ export default function ComparePage() {
 
       <Card>
         <CardContent className="space-y-4 pt-5 sm:pt-6">
-          <div className="grid gap-4 md:grid-cols-[1fr_auto_1fr] md:items-end">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-4 md:grid-cols-[1fr_auto_1fr] md:items-end md:gap-x-4">
             <SymbolSearch
               label="Aldığınız Hisse"
               value={form.symbolA}
@@ -338,10 +338,10 @@ export default function ComparePage() {
               size="icon"
               onClick={handleSwap}
               aria-label="Hisseleri yer değiştir"
-              className="mx-auto mb-0.5 hidden md:flex"
+              className="row-span-2 self-center md:row-span-1 md:mb-0.5 md:self-end"
               disabled={!form.symbolA && !form.symbolB}
             >
-              <ArrowLeftRight className="h-4 w-4" />
+              <ArrowLeftRight className="h-4 w-4 max-md:rotate-90" />
             </Button>
 
             <SymbolSearch
@@ -359,20 +359,22 @@ export default function ComparePage() {
             />
           </div>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleSwap}
-            className="w-full md:hidden"
-            disabled={!form.symbolA && !form.symbolB}
-          >
-            <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
-            Yer Değiştir
-          </Button>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:gap-x-4 xl:grid-cols-[auto_1fr_1fr_1.6fr_auto] xl:items-start">
+            <div className="col-span-2 min-w-0 xl:col-span-1">
+              <Label className="flex h-6 items-center">Dönem</Label>
+              <Segmented
+                label="Hazır dönemler"
+                value={activePreset}
+                options={PRESETS.map((preset) => ({
+                  value: preset.months,
+                  label: preset.label,
+                }))}
+                onChange={applyPeriod}
+                className="mt-1.5"
+              />
+            </div>
 
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-[1fr_1fr_1.4fr_auto] lg:items-start">
-            <div className="col-span-2 sm:col-span-1">
+            <div className="min-w-0">
               <Label htmlFor="compare-start">Başlangıç Tarihi</Label>
               <Input
                 id="compare-start"
@@ -386,7 +388,7 @@ export default function ComparePage() {
               />
             </div>
 
-            <div className="col-span-2 sm:col-span-1">
+            <div className="min-w-0">
               <Label htmlFor="compare-end">Bitiş Tarihi</Label>
               <Input
                 id="compare-end"
@@ -400,7 +402,7 @@ export default function ComparePage() {
               />
             </div>
 
-            <div className="col-span-2 lg:col-span-1">
+            <div className="col-span-2 xl:col-span-1">
               <Label htmlFor="compare-amount">
                 {form.amountType === 'MONEY' ? 'Yatırım Tutarı (₺)' : 'Hisse Adedi'}
               </Label>
@@ -428,22 +430,12 @@ export default function ComparePage() {
             <Button
               onClick={() => void runCompare()}
               loading={compare.isPending}
-              className="col-span-2 lg:col-span-1 lg:mt-[1.625rem]"
+              className="col-span-2 xl:col-span-1 xl:mt-[1.625rem]"
             >
               {!compare.isPending && <GitCompare className="h-4 w-4" aria-hidden="true" />}
               Karşılaştır
             </Button>
           </div>
-
-          <Segmented
-            label="Hazır dönemler"
-            value={activePreset}
-            options={PRESETS.map((preset) => ({
-              value: preset.months,
-              label: preset.label,
-            }))}
-            onChange={applyPeriod}
-          />
         </CardContent>
       </Card>
 
@@ -520,7 +512,7 @@ function PairIdeas({ onPick }: { onPick: (a: string, b: string, years: number) =
     <section>
       <h2 className="display-sm mb-4 text-lg">Bir Örnekle Başlayın</h2>
       {/* Three are enough on a phone; the saved list sits right below. */}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 max-md:[&>*:nth-child(n+4)]:hidden">
+      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3 max-lg:[&>*:nth-child(n+4)]:hidden">
         {showcase.data
           ? showcase.data.pairs.map((pair) => (
               <PairCard
@@ -620,10 +612,10 @@ function ScenarioHistory({ onLoad }: { onLoad: (scenario: SavedScenario) => void
                       <SymbolMark symbol={scenario.symbolB} className="ring-2 ring-card" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">
+                      <span className="block line-clamp-2 text-sm font-semibold">
                         {scenarioTitle(scenario)}
                       </span>
-                      <span className="block truncate text-xs text-muted-foreground">
+                      <span className="block sm:truncate text-xs text-muted-foreground">
                         {formatDate(scenario.startDate)}
                         {scenario.amountType === 'MONEY'
                           ? `, ${formatWholeLira(scenario.amount)}`

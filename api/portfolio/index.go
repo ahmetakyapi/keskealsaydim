@@ -13,6 +13,7 @@ import (
 	"keskealsaydim/pkg/auth"
 	"keskealsaydim/pkg/db"
 	"keskealsaydim/pkg/finance"
+	"keskealsaydim/pkg/replay"
 	"keskealsaydim/pkg/respond"
 )
 
@@ -52,6 +53,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 
 	switch r.Method {
 	case http.MethodGet:
+		if r.URL.Query().Get("action") == "history" {
+			getHistory(w, claims)
+			return
+		}
 		getPortfolio(w, claims)
 	case http.MethodPost:
 		addInvestment(w, r, claims)
@@ -227,6 +232,106 @@ func getPortfolio(w http.ResponseWriter, claims *auth.Claims) {
 		"openInvestments":    len(holdings),
 		"closedInvestments":  len(closed),
 		"baseCurrency":       finance.BaseCurrency,
+	})
+}
+
+// Where the same money could have gone instead. Keys are Yahoo symbols; gold is
+// quoted per ounce, which is fine because only its growth is used.
+var alternatives = []struct {
+	Symbol string `json:"symbol"`
+	Name   string `json:"name"`
+}{
+	{"XU100.IS", "BIST 100"},
+	{"USDTRY=X", "Dolar"},
+	{"GC=F", "Altın"},
+}
+
+const maxHistoryPoints = 220
+
+// getHistory replays the open positions day by day, next to what the same lira
+// spent on the same days would be worth in each alternative.
+func getHistory(w http.ResponseWriter, claims *auth.Claims) {
+	pool, err := db.Get()
+	if err != nil {
+		respond.LogError("portfolio/history", "db connection", err)
+		respond.Error(w, http.StatusInternalServerError, "Veritabanı bağlantısı kurulamadı")
+		return
+	}
+	ctx, cancel := respond.Ctx()
+	defer cancel()
+
+	rows, err := pool.Query(ctx,
+		`SELECT symbol, quantity, buy_price, buy_date, COALESCE(buy_commission, 0)
+		   FROM investments
+		  WHERE user_id = $1 AND status <> 'CLOSED'`,
+		claims.UserID,
+	)
+	if err != nil {
+		respond.LogError("portfolio/history", "query investments", err)
+		respond.Error(w, http.StatusInternalServerError, "Portföy geçmişi getirilemedi")
+		return
+	}
+	defer rows.Close()
+
+	type purchase struct {
+		replay.Lot
+		price, commission float64
+	}
+	var purchases []purchase
+	symbols := make([]string, 0, len(alternatives))
+	for _, alt := range alternatives {
+		symbols = append(symbols, alt.Symbol)
+	}
+	first := time.Now()
+	for rows.Next() {
+		var p purchase
+		var bought time.Time
+		if err := rows.Scan(&p.Symbol, &p.Quantity, &p.price, &bought, &p.commission); err != nil {
+			respond.LogError("portfolio/history", "scan row", err)
+			continue
+		}
+		p.Symbol = finance.NormalizeStoredSymbol(p.Symbol)
+		p.Date = bought.Format("2006-01-02")
+		if bought.Before(first) {
+			first = bought
+		}
+		purchases = append(purchases, p)
+		symbols = append(symbols, p.Symbol)
+	}
+	if err := rows.Err(); err != nil {
+		respond.LogError("portfolio/history", "iterate rows", err)
+	}
+
+	points := []replay.Point{}
+	missing := 0
+	if len(purchases) > 0 {
+		// A week of run-up so a weekend purchase still finds a price and a rate.
+		from := first.AddDate(0, 0, -7).Format("2006-01-02")
+		prices, rates := replay.Live.Load(symbols, from, time.Now().Format("2006-01-02"), false)
+		lots := make([]replay.Lot, 0, len(purchases))
+		for _, p := range purchases {
+			rate := rates[p.Symbol]
+			if rate == nil {
+				missing++
+				continue
+			}
+			p.CostTRY = p.price*p.Quantity*rate.On(p.Date) + p.commission
+			lots = append(lots, p.Lot)
+		}
+		keys := make([]string, 0, len(alternatives))
+		for _, alt := range alternatives {
+			if len(prices[alt.Symbol].Dates) > 0 {
+				keys = append(keys, alt.Symbol)
+			}
+		}
+		points = replay.Build(lots, prices, keys, maxHistoryPoints)
+	}
+
+	respond.JSON(w, http.StatusOK, map[string]any{
+		"points":       points,
+		"alternatives": alternatives,
+		// Positions left out for lack of data, so the UI can say so.
+		"missing": missing,
 	})
 }
 

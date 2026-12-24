@@ -1,7 +1,11 @@
 package handler
 
 import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 
@@ -19,6 +23,9 @@ const (
 	// Intraday bars go stale within the session, so they cannot share the
 	// daily TTL or a 30-minute candle would freeze for a whole day.
 	intradayHistoryTTL = 5 * time.Minute
+	sparkTTL           = 30 * time.Minute
+	// Covers the whole market overview; anything longer is not one of our lists.
+	maxSparkSymbols = 60
 )
 
 var allowedIntervals = map[string]bool{
@@ -41,6 +48,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		handlePrice(w, r)
 	case "history":
 		handleHistory(w, r)
+	case "spark":
+		handleSpark(w, r)
 	default:
 		respond.Error(w, http.StatusBadRequest, "Geçersiz action parametresi")
 	}
@@ -188,4 +197,58 @@ func handleHistory(w http.ResponseWriter, r *http.Request) {
 		respond.LogError("stocks/history", "cache set", err)
 	}
 	respond.JSON(w, http.StatusOK, h)
+}
+
+// --- SPARK ---
+
+// handleSpark returns a month of closes for many symbols at once, keyed by
+// the symbol exactly as it was asked for so the caller can look its rows up.
+func handleSpark(w http.ResponseWriter, r *http.Request) {
+	symbols := sparkSymbols(r.URL.Query().Get("symbols"))
+	if len(symbols) == 0 {
+		respond.Error(w, http.StatusBadRequest, "Sembol gerekli")
+		return
+	}
+
+	key := append([]string(nil), symbols...)
+	sort.Strings(key)
+	sum := sha256.Sum256([]byte(strings.Join(key, ",")))
+	cacheKey := "spark:" + hex.EncodeToString(sum[:12])
+	var cached map[string][]float64
+	if found, _ := cache.Get(cacheKey, &cached); found && len(cached) > 0 {
+		respond.JSON(w, http.StatusOK, cached)
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+	defer cancel()
+	sparks, err := finance.GetSparks(ctx, symbols)
+	if err != nil {
+		respond.LogError("stocks/spark", "get sparks", err)
+		respond.Error(w, http.StatusBadGateway, "Grafik verisi şu anda alınamıyor")
+		return
+	}
+	if len(sparks) > 0 {
+		if err := cache.Set(cacheKey, sparks, sparkTTL); err != nil {
+			respond.LogError("stocks/spark", "cache set", err)
+		}
+	}
+	respond.JSON(w, http.StatusOK, sparks)
+}
+
+func sparkSymbols(raw string) []string {
+	out := make([]string, 0, maxSparkSymbols)
+	seen := make(map[string]bool)
+	for _, part := range strings.Split(raw, ",") {
+		symbol := strings.ToUpper(strings.TrimSpace(part))
+		if seen[symbol] || !finance.ValidSymbol(symbol) {
+			continue
+		}
+		seen[symbol] = true
+		out = append(out, symbol)
+		if len(out) == maxSparkSymbols {
+			break
+		}
+	}
+	return out
 }

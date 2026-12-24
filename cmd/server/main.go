@@ -56,6 +56,10 @@ func main() {
 		})
 		stocksHandler.Handler(w, r)
 	})
+	mux.HandleFunc("/api/stocks/spark", func(w http.ResponseWriter, r *http.Request) {
+		setQueryValues(r, map[string]string{"action": "spark"})
+		stocksHandler.Handler(w, r)
+	})
 	mux.HandleFunc("/api/stocks/", func(w http.ResponseWriter, r *http.Request) {
 		// /api/stocks/{symbol}/price  or  /api/stocks/{symbol}/history
 		parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/stocks/"), "/")
@@ -94,6 +98,10 @@ func main() {
 	mux.HandleFunc("/api/market/overview", marketHandler.Handler)
 
 	// Portfolio routes
+	mux.HandleFunc("/api/portfolio/history", func(w http.ResponseWriter, r *http.Request) {
+		setQueryValues(r, map[string]string{"action": "history"})
+		portfolioHandler.Handler(w, r)
+	})
 	mux.HandleFunc("/api/portfolio/", func(w http.ResponseWriter, r *http.Request) {
 		id := strings.TrimPrefix(r.URL.Path, "/api/portfolio/")
 		setQueryValues(r, map[string]string{"id": id})

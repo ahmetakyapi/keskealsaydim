@@ -8,12 +8,15 @@ import (
 	"net/http"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
 	"keskealsaydim/pkg/auth"
+	"keskealsaydim/pkg/cache"
 	"keskealsaydim/pkg/db"
 	"keskealsaydim/pkg/finance"
+	"keskealsaydim/pkg/replay"
 	"keskealsaydim/pkg/respond"
 )
 
@@ -47,8 +50,12 @@ type compareRequest struct {
 }
 
 type symbolResult struct {
+	// Prices are per share in TRY. The rates are the ones they were converted
+	// with, so a client can show the quote in its own currency (price / rate).
 	StartPrice    float64 `json:"startPrice"`
 	EndPrice      float64 `json:"endPrice"`
+	StartRate     float64 `json:"startRate"`
+	EndRate       float64 `json:"endRate"`
 	ChangePercent float64 `json:"changePercent"`
 	Quantity      float64 `json:"quantity"`
 	StartValue    float64 `json:"startValue"`
@@ -114,6 +121,10 @@ var (
 
 func Handler(w http.ResponseWriter, r *http.Request) {
 	if respond.CORS(w, r) {
+		return
+	}
+	if r.Method == http.MethodGet {
+		handleShowcase(w)
 		return
 	}
 	if r.Method != http.MethodPost {
@@ -297,6 +308,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		SymbolA: symbolResult{
 			StartPrice:    r2(startA),
 			EndPrice:      r2(endA),
+			StartRate:     r4(rateOn(seriesA, aligned[0].date)),
+			EndRate:       r4(rateOn(seriesA, aligned[len(aligned)-1].date)),
 			ChangePercent: r2((endA - startA) / startA * 100),
 			Quantity:      r4(qtyA),
 			StartValue:    r2(startValA),
@@ -311,6 +324,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		SymbolB: symbolResult{
 			StartPrice:    r2(startB),
 			EndPrice:      r2(endB),
+			StartRate:     r4(rateOn(seriesB, aligned[0].date)),
+			EndRate:       r4(rateOn(seriesB, aligned[len(aligned)-1].date)),
 			ChangePercent: r2((endB - startB) / startB * 100),
 			Quantity:      r4(qtyB),
 			StartValue:    r2(startValB),
@@ -410,11 +425,191 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	respond.JSON(w, http.StatusOK, resp)
 }
 
+// ── Showcase ───────────────────────────────────────────────────────────────
+
+const (
+	showcaseAmount = 10000.0
+	raceYears      = 5
+	racePoints     = 130
+	pairPoints     = 48
+	showcaseTTL    = 6 * time.Hour
+	partialTTL     = 5 * time.Minute
+)
+
+type showcaseAsset struct {
+	Symbol string    `json:"symbol"`
+	Name   string    `json:"name"`
+	Values []float64 `json:"values"`
+}
+
+type showcasePair struct {
+	SymbolA string    `json:"symbolA"`
+	NameA   string    `json:"nameA"`
+	SymbolB string    `json:"symbolB"`
+	NameB   string    `json:"nameB"`
+	Years   int       `json:"years"`
+	ValuesA []float64 `json:"valuesA"`
+	ValuesB []float64 `json:"valuesB"`
+}
+
+type showcasePayload struct {
+	Amount float64 `json:"amount"`
+	Race   struct {
+		Dates  []string        `json:"dates"`
+		Assets []showcaseAsset `json:"assets"`
+	} `json:"race"`
+	Pairs []showcasePair `json:"pairs"`
+}
+
+// The landing page's evidence: one amount in several places for five years,
+// and the pairs people ask about most.
+var (
+	raceAssets = []showcaseAsset{
+		{Symbol: "USDTRY=X", Name: "Dolar"},
+		{Symbol: "XU100.IS", Name: "BIST 100"},
+		{Symbol: "GC=F", Name: "Altın"},
+		{Symbol: "THYAO", Name: "Türk Hava Yolları"},
+		{Symbol: "NVDA", Name: "NVIDIA"},
+	}
+	showcasePairs = []showcasePair{
+		{SymbolA: "THYAO", NameA: "Türk Hava Yolları", SymbolB: "ASELS", NameB: "Aselsan", Years: 3},
+		{SymbolA: "GARAN", NameA: "Garanti BBVA", SymbolB: "BIMAS", NameB: "BİM", Years: 3},
+		{SymbolA: "EREGL", NameA: "Ereğli", SymbolB: "TUPRS", NameB: "Tüpraş", Years: 5},
+		{SymbolA: "THYAO", NameA: "Türk Hava Yolları", SymbolB: "NVDA", NameB: "NVIDIA", Years: 3},
+		{SymbolA: "SISE", NameA: "Şişecam", SymbolB: "SAHOL", NameB: "Sabancı Holding", Years: 5},
+		{SymbolA: "TCELL", NameA: "Turkcell", SymbolB: "TTKOM", NameB: "Türk Telekom", Years: 3},
+	}
+
+	showcaseMu      sync.Mutex
+	showcaseMem     *showcasePayload
+	showcaseExpires time.Time
+)
+
+// handleShowcase answers the landing page in one request. Every visitor gets
+// the same figures, so the result is held by the CDN, Redis and the instance.
+func handleShowcase(w http.ResponseWriter) {
+	const cacheKey = "compare:showcase:v1"
+
+	// Holding the lock while loading is deliberate: concurrent first visitors
+	// wait for one load instead of each starting fifteen history requests.
+	showcaseMu.Lock()
+	defer showcaseMu.Unlock()
+
+	if showcaseMem == nil || timeNow().After(showcaseExpires) {
+		var cached showcasePayload
+		if found, _ := cache.Get(cacheKey, &cached); found && len(cached.Race.Dates) > 0 {
+			showcaseMem, showcaseExpires = &cached, timeNow().Add(partialTTL)
+		} else {
+			built := buildShowcase(replay.Source{History: getHistory, Rates: getRates}, timeNow())
+			if len(built.Race.Dates) == 0 {
+				respond.Error(w, http.StatusBadGateway, "Örnek karşılaştırmalar şu anda alınamıyor")
+				return
+			}
+			ttl := showcaseTTL
+			if len(built.Pairs) < len(showcasePairs) || len(built.Race.Assets) < len(raceAssets) {
+				ttl = partialTTL
+			}
+			if err := cache.Set(cacheKey, built, ttl); err != nil {
+				respond.LogError("compare/showcase", "cache set", err)
+			}
+			showcaseMem, showcaseExpires = &built, timeNow().Add(ttl)
+		}
+	}
+
+	// vercel.json marks /api as no-store; this header is the CDN's own.
+	w.Header().Set("Vercel-CDN-Cache-Control", "max-age=1800, stale-while-revalidate=86400")
+	respond.JSON(w, http.StatusOK, showcaseMem)
+}
+
+func buildShowcase(src replay.Source, now time.Time) showcasePayload {
+	from := now.AddDate(-raceYears, 0, 0).Format("2006-01-02")
+	to := now.Format("2006-01-02")
+
+	symbols := make([]string, 0, len(raceAssets)+2*len(showcasePairs))
+	for _, a := range raceAssets {
+		symbols = append(symbols, a.Symbol)
+	}
+	for _, p := range showcasePairs {
+		symbols = append(symbols, p.SymbolA, p.SymbolB)
+	}
+	// Dividends included, matching what the compare screen reports.
+	prices, _ := src.Load(symbols, from, to, true)
+
+	payload := showcasePayload{Amount: showcaseAmount, Pairs: []showcasePair{}}
+	payload.Race.Assets = []showcaseAsset{}
+
+	grow := func(symbol string, dates []string) []float64 {
+		s := prices[symbol]
+		start := 0.0
+		if len(s.Dates) > 0 {
+			start = s.On(dates[0])
+		}
+		if start <= 0 {
+			return nil
+		}
+		out := make([]float64, len(dates))
+		for i, d := range dates {
+			out[i] = r2(showcaseAmount / start * s.On(d))
+		}
+		return out
+	}
+
+	// Every leg is read off one calendar so no line starts a day early.
+	calendar := prices["THYAO"].Dates
+	if len(calendar) < 2 {
+		for _, a := range raceAssets {
+			if len(prices[a.Symbol].Dates) > len(calendar) {
+				calendar = prices[a.Symbol].Dates
+			}
+		}
+	}
+	if len(calendar) < 2 {
+		return payload
+	}
+
+	raceDates := replay.Thin(calendar, racePoints)
+	for _, a := range raceAssets {
+		if a.Values = grow(a.Symbol, raceDates); a.Values != nil {
+			payload.Race.Assets = append(payload.Race.Assets, a)
+		}
+	}
+	payload.Race.Dates = raceDates
+
+	for _, p := range showcasePairs {
+		start := now.AddDate(-p.Years, 0, 0).Format("2006-01-02")
+		dates := calendar[sort.SearchStrings(calendar, start):]
+		if len(dates) < 2 {
+			continue
+		}
+		dates = replay.Thin(dates, pairPoints)
+		p.ValuesA, p.ValuesB = grow(p.SymbolA, dates), grow(p.SymbolB, dates)
+		if p.ValuesA == nil || p.ValuesB == nil {
+			continue
+		}
+		payload.Pairs = append(payload.Pairs, p)
+	}
+	return payload
+}
+
 // ── Series handling ────────────────────────────────────────────────────────
 
 type datedValue struct {
 	date  string
 	value float64
+	rate  float64
+}
+
+// rateOn is the FX rate behind the value alignSeries used for that date: the
+// day's own, or the last one before it when the market was closed.
+func rateOn(series []datedValue, date string) float64 {
+	rate := 1.0
+	for _, item := range series {
+		if item.date > date {
+			break
+		}
+		rate = item.rate
+	}
+	return rate
 }
 
 type alignedPoint struct {
@@ -459,7 +654,8 @@ func toTRYSeries(h *finance.History, from, to string) ([]datedValue, string, err
 		if len(date) > 10 {
 			date = date[:10]
 		}
-		out = append(out, datedValue{date: date, value: close * rates.On(date)})
+		rate := rates.On(date)
+		out = append(out, datedValue{date: date, value: close * rate, rate: rate})
 	}
 
 	return out, currency, nil

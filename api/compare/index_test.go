@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"keskealsaydim/pkg/finance"
+	"keskealsaydim/pkg/replay"
 )
 
 func fixedNow() time.Time { return time.Date(2026, 8, 17, 12, 0, 0, 0, time.UTC) }
@@ -310,5 +311,56 @@ func TestHandlerTruncatesLongSymbolNames(t *testing.T) {
 	}
 	if got := len([]rune(decode(t, rec).SymbolAName)); got != maxSymbolNameLength {
 		t.Fatalf("expected name cut to %d characters, got %d", maxSymbolNameLength, got)
+	}
+}
+
+func TestBuildShowcaseStartsEveryLegAtTheSameAmount(t *testing.T) {
+	now := time.Date(2026, 12, 24, 0, 0, 0, 0, time.UTC)
+	src := replay.Source{
+		History: func(symbol, _, _, _ string) (*finance.History, error) {
+			if symbol == "TTKOM" {
+				return nil, errors.New("no data")
+			}
+			h := &finance.History{Currency: "TRY"}
+			for i, d := 0, now.AddDate(-5, 0, 0); !d.After(now); i, d = i+1, d.AddDate(0, 0, 1) {
+				h.Data = append(h.Data, finance.HistoryPoint{
+					Date: d.Format("2006-01-02"), Close: 1, AdjClose: float64(len(symbol) + i),
+				})
+			}
+			return h, nil
+		},
+		Rates: func(string, string, string) (*finance.RateSeries, error) {
+			return finance.ConstantRateSeries(1), nil
+		},
+	}
+
+	got := buildShowcase(src, now)
+	if len(got.Race.Assets) != len(raceAssets) || len(got.Race.Dates) != racePoints {
+		t.Fatalf("race has %d assets over %d dates", len(got.Race.Assets), len(got.Race.Dates))
+	}
+	// The pair with a missing leg is dropped, not drawn against nothing.
+	if len(got.Pairs) != len(showcasePairs)-1 {
+		t.Fatalf("got %d pairs, want %d", len(got.Pairs), len(showcasePairs)-1)
+	}
+	for _, p := range got.Pairs {
+		if p.ValuesA[0] != showcaseAmount || p.ValuesB[0] != showcaseAmount {
+			t.Fatalf("%s/%s start at %v and %v", p.SymbolA, p.SymbolB, p.ValuesA[0], p.ValuesB[0])
+		}
+	}
+}
+
+func TestRateOnUsesTheLastTradingDayBeforeTheDate(t *testing.T) {
+	series := []datedValue{
+		{date: "2026-01-05", value: 300, rate: 30},
+		{date: "2026-01-07", value: 330, rate: 33},
+	}
+	for date, want := range map[string]float64{
+		"2026-01-05": 30,
+		"2026-01-06": 30,
+		"2026-01-09": 33,
+	} {
+		if got := rateOn(series, date); got != want {
+			t.Errorf("rateOn(%s) = %v, want %v", date, got, want)
+		}
 	}
 }

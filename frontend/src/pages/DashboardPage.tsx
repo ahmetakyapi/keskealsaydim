@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BellRing, GitCompare, Plus, Star, Wallet } from 'lucide-react';
+import { Plus, Star, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -8,14 +8,11 @@ import { ErrorState } from '@/components/ui/error-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Panel } from '@/components/ui/panel';
 import { ShimmerBlock, ShimmerTable } from '@/components/ui/skeleton';
-import { DuelLine, Sparkline } from '@/components/ui/sparkline';
+
 import { SymbolRow } from '@/components/ui/symbol-row';
-import { ChangeBadge, Money, UnavailableValue } from '@/components/ui/value';
-import { AllocationBar } from '@/components/portfolio/AllocationBar';
+import { ChangeBadge, Money, Percent, UnavailableValue } from '@/components/ui/value';
 import { PortfolioHero } from '@/components/portfolio/PortfolioHero';
 import {
-  useAlerts,
-  useCompareHistory,
   useMarketOverview,
   usePortfolio,
   useSparks,
@@ -24,13 +21,10 @@ import {
 } from '@/hooks/useQueries';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useNow } from '@/hooks/useNow';
-import { AlertRow } from '@/components/alerts/AlertRow';
-import { downsample } from '@/lib/chart';
-import { allocationOf } from '@/lib/portfolio';
 import { sparkFor } from '@/lib/spark';
 import { displaySymbol } from '@/lib/symbols';
 import { cn, formatNumber, formatQuantity, updatedLabel } from '@/lib/utils';
-import type { MarketQuote, SavedScenario } from '@/types';
+import type { MarketQuote } from '@/types';
 
 function greetingFor(date: Date): string {
   const hour = date.getHours();
@@ -51,8 +45,6 @@ export default function DashboardPage() {
   const portfolio = usePortfolio();
   const market = useMarketOverview();
   const watchlist = useWatchlist();
-  const alerts = useAlerts();
-  const scenarios = useCompareHistory(0, 3);
   const { data: profile } = useUserProfile();
 
   const valuesHidden = profile?.settings ? !profile.settings.showPortfolioValue : false;
@@ -62,7 +54,6 @@ export default function DashboardPage() {
     () => [...(summary?.holdings ?? [])].sort((a, b) => b.currentValue - a.currentValue),
     [summary]
   );
-  const allocation = useMemo(() => allocationOf(holdings), [holdings]);
   const topHoldings = holdings.slice(0, 5);
 
   const movers = useMemo(
@@ -70,7 +61,7 @@ export default function DashboardPage() {
       (watchlist.data ?? [])
         .filter((item) => item.priceAvailable)
         .sort((a, b) => Math.abs(b.changePercent) - Math.abs(a.changePercent))
-        .slice(0, 6),
+        .slice(0, 5),
     [watchlist.data]
   );
 
@@ -82,10 +73,8 @@ export default function DashboardPage() {
   const { data: sparks } = useSparks([
     ...topHoldings.map((holding) => holding.symbol),
     ...movers.map((item) => item.symbol),
-    ...PULSE,
   ]);
 
-  const activeAlerts = (alerts.data?.content ?? []).filter((alert) => alert.status === 'ACTIVE');
   const marketState = market.data?.marketState ?? 'UNKNOWN';
 
   return (
@@ -98,21 +87,12 @@ export default function DashboardPage() {
             : 'Fiyatlar alınıyor…'
         }
         actions={
-          <>
-            <Button variant="outline" asChild>
-              <Link to="/portfolio?add=">
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                <span className="max-lg:sr-only">Yatırım Ekle</span>
-              </Link>
-            </Button>
-            {/* The phone's tab bar already carries it. */}
-            <Button asChild className="max-sm:hidden">
-              <Link to="/compare">
-                <GitCompare className="h-4 w-4" aria-hidden="true" />
-                Karşılaştır
-              </Link>
-            </Button>
-          </>
+          <Button asChild>
+            <Link to="/portfolio?add=">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Yatırım Ekle
+            </Link>
+          </Button>
         }
       />
 
@@ -145,7 +125,6 @@ export default function DashboardPage() {
 
       <MarketPulse
         quotes={pulse}
-        sparks={sparks}
         loading={market.isLoading}
         error={market.isError ? market.error : null}
         onRetry={() => void market.refetch()}
@@ -165,8 +144,7 @@ export default function DashboardPage() {
             />
           ) : (
             <>
-              <AllocationBar slices={allocation} className="mb-3" />
-              <ul className="flex flex-1 flex-col divide-y divide-border/70">
+              <ul className="flex flex-1 flex-col">
                 {topHoldings.map((holding) => (
                   <li key={holding.id} className="flex flex-1 flex-col justify-center py-0.5">
                     <SymbolRow
@@ -212,7 +190,7 @@ export default function DashboardPage() {
               onSecondary={() => navigate('/watchlist')}
             />
           ) : (
-            <ul className="flex flex-1 flex-col divide-y divide-border/70">
+            <ul className="flex flex-1 flex-col">
               {movers.map((item) => (
                 <li key={item.id} className="flex flex-1 flex-col justify-center py-0.5">
                   <SymbolRow
@@ -233,56 +211,6 @@ export default function DashboardPage() {
             </ul>
           )}
         </Panel>
-
-        <Panel title="Son Senaryolarım" link={{ to: '/compare?tab=gecmis', label: 'Tümü' }}>
-          {scenarios.isLoading ? (
-            <ShimmerTable rows={3} />
-          ) : scenarios.isError ? (
-            <ErrorState error={scenarios.error} onRetry={() => void scenarios.refetch()} compact />
-          ) : (scenarios.data?.content.length ?? 0) === 0 ? (
-            <EmptyState
-              icon={GitCompare}
-              compact
-              className="flex-1"
-              title="Kayıtlı senaryo yok"
-              description="Bir karşılaştırmayı kaydettiğinizde buradan tek dokunuşla açılır."
-            />
-          ) : (
-            <ul className="flex flex-1 flex-col divide-y divide-border/70">
-              {scenarios.data?.content.map((scenario) => (
-                <li key={scenario.id} className="flex flex-1 flex-col justify-center py-0.5">
-                  <ScenarioRow scenario={scenario} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-
-        <Panel title="Fiyat Alarmlarım" link={{ to: '/alerts', label: 'Tümü' }}>
-          {alerts.isLoading ? (
-            <ShimmerTable rows={3} />
-          ) : alerts.isError ? (
-            <ErrorState error={alerts.error} onRetry={() => void alerts.refetch()} compact />
-          ) : activeAlerts.length === 0 ? (
-            <EmptyState
-              icon={BellRing}
-              compact
-              className="flex-1"
-              title="Bekleyen alarm yok"
-              description="Bir hisse aklınızdaki fiyata gelince haber verelim."
-              secondaryLabel="Alarm Kur"
-              onSecondary={() => navigate('/alerts')}
-            />
-          ) : (
-            <ul className="flex flex-1 flex-col divide-y divide-border/70">
-              {activeAlerts.slice(0, 3).map((alert) => (
-                <li key={alert.id} className="flex flex-1 flex-col justify-center py-0.5">
-                  <AlertRow alert={alert} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
       </div>
     </div>
   );
@@ -290,13 +218,11 @@ export default function DashboardPage() {
 
 function MarketPulse({
   quotes,
-  sparks,
   loading,
   error,
   onRetry,
 }: {
   quotes: MarketQuote[];
-  sparks: Record<string, number[]> | undefined;
   loading: boolean;
   error: unknown;
   onRetry: () => void;
@@ -310,85 +236,34 @@ function MarketPulse({
   }
 
   return (
-    <Card className="overflow-hidden">
-      {/* 1px gaps over a border-coloured ground draw even rules at any column
-          count, with no stray line at the edges. */}
-      <ul className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3 xl:grid-cols-6">
-        {loading
-          ? PULSE.map((symbol) => (
-              <li key={symbol} className="bg-card p-3 xl:p-4">
-                <ShimmerBlock className="h-20 w-full" />
-              </li>
-            ))
-          : quotes.map((quote) => (
-              <li key={quote.symbol} className="bg-card">
-                <Link
-                  to={`/stocks/${encodeURIComponent(quote.symbol)}`}
-                  className="flex h-full flex-col p-3 xl:p-4 transition-colors hover:bg-accent/60"
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs text-muted-foreground">
-                      {displaySymbol(quote.symbol)}
-                    </span>
-                    <ChangeBadge value={quote.changePercent} size="sm" />
-                  </span>
-                  <span className="mt-1.5 font-semibold" data-numeric="">
+    <ul
+      aria-label="Piyasa özeti"
+      className="grid grid-cols-2 gap-x-6 gap-y-4 px-1 py-2 sm:grid-cols-3 xl:grid-cols-6"
+    >
+      {loading
+        ? PULSE.map((symbol) => (
+            <li key={symbol}>
+              <ShimmerBlock className="h-11 w-full" />
+            </li>
+          ))
+        : quotes.map((quote) => (
+            <li key={quote.symbol}>
+              <Link
+                to={`/stocks/${encodeURIComponent(quote.symbol)}`}
+                className="block rounded-lg transition-opacity hover:opacity-70"
+              >
+                <span className="block truncate text-xs text-muted-foreground">
+                  {displaySymbol(quote.symbol)}
+                </span>
+                <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
+                  <span className="text-sm font-semibold" data-numeric="">
                     {formatNumber(quote.price, 2)}
                   </span>
-                  <Sparkline values={sparkFor(sparks, quote.symbol)} className="mt-2 h-7 w-full" />
-                </Link>
-              </li>
-            ))}
-      </ul>
-    </Card>
-  );
-}
-
-function ScenarioRow({ scenario }: { scenario: SavedScenario }) {
-  const winnerIsB = scenario.result.difference.winnerSymbol === 'B';
-  const winner = winnerIsB ? scenario.result.symbolB : scenario.result.symbolA;
-  const loser = winnerIsB ? scenario.result.symbolA : scenario.result.symbolB;
-  const line = useMemo(
-    () => downsample(scenario.result.series ?? [], 40),
-    [scenario.result.series]
-  );
-
-  const params = new URLSearchParams({
-    a: scenario.symbolA,
-    b: scenario.symbolB,
-    from: scenario.startDate.slice(0, 10),
-    amount: String(scenario.amount),
-  });
-  if (scenario.endDate) params.set('to', scenario.endDate.slice(0, 10));
-
-  return (
-    <Link
-      to={`/compare?${params.toString()}`}
-      className="-mx-2 flex min-h-[3.75rem] items-center gap-4 rounded-xl px-2 py-2.5 transition-colors hover:bg-accent/60 active:bg-accent"
-    >
-      <DuelLine
-        valuesA={line.map((point) => point.valueA)}
-        valuesB={line.map((point) => point.valueB)}
-        className="h-9 w-16 shrink-0"
-      />
-      <span className="min-w-0 flex-1">
-        <span className="block line-clamp-2 text-sm font-semibold">
-          {scenario.title ||
-            `${displaySymbol(scenario.symbolA)} yerine ${displaySymbol(scenario.symbolB)}`}
-        </span>
-        <span className="block truncate text-xs text-muted-foreground">
-          {scenario.startDate.slice(0, 4)} yılından beri
-        </span>
-      </span>
-      <span className="shrink-0 text-right">
-        <Money
-          value={Math.abs(winner.endValue - loser.endValue)}
-          className="block text-sm font-semibold"
-        />
-        <span className="text-xs text-muted-foreground">
-          {displaySymbol(winnerIsB ? scenario.symbolB : scenario.symbolA)} önde
-        </span>
-      </span>
-    </Link>
+                  <Percent value={quote.changePercent} className="text-xs" />
+                </span>
+              </Link>
+            </li>
+          ))}
+    </ul>
   );
 }

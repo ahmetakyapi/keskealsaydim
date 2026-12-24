@@ -26,7 +26,14 @@ interface MoneyProps extends React.HTMLAttributes<HTMLSpanElement> {
   price?: boolean;
 }
 
-export function Money({ value, currency, signed = false, price = false, className, ...props }: MoneyProps) {
+export function Money({
+  value,
+  currency,
+  signed = false,
+  price = false,
+  className,
+  ...props
+}: MoneyProps) {
   const text = signed
     ? formatSignedCurrency(value, currency)
     : price
@@ -34,11 +41,7 @@ export function Money({ value, currency, signed = false, price = false, classNam
       : formatCurrency(value, currency);
 
   return (
-    <span
-      data-numeric=""
-      className={cn(signed && changeTextClass(value), className)}
-      {...props}
-    >
+    <span data-numeric="" className={cn(signed && changeTextClass(value), className)} {...props}>
       {text}
     </span>
   );
@@ -61,11 +64,7 @@ export function Percent({
   ...props
 }: PercentProps) {
   return (
-    <span
-      data-numeric=""
-      className={cn(colored && changeTextClass(value), className)}
-      {...props}
-    >
+    <span data-numeric="" className={cn(colored && changeTextClass(value), className)} {...props}>
       {withSign ? formatPercent(value, decimals) : formatPercentValue(Math.abs(value), decimals)}
     </span>
   );
@@ -80,25 +79,25 @@ interface ChangeBadgeProps {
   className?: string;
 }
 
-/** Percentage pill with a direction arrow — the standard market-data chip. */
+/** Percentage with a direction arrow. Plain text: a list of forty chips is noise. */
 export function ChangeBadge({ value, amount, currency, size = 'md', className }: ChangeBadgeProps) {
   const direction = directionOf(value);
   const Icon = direction === 'up' ? ArrowUpRight : direction === 'down' ? ArrowDownRight : Minus;
 
   const tone =
     direction === 'up'
-      ? 'border-success/25 bg-success/12 text-success'
+      ? 'text-success'
       : direction === 'down'
-        ? 'border-danger/25 bg-danger/12 text-danger'
-        : 'border-border bg-muted text-muted-foreground';
+        ? 'text-danger'
+        : 'text-muted-foreground';
 
   return (
     <span
       data-numeric=""
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border font-medium tabular-nums',
+        'inline-flex items-center gap-0.5 font-medium tabular-nums',
         tone,
-        size === 'sm' ? 'px-1.5 py-0.5 text-xs' : 'px-2 py-0.5 text-xs',
+        size === 'sm' ? 'text-xs' : 'text-sm',
         className
       )}
     >

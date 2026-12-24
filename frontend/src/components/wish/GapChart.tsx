@@ -8,6 +8,9 @@ const WIDTH = 1000;
 const HEIGHT = 400;
 const DATE_STOPS = [0, 0.25, 0.5, 0.75, 1] as const;
 
+/** Room for the money labels, so a line never runs through them. */
+const GUTTER = 'ml-14';
+
 interface GapChartProps {
   dates: string[];
   /** The path taken. */
@@ -20,15 +23,11 @@ interface GapChartProps {
   baseline?: number;
   /** Hides every figure. */
   masked?: boolean;
-  /** Lines run to the edges of a full-width stage; labels keep the page margin. */
-  bleed?: boolean;
-  /** Same, inside a card: the lines touch its edges, the labels do not. */
-  inset?: boolean;
   className?: string;
 }
 
 /**
- * Two lines of the same money, with the ground between them filled: amber
+ * Two lines of the same money, with the ground between them tinted: amber
  * where the other share was ahead, blue where yours was. The ruler measures
  * the gap on any day, by pointer, touch or arrow keys.
  */
@@ -40,8 +39,6 @@ export function GapChart({
   nameB = '',
   baseline,
   masked = false,
-  bleed = false,
-  inset = false,
   className,
 }: GapChartProps) {
   const [picked, setPicked] = useState<number | null>(null);
@@ -119,15 +116,26 @@ export function GapChart({
         onPointerMove={pick}
         onPointerLeave={() => setPicked(null)}
         onBlur={() => setPicked(null)}
-        className="relative min-h-0 flex-1 cursor-crosshair touch-pan-y select-none"
+        className={cn(
+          'relative min-h-0 flex-1 cursor-crosshair touch-pan-y select-none',
+          !masked && GUTTER
+        )}
       >
         {!masked &&
           shape.ticks.map((tick) => (
             <div
               key={tick}
-              className="pointer-events-none absolute inset-x-0 border-t border-foreground/15"
+              className="pointer-events-none absolute inset-x-0 border-t border-border"
               style={{ top: `${shape.yOf(tick)}%` }}
-            />
+            >
+              <span
+                aria-hidden="true"
+                className="absolute right-full -translate-y-1/2 pr-3 text-xs text-muted-foreground"
+                data-numeric=""
+              >
+                {formatCompactCurrency(tick)}
+              </span>
+            </div>
           ))}
 
         <svg
@@ -145,7 +153,7 @@ export function GapChart({
               d={shape.lineB}
               fill="none"
               className="stroke-line-b"
-              strokeWidth="2.5"
+              strokeWidth="2"
               strokeLinejoin="round"
               vectorEffect="non-scaling-stroke"
             />
@@ -154,40 +162,16 @@ export function GapChart({
             d={shape.lineA}
             fill="none"
             className="stroke-line-a"
-            strokeWidth="2.5"
+            strokeWidth="2"
             strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"
           />
         </svg>
 
-        {!masked && (
-          <div
-            className={cn(
-              'pointer-events-none absolute inset-0',
-              bleed && 'stage-gutter',
-              inset && 'inset-x-5 sm:inset-x-7'
-            )}
-            aria-hidden="true"
-          >
-            <div className="relative h-full">
-              {shape.ticks.map((tick) => (
-                <span
-                  key={tick}
-                  className="absolute left-0 -translate-y-full pb-0.5 text-xs text-muted-foreground"
-                  style={{ top: `${shape.yOf(tick)}%` }}
-                  data-numeric=""
-                >
-                  {formatCompactCurrency(tick)}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
         {picked !== null && (
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
             <span
-              className="absolute w-0.5 -translate-x-1/2 bg-foreground"
+              className="absolute w-px -translate-x-1/2 bg-foreground/50"
               style={{
                 left: `${x}%`,
                 top: `${Math.min(yA, yB)}%`,
@@ -197,12 +181,12 @@ export function GapChart({
             {b && <Dot x={x} y={yB} className="bg-line-b" />}
             <Dot x={x} y={yA} className="bg-line-a" />
             <div
-              className="absolute top-0 whitespace-nowrap rounded-xl bg-foreground px-3.5 py-2.5 text-sm text-background shadow-xl"
+              className="absolute top-0 whitespace-nowrap rounded-xl border border-border bg-popover px-3.5 py-2.5 text-sm text-popover-foreground shadow-lg"
               style={
                 x > 50 ? { right: `calc(${100 - x}% + 1rem)` } : { left: `calc(${x}% + 1rem)` }
               }
             >
-              <p className="text-xs opacity-75">{formatLongDate(dates[index])}</p>
+              <p className="text-xs text-muted-foreground">{formatLongDate(dates[index])}</p>
               {!masked && (
                 <div className="mt-1 grid grid-cols-[auto_auto] gap-x-5 gap-y-0.5" data-numeric="">
                   <span>{nameA}</span>
@@ -211,7 +195,7 @@ export function GapChart({
                     <>
                       <span>{nameB}</span>
                       <span className="text-right font-semibold">{formatCurrency(b[index])}</span>
-                      <span className="opacity-75">Fark</span>
+                      <span className="text-muted-foreground">Fark</span>
                       <span className="text-right font-semibold">
                         {formatCurrency(Math.abs(diff))}
                       </span>
@@ -224,13 +208,7 @@ export function GapChart({
         )}
       </div>
 
-      <div
-        className={cn(
-          'pt-2 text-xs text-muted-foreground',
-          bleed && 'stage-gutter',
-          inset && 'mx-5 sm:mx-7'
-        )}
-      >
+      <div className={cn('pt-2 text-xs text-muted-foreground', !masked && GUTTER)}>
         <div className="relative h-5">
           {dateTicks.map(({ stop, text }) => (
             <span
@@ -255,7 +233,7 @@ function Dot({ x, y, className }: { x: number; y: number; className: string }) {
   return (
     <span
       className={cn(
-        'absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-[3px] ring-foreground',
+        'absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-[3px] ring-card',
         className
       )}
       style={{ left: `${x}%`, top: `${y}%` }}

@@ -59,7 +59,7 @@ export function Receipt({ id }: { id: string }) {
 
   return (
     <section id={id} className="scroll-anchor relative">
-      <div className="mx-auto grid w-full max-w-7xl gap-14 px-4 py-20 sm:py-28 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-24">
+      <div className="mx-auto grid w-full max-w-6xl gap-14 px-4 py-20 sm:py-28 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-24">
         <div>
           <SectionHeading align="left" title="Hesap Ortada" />
           <RevealGroup className="max-w-xl space-y-7" stagger={0.1}>
@@ -75,8 +75,8 @@ export function Receipt({ id }: { id: string }) {
         </div>
 
         {!demo.isError && (
-          <Reveal className="mx-auto w-full max-w-md drop-shadow-xl" amount={0.3}>
-            <div className="receipt rotate-1 bg-surface-overlay px-7 pb-10 pt-8 transition-transform duration-700 hover:rotate-0">
+          <Reveal className="mx-auto w-full max-w-md drop-shadow-md" amount={0.3}>
+            <div className="receipt bg-surface-overlay px-7 pb-10 pt-8">
               {lines && demo.data && leg ? (
                 <>
                   <p className="display-sm text-xl">10.000 liralık NVIDIA</p>
@@ -99,7 +99,7 @@ export function Receipt({ id }: { id: string }) {
                   </dl>
                   <div className="mt-6 border-t border-dashed border-border pt-5">
                     <p className="text-sm text-muted-foreground">Bugün eder</p>
-                    <p className="display mt-1 text-4xl text-primary" data-numeric="">
+                    <p className="display mt-1 text-4xl" data-numeric="">
                       {formatCurrency(leg.endValue)}
                     </p>
                     <p className="mt-2 text-xs text-muted-foreground">

@@ -502,15 +502,18 @@ export default function ComparePage() {
           </p>
         )}
 
-        <div className="mt-6 flex flex-wrap items-center gap-2">
-          <Button size="lg" onClick={() => void runCompare()} loading={compare.isPending}>
-            {!compare.isPending && <GitCompare className="h-4 w-4" aria-hidden="true" />}
-            Karşılaştır
-          </Button>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {/* Changing a word reruns by itself, so an answered sentence needs no button. */}
+          {!result && (
+            <Button onClick={() => void runCompare()} loading={compare.isPending}>
+              {!compare.isPending && <GitCompare className="h-4 w-4" aria-hidden="true" />}
+              Karşılaştır
+            </Button>
+          )}
           <Button
             type="button"
-            size="lg"
-            variant="outline"
+            variant="ghost"
+            className={cn('text-muted-foreground', result && '-ml-4')}
             onClick={handleSwap}
             disabled={!form.symbolA && !form.symbolB}
           >
@@ -593,18 +596,20 @@ function PairIdeas({ onPick }: { onPick: (a: string, b: string, years: number) =
     <section>
       <h2 className="display-sm mb-4 text-lg">Bir Örnekle Başlayın</h2>
       {/* Three are enough on a phone; the saved list sits right below. */}
-      <div className="border-b border-border max-lg:[&>*:nth-child(n+4)]:hidden">
+      <div className="border-b border-border max-sm:[&>*:nth-child(n+4)]:hidden">
         {showcase.data
-          ? showcase.data.pairs.map((pair) => (
-              <PairRow
-                key={`${pair.symbolA}-${pair.symbolB}`}
-                pair={pair}
-                amount={showcase.data.amount}
-                hint="Bu ikiliyi karşılaştır"
-                onPick={() => onPick(pair.symbolA, pair.symbolB, pair.years)}
-              />
-            ))
-          : Array.from({ length: 6 }, (_, index) => (
+          ? showcase.data.pairs
+              .slice(0, 4)
+              .map((pair) => (
+                <PairRow
+                  key={`${pair.symbolA}-${pair.symbolB}`}
+                  pair={pair}
+                  amount={showcase.data.amount}
+                  hint="Bu ikiliyi karşılaştır"
+                  onPick={() => onPick(pair.symbolA, pair.symbolB, pair.years)}
+                />
+              ))
+          : Array.from({ length: 4 }, (_, index) => (
               <ShimmerBlock key={index} className="mb-3 h-24 w-full" />
             ))}
       </div>

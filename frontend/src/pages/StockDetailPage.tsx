@@ -311,12 +311,6 @@ export default function StockDetailPage() {
               <div className="absolute inset-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="stock-detail-fill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor={palette.series[0]} stopOpacity={0.28} />
-                        <stop offset="100%" stopColor={palette.series[0]} stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
                     <CartesianGrid stroke={palette.grid} strokeDasharray="3 3" vertical={false} />
                     <XAxis
                       dataKey="date"
@@ -347,7 +341,8 @@ export default function StockDetailPage() {
                       dataKey="close"
                       stroke={palette.series[0]}
                       strokeWidth={2}
-                      fill="url(#stock-detail-fill)"
+                      fill={palette.series[0]}
+                      fillOpacity={0.08}
                       dot={false}
                       activeDot={{ r: 4 }}
                       isAnimationActive={false}

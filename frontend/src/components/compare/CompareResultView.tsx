@@ -123,7 +123,7 @@ export function CompareResultView({
 
   return (
     <div className="space-y-4">
-      <Card className="stage overflow-hidden border-0">
+      <Card className="overflow-hidden">
         <div className="flex flex-wrap items-start justify-between gap-4 p-5 pb-0 sm:p-7 sm:pb-0">
           <div className="min-w-0 max-w-4xl flex-[1_1_20rem]">
             <p className="text-sm text-muted-foreground">
@@ -134,7 +134,7 @@ export function CompareResultView({
               {endDate < new Date().toISOString().slice(0, 10) &&
                 `, ${formatLongDate(endDate)} değeri`}
             </p>
-            <h2 className="display-sm mt-3 text-[clamp(1.75rem,3.6vw,3.25rem)] leading-[1.12] tracking-[-0.03em]">
+            <h2 className="display-sm mt-3 text-[clamp(1.5rem,2.6vw,2.25rem)] leading-[1.18] tracking-[-0.024em]">
               {tie ? (
                 'İki seçenek de neredeyse aynı sonucu verdi.'
               ) : winnerIsB ? (
@@ -155,7 +155,7 @@ export function CompareResultView({
           {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
         </div>
 
-        <div className="mt-6 grid gap-px border-y border-border bg-border grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))]">
+        <div className="mt-6 flex flex-wrap gap-x-14 gap-y-5 px-5 sm:px-7">
           <LegTotal
             label="Aldığınız"
             name={nameA}
@@ -179,10 +179,9 @@ export function CompareResultView({
         ) : (
           <GapChart
             {...chart}
-            inset
             nameA={displaySymbol(symbolA)}
             nameB={displaySymbol(symbolB)}
-            className="h-[21rem] pb-4 pt-6 sm:h-[27rem]"
+            className="h-[21rem] px-5 pb-5 pt-6 sm:h-[27rem] sm:px-7"
           />
         )}
       </Card>
@@ -196,8 +195,8 @@ export function CompareResultView({
             <tr className="border-b border-border text-left">
               <td className="py-3" />
               {[
-                { symbol: symbolA, tone: 'bg-primary' },
-                { symbol: symbolB, tone: 'bg-path-b' },
+                { symbol: symbolA, tone: 'bg-line-a' },
+                { symbol: symbolB, tone: 'bg-line-b' },
               ].map((item) => (
                 <th
                   key={item.symbol}
@@ -269,7 +268,7 @@ function LegTotal({
   tone: string;
 }) {
   return (
-    <div className="flex items-center gap-4 bg-card px-5 py-4 sm:px-7 sm:py-5">
+    <div className="min-w-0">
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-2 text-sm">
           <span className={cn('h-2 w-2 shrink-0 rounded-full', tone)} aria-hidden="true" />
@@ -278,7 +277,7 @@ function LegTotal({
           </span>
         </p>
         <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
-          <span className="display text-2xl sm:text-3xl">
+          <span className="display-sm text-2xl">
             <AnimatedNumber value={value} format="currency" />
           </span>
           <Percent value={percent} className="text-sm font-medium" />

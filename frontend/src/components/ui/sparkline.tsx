@@ -1,42 +1,28 @@
-import { useId, useMemo } from 'react';
+import { useMemo } from 'react';
 import { gapPaths } from '@/lib/gap';
-import { areaPath, extentOf, linePath, toPoints } from '@/lib/spark';
-import { cn, directionOf } from '@/lib/utils';
+import { extentOf, linePath, toPoints } from '@/lib/spark';
+import { cn } from '@/lib/utils';
 
 const WIDTH = 100;
 const HEIGHT = 32;
 
-const TONE = {
-  up: 'text-success',
-  down: 'text-danger',
-  flat: 'text-muted-foreground',
-} as const;
-
 interface SparklineProps {
   values?: number[];
   className?: string;
-  /** Defaults to the direction across the drawn period. */
-  tone?: keyof typeof TONE | 'brand';
-  /** Off for rows that are too short for a fill to read. */
-  area?: boolean;
 }
 
 /**
  * A month of closes as one line. Plain SVG: a table of forty of these costs
- * less than one Recharts instance. The box keeps its size while the closes
+ * less than one Recharts instance. Grey on purpose: the change beside it already
+ * carries the green or red. The box keeps its size while the closes
  * load, so rows never jump.
  */
-export function Sparkline({ values, className, tone, area = true }: SparklineProps) {
-  const gradientId = useId();
-  const paths = useMemo(() => {
+export function Sparkline({ values, className }: SparklineProps) {
+  const line = useMemo(() => {
     if (!values || values.length < 2) return null;
     const points = toPoints(values, { width: WIDTH, height: HEIGHT, pad: 3 });
-    return { line: linePath(points), area: areaPath(points, HEIGHT) };
+    return linePath(points);
   }, [values]);
-
-  const direction =
-    values && values.length > 1 ? directionOf(values[values.length - 1] - values[0]) : 'flat';
-  const colour = tone === 'brand' ? 'text-primary' : TONE[tone ?? direction];
 
   return (
     <svg
@@ -45,39 +31,31 @@ export function Sparkline({ values, className, tone, area = true }: SparklinePro
       aria-hidden="true"
       // The wipe runs on the svg, which has a CSS box; a <g> measures its
       // own stroke and clips itself to a sliver.
-      className={cn('h-8 w-24 shrink-0 overflow-visible', paths && 'spark-in', colour, className)}
+      className={cn(
+        'h-8 w-24 shrink-0 overflow-visible',
+        'text-muted-foreground',
+        line && 'spark-in',
+        className
+      )}
     >
-      {paths && (
-        <>
-          {area && (
-            <>
-              <defs>
-                <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-                  <stop offset="0%" stopColor="currentColor" stopOpacity="0.22" />
-                  <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              <path d={paths.area} fill={`url(#${gradientId})`} />
-            </>
-          )}
-          <path
-            d={paths.line}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-            vectorEffect="non-scaling-stroke"
-          />
-        </>
+      {line && (
+        <path
+          d={line}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
       )}
     </svg>
   );
 }
 
 /**
- * Two values of the same money on one scale, the ground between them filled
- * with the colour of whichever was ahead. The small sibling of `GapChart`.
+ * Two values of the same money on one scale, the ground between them
+ * tinted with the colour of whichever was ahead. The small sibling of `GapChart`.
  */
 export function DuelLine({
   valuesA,
@@ -116,7 +94,7 @@ export function DuelLine({
           d={line}
           fill="none"
           className={tone}
-          strokeWidth="2"
+          strokeWidth="1.75"
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
         />

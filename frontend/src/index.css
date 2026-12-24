@@ -36,50 +36,46 @@
  */
 @layer base {
   :root {
-    --background: 225 13% 8.5%;
-    --foreground: 220 20% 96%;
+    --background: 220 6% 7%;
+    --foreground: 220 8% 94%;
 
-    --card: 225 12% 12%;
-    --card-foreground: 220 20% 96%;
+    --card: 220 6% 10%;
+    --card-foreground: 220 8% 94%;
 
     /* Elevated surfaces: sidebar, header, popovers, table headers. */
-    --surface: 225 13% 9.5%;
-    --surface-raised: 225 11% 16%;
-    --surface-overlay: 225 12% 14%;
+    --surface: 220 6% 7%;
+    --surface-raised: 220 5% 14%;
+    --surface-overlay: 220 6% 12%;
 
-    --popover: 225 12% 14%;
-    --popover-foreground: 220 20% 96%;
+    --popover: 220 6% 12%;
+    --popover-foreground: 220 8% 94%;
 
-    --primary: 222 96% 71%;
-    --primary-foreground: 225 40% 9%;
+    --primary: 220 78% 74%;
+    --primary-foreground: 220 30% 9%;
 
     /* Filled controls. Separate from --primary, which is the lighter tone that
        lines and links need on a dark surface; white text sits on this one. */
-    --action: 225 82% 58%;
-    --action-hover: 225 84% 64%;
+    --action: 222 58% 53%;
+    --action-hover: 222 62% 59%;
     --action-foreground: 0 0% 100%;
     /* The logo's second path; the tile is blue in both themes, so it is too. */
     --mark-amber: 38 96% 64%;
     /* The two paths, and the ground between them. */
-    --line-a: 222 96% 71%;
-    --line-b: 35 92% 60%;
-    --gap-a: 225 62% 46%;
-    --gap-b: 32 78% 46%;
-    --slot-a: 225 82% 58%;
-    --slot-a-ink: 0 0% 100%;
-    --slot-b: 38 96% 64%;
-    --slot-b-ink: 28 60% 9%;
+    --line-a: 220 78% 74%;
+    --line-b: 34 72% 62%;
+    --gap-a: 220 26% 17%;
+    --gap-b: 34 24% 15%;
 
-    --secondary: 35 92% 62%;
+    --secondary: 34 74% 66%;
     /* Same amber for lines, dots and fills, which need 3:1 rather than 4.5. */
-    --path-b: 35 92% 60%;
+    --path-b: 34 72% 62%;
     --secondary-foreground: 28 60% 9%;
 
-    --muted: 225 11% 17%;
-    --muted-foreground: 222 11% 68%;
+    --muted: 220 5% 15%;
+    --muted-foreground: 220 5% 64%;
 
-    --accent: 225 11% 18%;
-    --accent-foreground: 220 20% 96%;
+    --accent: 220 5% 15%;
+    --accent-foreground: 220 8% 94%;
 
     --destructive: 356 68% 52%;
     --destructive-foreground: 0 0% 100%;
@@ -92,9 +88,9 @@
     --warning: 44 92% 60%;
     --warning-foreground: 40 60% 9%;
 
-    --border: 224 10% 20%;
-    --input: 224 10% 24%;
-    --ring: 222 96% 71%;
+    --border: 220 5% 17%;
+    --input: 220 5% 22%;
+    --ring: 220 78% 74%;
 
     /* Hairlines and glass fills, expressed as themeable channels so light
        mode can tint with black instead of white. */
@@ -102,14 +98,6 @@
     --glass-fill: 255 255 255;
     --glass-fill-opacity: 0.04;
     --glass-border-opacity: 0.08;
-
-    /* Monogram tiles: six quiet tones, none of them the loss red. */
-    --mark-1: 222 90% 74%;
-    --mark-2: 198 74% 63%;
-    --mark-3: 258 78% 78%;
-    --mark-4: 35 82% 65%;
-    --mark-5: 318 56% 74%;
-    --mark-6: 178 46% 56%;
 
     --radius: 1rem;
 
@@ -125,40 +113,39 @@
   }
 
   .light {
-    --background: 220 20% 97%;
-    --foreground: 224 26% 11%;
+    --background: 220 14% 98.5%;
+    --foreground: 220 12% 11%;
 
     --card: 0 0% 100%;
-    --card-foreground: 224 26% 11%;
+    --card-foreground: 220 12% 11%;
 
-    --surface: 0 0% 100%;
-    --surface-raised: 220 18% 95.5%;
+    --surface: 220 14% 98.5%;
+    --surface-raised: 220 9% 95.5%;
     --surface-overlay: 0 0% 100%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 224 26% 11%;
+    --popover-foreground: 220 12% 11%;
 
-    --primary: 225 78% 50%;
+    --primary: 222 64% 46%;
     --primary-foreground: 0 0% 100%;
 
-    --action: 225 78% 50%;
-    --action-hover: 225 80% 43%;
+    --action: 222 64% 47%;
+    --action-hover: 222 66% 40%;
     --action-foreground: 0 0% 100%;
-    --line-a: 225 78% 50%;
-    --line-b: 29 96% 46%;
-    --gap-a: 222 88% 76%;
-    --gap-b: 36 98% 64%;
-    --slot-a: 225 78% 50%;
+    --line-a: 222 64% 47%;
+    --line-b: 30 76% 47%;
+    --gap-a: 220 62% 95%;
+    --gap-b: 36 72% 93.5%;
 
-    --secondary: 22 94% 35%;
-    --path-b: 29 96% 46%;
+    --secondary: 28 80% 34%;
+    --path-b: 30 76% 47%;
     --secondary-foreground: 0 0% 100%;
 
-    --muted: 220 16% 94.5%;
-    --muted-foreground: 222 11% 39%;
+    --muted: 220 9% 95%;
+    --muted-foreground: 220 6% 40%;
 
-    --accent: 220 18% 94%;
-    --accent-foreground: 224 26% 11%;
+    --accent: 220 9% 94.5%;
+    --accent-foreground: 220 12% 11%;
 
     --destructive: 356 70% 45%;
     --destructive-foreground: 0 0% 100%;
@@ -170,85 +157,15 @@
     --warning: 36 94% 29%;
     --warning-foreground: 0 0% 100%;
 
-    --border: 220 15% 89%;
-    --input: 220 14% 84%;
-    --ring: 225 78% 50%;
-
-    --mark-1: 225 66% 48%;
-    --mark-2: 201 86% 32%;
-    --mark-3: 256 48% 52%;
-    --mark-4: 28 86% 33%;
-    --mark-5: 320 50% 42%;
-    --mark-6: 180 72% 25%;
+    --border: 220 9% 91%;
+    --input: 220 8% 85%;
+    --ring: 222 64% 47%;
 
     --hairline: 12 24 34;
     --glass-fill: 12 24 34;
     --glass-fill-opacity: 0.025;
     --glass-border-opacity: 0.09;
   }
-}
-
-/*
- * The stage: the logo's tile at full size. Cobalt ground, a white line for the
- * path you took, amber for the one you didn't. It redefines the tokens, so any
- * component placed on it follows. One per screen, for the screen's answer.
- */
-.stage,
-.stage-hover:hover,
-.stage-hover:focus-visible {
-  --background: 226 76% 43%;
-  --foreground: 0 0% 100%;
-  --card: 226 76% 43%;
-  --card-foreground: 0 0% 100%;
-  --surface: 226 76% 39%;
-  --surface-raised: 226 76% 36%;
-  --muted: 226 72% 48%;
-  --muted-foreground: 224 100% 90%;
-  --accent: 226 70% 51%;
-  --accent-foreground: 0 0% 100%;
-  --primary: 0 0% 100%;
-  --primary-foreground: 226 76% 38%;
-  --action: 0 0% 100%;
-  --action-hover: 224 100% 93%;
-  --action-foreground: 226 80% 40%;
-  --secondary: 40 100% 70%;
-  --path-b: 38 98% 64%;
-  --mark-amber: 32 98% 50%;
-  /* The sign says which way; these only tint it. */
-  --success: 150 84% 82%;
-  --danger: 350 100% 89%;
-  --warning: 44 100% 74%;
-  --border: 226 62% 58%;
-  --input: 226 62% 64%;
-  --ring: 0 0% 100%;
-  --line-a: 0 0% 100%;
-  --line-b: 40 100% 70%;
-  --gap-a: 222 92% 71%;
-  --gap-b: 35 98% 57%;
-  --slot-a: 0 0% 100%;
-  --slot-a-ink: 226 80% 40%;
-  background-color: hsl(var(--background));
-  color: hsl(var(--foreground));
-}
-
-/* A full cobalt screen glares in a dark room; same hue, less light. */
-:root:not(.light) .stage,
-:root:not(.light) .stage-hover:hover,
-:root:not(.light) .stage-hover:focus-visible {
-  --background: 226 70% 33%;
-  --card: 226 70% 33%;
-  --surface: 226 70% 29%;
-  --surface-raised: 226 70% 27%;
-  --muted: 226 62% 41%;
-  --accent: 226 60% 42%;
-  --border: 226 50% 48%;
-  --input: 226 50% 54%;
-  --gap-a: 224 74% 62%;
-  --gap-b: 34 92% 54%;
-}
-
-.stage-hover {
-  transition: background-color 0.35s var(--ease-brand);
 }
 
 @layer base {
@@ -370,15 +287,6 @@
     border-color: rgb(var(--hairline) / var(--glass-border-opacity));
   }
 
-  .gradient-border {
-    position: relative;
-    background:
-      linear-gradient(hsl(var(--card)), hsl(var(--card))) padding-box,
-      linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary))) border-box;
-    border: 1px solid transparent;
-    border-radius: var(--radius);
-  }
-
   /*
    * Pointer spotlight. `GlobalPointerFx` writes --mx/--my on whichever
    * surface the pointer is over; the glow is just a radial gradient there.
@@ -407,9 +315,8 @@
   }
 
   .symbol-mark {
-    color: hsl(var(--mark));
-    /* Opaque: two marks overlap in saved scenarios. */
-    background: linear-gradient(hsl(var(--mark) / 0.13), hsl(var(--mark) / 0.13)), hsl(var(--card));
+    color: hsl(var(--muted-foreground));
+    background-color: hsl(var(--muted));
   }
 
   /*
@@ -428,39 +335,29 @@
     gap: 0.14em;
     white-space: nowrap;
     line-height: 1.12;
-    transition:
-      transform 0.3s var(--ease-brand),
-      background-color 0.3s var(--ease-brand);
   }
 
-  .slot:active {
-    transform: scale(0.98);
-  }
-
+  /* Ink, underlined in the colour of the word's own line on the chart. */
   .slot-a,
-  .slot-b {
-    padding: 0.02em 0.16em 0.04em 0.22em;
-    border-radius: 0.2em;
+  .slot-b,
+  .slot-plain {
+    --rule: var(--foreground) / 0.22;
+    padding-bottom: 0.04em;
+    box-shadow: inset 0 -0.055em 0 hsl(var(--rule));
+    transition: box-shadow 0.25s var(--ease-brand);
   }
 
   .slot-a {
-    background-color: hsl(var(--slot-a));
-    color: hsl(var(--slot-a-ink));
+    --rule: var(--line-a);
   }
 
   .slot-b {
-    background-color: hsl(var(--slot-b));
-    color: hsl(var(--slot-b-ink));
+    --rule: var(--line-b);
   }
 
-  .slot-plain {
-    padding-bottom: 0.05em;
-    box-shadow: inset 0 -0.07em 0 hsl(var(--foreground) / 0.45);
-  }
-
-  .slot-plain:hover,
-  .slot-plain[data-state='open'] {
-    box-shadow: inset 0 -0.07em 0 hsl(var(--foreground));
+  .slot:hover,
+  .slot[data-state='open'] {
+    box-shadow: inset 0 -0.1em 0 hsl(var(--rule));
   }
 
   .slot-error {
@@ -469,11 +366,12 @@
   }
 
   .slot-caret {
-    width: 0.42em;
-    height: 0.42em;
-    min-width: 0.9rem;
-    min-height: 0.9rem;
+    width: 0.34em;
+    height: 0.34em;
+    min-width: 0.8rem;
+    min-height: 0.8rem;
     flex-shrink: 0;
+    color: hsl(var(--muted-foreground));
     transition: transform 0.3s var(--ease-brand);
   }
 
@@ -481,25 +379,15 @@
     transform: rotate(180deg);
   }
 
-  /* The page column's margin, for text laid over a full-bleed chart. */
-  .stage-gutter {
-    margin-inline: max(1rem, calc((100% - 80rem) / 2 + 1rem));
-  }
-
-  .stage-gutter.absolute {
-    margin-inline: 0;
-    inset-inline: max(1rem, calc((100% - 80rem) / 2 + 1rem));
-  }
-
   .wish {
-    font-size: clamp(2.5rem, 6.4vw, 6rem);
-    line-height: 1.26;
+    font-size: clamp(2.125rem, 4.8vw, 4.25rem);
+    line-height: 1.28;
     letter-spacing: -0.036em;
     font-weight: 600;
   }
 
   .wish-sm {
-    font-size: clamp(1.75rem, 3.1vw, 2.75rem);
+    font-size: clamp(1.5rem, 2.4vw, 2.125rem);
     line-height: 1.38;
     letter-spacing: -0.026em;
     font-weight: 600;

@@ -38,7 +38,7 @@ export default function NotFoundPage() {
 
   return (
     <div
-      className="stage relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-6 py-16 text-center"
+      className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-6 py-16 text-center"
       onPointerMove={(event) => {
         if (!interactive) return;
         mx.set(event.clientX / window.innerWidth - 0.5);

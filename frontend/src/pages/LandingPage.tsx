@@ -4,22 +4,17 @@ import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-
 import { ArrowRight, LayoutDashboard, Menu, Moon, Sun, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BrandLogo } from '@/components/BrandLogo';
-import { MarketTicker } from '@/components/MarketTicker';
 import { Reveal, ScrollProgress } from '@/components/Motion';
 import { SplitText } from '@/components/fx/SplitText';
 import { SectionHeading } from '@/components/fx/SectionHeading';
-import { GiantWordmark } from '@/components/fx/GiantWordmark';
 import { RollText } from '@/components/fx/RollText';
 import { getLenis, useSmoothScroll } from '@/components/fx/SmoothScroll';
 import { WishHero, type Wish } from '@/components/landing/WishHero';
 import { FeatureBento } from '@/components/landing/FeatureBento';
 import { RaceSection } from '@/components/landing/RaceSection';
 import { Receipt } from '@/components/landing/Receipt';
-import { TodayMovers } from '@/components/landing/TodayMovers';
 import { PopularComparisons } from '@/components/landing/PopularComparisons';
 import { FaqAccordion } from '@/components/landing/FaqAccordion';
-import { useShowcase } from '@/hooks/useQueries';
-import { DuelLine } from '@/components/ui/sparkline';
 import { useAuthStore } from '@/stores/authStore';
 import { useThemeStore } from '@/stores/themeStore';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -112,14 +107,13 @@ export default function LandingPage() {
       <motion.header
         className={cn(
           'sticky top-0 z-30 border-b backdrop-blur-xl transition-[background-color,border-color] duration-500',
-          // Part of the stage until the page moves under it.
-          scrolled || menuOpen ? 'border-border bg-surface/90' : 'stage border-transparent'
+          scrolled || menuOpen ? 'border-border bg-surface/90' : 'border-transparent bg-background'
         )}
         animate={{ y: headerHidden && !reduced ? '-100%' : '0%' }}
         transition={{ duration: 0.45, ease: EASE_BRAND }}
       >
         <ScrollProgress />
-        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4">
           <Link
             to="/"
             aria-label="Keşke Alsaydım ana sayfa"
@@ -252,19 +246,15 @@ export default function LandingPage() {
           amount={amount}
           onChange={change}
         />
-        <MarketTicker />
 
         <RaceSection id="yaris" />
         <PopularComparisons onPick={({ a, b, years: span }) => loadDemo(a, b, span)} />
         <FeatureBento id="ozellikler" />
-        <TodayMovers
-          onPick={(symbol) => loadDemo(symbol === symbolA ? 'BIMAS' : symbolA, symbol)}
-        />
         <Receipt id="hesap" />
 
         {/* ── FAQ ──────────────────────────────────────────────────────── */}
-        <section id="sss" className="scroll-anchor relative border-t border-border bg-surface/40">
-          <div className="mx-auto grid w-full max-w-7xl gap-x-16 px-4 py-20 sm:py-28 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]">
+        <section id="sss" className="scroll-anchor relative border-t border-border">
+          <div className="mx-auto grid w-full max-w-6xl gap-x-16 px-4 py-20 sm:py-28 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]">
             <SectionHeading
               align="left"
               title="Merak Edilenler"
@@ -277,18 +267,18 @@ export default function LandingPage() {
         </section>
 
         {/* ── CTA ──────────────────────────────────────────────────────── */}
-        <section className="stage relative overflow-hidden">
-          <div className="mx-auto w-full max-w-7xl px-4 pt-20 sm:pt-28">
-            <h2 className="wish max-w-5xl leading-[1.08]">
+        <section className="relative border-t border-border">
+          <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:py-28">
+            <h2 className="display max-w-3xl text-[clamp(2rem,4vw,3.25rem)]">
               <SplitText text="Bir Sonraki Keşkeyi Yaşamadan Hesaplayın" trigger="view" />
             </h2>
             <Reveal delay={0.2}>
               <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-5">
-                <Button size="lg" asChild className="group h-14 rounded-2xl px-8 text-base">
+                <Button size="lg" asChild className="group">
                   <Link to={isAuthenticated ? '/dashboard' : '/register'}>
                     {isAuthenticated ? 'Panele Git' : 'Hesap Oluştur'}
                     <ArrowRight
-                      className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1"
+                      className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
                       aria-hidden="true"
                     />
                   </Link>
@@ -299,12 +289,11 @@ export default function LandingPage() {
               </div>
             </Reveal>
           </div>
-          <ClosingShape />
         </section>
       </main>
 
-      <footer className="border-t border-border bg-surface/40">
-        <div className="mx-auto w-full max-w-7xl px-4 py-12">
+      <footer className="border-t border-border">
+        <div className="mx-auto w-full max-w-6xl px-4 py-12">
           <div className="grid gap-8 grid-cols-2 sm:grid-cols-4">
             <div className="col-span-2">
               <BrandLogo size="sm" />
@@ -377,11 +366,6 @@ export default function LandingPage() {
             </p>
           </div>
         </div>
-
-        {/* Edge-to-edge sign-off. Sized in vw so it always spans the width. */}
-        <div className="overflow-hidden px-4 pb-4">
-          <GiantWordmark className="text-center text-[10.4vw]" />
-        </div>
       </footer>
     </div>
   );
@@ -394,14 +378,4 @@ function scrollToId(id: string) {
   const lenis = getLenis();
   if (lenis) lenis.scrollTo(target, { offset: -72 });
   else target.scrollIntoView();
-}
-
-/** The page ends on the shape it began with: the first pair, edge to edge. */
-function ClosingShape() {
-  const pair = useShowcase().data?.pairs[0];
-  return pair ? (
-    <DuelLine valuesA={pair.valuesA} valuesB={pair.valuesB} className="mt-6 block h-44 sm:h-64" />
-  ) : (
-    <div className="mt-6 h-44 sm:h-64" />
-  );
 }

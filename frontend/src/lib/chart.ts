@@ -42,16 +42,7 @@ export function readChartPalette(): ChartPalette {
     tooltipBorder: readToken('--border', 'hsl(224 10% 20%)'),
     text: readToken('--foreground', 'hsl(220 20% 96%)'),
     muted: readToken('--muted-foreground', 'hsl(222 11% 68%)'),
-    // Two-series comparisons read best when the pair is clearly distinct;
-    // the rest are for distribution charts.
-    series: [
-      primary,
-      secondary,
-      readToken('--warning', 'hsl(44 92% 60%)'),
-      readToken('--mark-6', 'hsl(178 46% 56%)'),
-      readToken('--mark-5', 'hsl(318 56% 74%)'),
-      readToken('--mark-3', 'hsl(258 78% 78%)'),
-    ],
+    series: [primary, secondary],
     up: readToken('--success', 'hsl(152 56% 54%)'),
     down: readToken('--danger', 'hsl(357 88% 70%)'),
   };

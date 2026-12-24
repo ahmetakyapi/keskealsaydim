@@ -120,7 +120,6 @@ const BOUGHT_SAMPLES = sample(BOUGHT);
 const MISSED_SAMPLES = sample(MISSED);
 
 const GRID_ROWS = [0.2, 0.4, 0.6, 0.8];
-const GRID_COLS = [1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6];
 
 /** Shared props for strokes that must stay hairline at any aspect ratio. */
 const HAIRLINE = { vectorEffect: 'non-scaling-stroke' as const, fill: 'none' };
@@ -196,7 +195,7 @@ export function Preloader() {
           key="preloader"
           aria-hidden="true"
           onClick={() => setVisible(false)}
-          className="stage fixed inset-0 z-[100] cursor-pointer overflow-hidden"
+          className="fixed inset-0 z-[100] cursor-pointer overflow-hidden bg-background"
           // A rising edge — lower on the left, higher on the right — sweeps
           // the panel away, the same slope as the line that won.
           initial={{ clipPath: 'polygon(0% 0%, 100% 0%, 100% 112%, 0% 130%)' }}
@@ -234,21 +233,6 @@ export function Preloader() {
                   transition={{ duration: 0.9, ease: EASE_OUT, delay: index * 0.05 }}
                 />
               ))}
-              {GRID_COLS.map((col, index) => (
-                <motion.line
-                  key={`c${col}`}
-                  x1={col * W}
-                  x2={col * W}
-                  y1={0}
-                  y2={H}
-                  {...HAIRLINE}
-                  strokeDasharray="2 6"
-                  style={{ stroke: 'hsl(var(--border))' }}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 0.8 }}
-                  transition={{ duration: 0.6, delay: 0.1 + index * 0.04 }}
-                />
-              ))}
             </svg>
 
             {/* Lines and the gap, revealed left to right in step with the heads */}
@@ -259,23 +243,13 @@ export function Preloader() {
                 preserveAspectRatio="none"
               >
                 <defs>
-                  <linearGradient id="preloader-gap" x1="0" x2="0" y1="0" y2="1">
-                    <stop
-                      offset="0%"
-                      style={{ stopColor: 'hsl(var(--success))', stopOpacity: 0.26 }}
-                    />
-                    <stop
-                      offset="100%"
-                      style={{ stopColor: 'hsl(var(--success))', stopOpacity: 0.02 }}
-                    />
-                  </linearGradient>
                   <clipPath id="preloader-above-bought">
                     <path d={`${BOUGHT_D} L ${W} 0 L 0 0 Z`} />
                   </clipPath>
                 </defs>
                 <motion.path
                   d={GAP_D}
-                  fill="url(#preloader-gap)"
+                  className="fill-gap-b"
                   clipPath="url(#preloader-above-bought)"
                   style={{ opacity: gapOpacity }}
                 />
@@ -284,14 +258,14 @@ export function Preloader() {
                   {...HAIRLINE}
                   strokeWidth={2}
                   strokeLinecap="round"
-                  style={{ stroke: 'hsl(var(--muted-foreground))' }}
+                  style={{ stroke: 'hsl(var(--line-a))' }}
                 />
                 <path
                   d={MISSED_D}
                   {...HAIRLINE}
-                  strokeWidth={2.75}
+                  strokeWidth={2}
                   strokeLinecap="round"
-                  style={{ stroke: 'hsl(var(--success))' }}
+                  style={{ stroke: 'hsl(var(--line-b))' }}
                 />
               </svg>
             </motion.div>
@@ -299,7 +273,7 @@ export function Preloader() {
             {/* Line heads. The layer is the chart's size, so a percentage
                 translate is a position inside the chart. */}
             <motion.div className="absolute inset-0" style={{ x: headX, y: boughtY }}>
-              <span className="absolute left-0 top-0 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background bg-muted-foreground" />
+              <span className="absolute left-0 top-0 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background bg-line-a" />
               <motion.span
                 className="absolute left-0 top-0 -translate-x-full translate-y-3 whitespace-nowrap pr-2 text-xs font-medium text-muted-foreground"
                 style={{ opacity: partedOpacity }}
@@ -308,9 +282,9 @@ export function Preloader() {
               </motion.span>
             </motion.div>
             <motion.div className="absolute inset-0" style={{ x: headX, y: missedY }}>
-              <span className="absolute left-0 top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background bg-success shadow-[0_0_0_6px_hsl(var(--success)/0.18)]" />
+              <span className="absolute left-0 top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background bg-line-b" />
               <motion.span
-                className="absolute left-0 top-0 -translate-x-full -translate-y-[calc(100%+0.75rem)] whitespace-nowrap pr-2 text-xs font-semibold text-success"
+                className="absolute left-0 top-0 -translate-x-full -translate-y-[calc(100%+0.75rem)] whitespace-nowrap pr-2 text-xs font-semibold text-secondary"
                 style={{ opacity: partedOpacity }}
               >
                 Alabileceğin

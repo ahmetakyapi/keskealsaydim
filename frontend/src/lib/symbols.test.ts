@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { companyName, describeSymbol, displaySymbol, markTone, monogramOf } from './symbols';
+import { companyName, describeSymbol, displaySymbol, monogramOf } from './symbols';
 
 describe('displaySymbol', () => {
   it('drops the Borsa İstanbul suffix from equities', () => {
@@ -45,9 +45,5 @@ describe('monogram', () => {
     expect(monogramOf('THYAO.IS')).toBe('TH');
     expect(monogramOf('GC=F')).toBe('AL');
     expect(monogramOf('^GSPC')).toBe('SP');
-  });
-
-  it('gives a stock the same tone with and without its suffix', () => {
-    expect(markTone('ASELS.IS')).toBe(markTone('ASELS'));
   });
 });

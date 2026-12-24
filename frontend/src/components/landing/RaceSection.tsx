@@ -10,15 +10,15 @@ import { sampleAt } from '@/lib/spark';
 import { cn, formatWholeLira } from '@/lib/utils';
 import type { Showcase } from '@/types';
 
-/** One line colour per path; the dollar, the yardstick, stays grey. */
+/** Two colours at most: the yardsticks stay grey and the leader is ink. */
 const TONES: Record<string, string> = {
   'USDTRY=X': 'var(--muted-foreground)',
-  'XU100.IS': 'var(--mark-5)',
+  'XU100.IS': 'var(--foreground) / 0.32',
   'GC=F': 'var(--path-b)',
   THYAO: 'var(--primary)',
-  NVDA: 'var(--mark-6)',
+  NVDA: 'var(--foreground)',
 };
-const toneOf = (symbol: string) => TONES[symbol] ?? 'var(--mark-6)';
+const toneOf = (symbol: string) => TONES[symbol] ?? 'var(--foreground)';
 
 /** The line is complete slightly before the pin lets go, so the result rests. */
 const DRAW_UNTIL = 0.86;
@@ -48,7 +48,7 @@ export function RaceSection({ id }: { id?: string }) {
   if (!showcase.data) {
     return (
       <section id={id} className={cn('scroll-anchor', !reduced && 'h-[320vh]')}>
-        <div className="mx-auto flex h-svh max-w-7xl items-center px-4">
+        <div className="mx-auto flex h-svh max-w-6xl items-center px-4">
           <ShimmerBlock className="h-[60svh] w-full rounded-3xl" />
         </div>
       </section>
@@ -156,10 +156,7 @@ function Race({ id, data, pinned }: { id?: string; data: Showcase; pinned: boole
     <section
       ref={sectionRef}
       id={id}
-      className={cn(
-        'scroll-anchor relative border-y border-border bg-surface/40',
-        pinned && 'h-[320vh]'
-      )}
+      className={cn('scroll-anchor relative border-y border-border', pinned && 'h-[320vh]')}
     >
       <div
         className={cn(
@@ -167,7 +164,7 @@ function Race({ id, data, pinned }: { id?: string; data: Showcase; pinned: boole
           pinned ? 'sticky top-0 h-svh' : 'py-20'
         )}
       >
-        <div className="mx-auto grid w-full max-w-7xl gap-x-14 gap-y-5 px-4 pt-16 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center lg:pt-10">
+        <div className="mx-auto grid w-full max-w-6xl gap-x-14 gap-y-5 px-4 pt-16 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center lg:pt-10">
           <div className="contents lg:block">
             <div className="order-1">
               <h2 className="display text-[clamp(2.25rem,5vw,4.5rem)]">

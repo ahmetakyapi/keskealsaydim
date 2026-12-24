@@ -71,18 +71,18 @@ cd frontend && npm run lint && npm run test && npm run build   # test = vitest r
   `border-border`, `text-success`, `text-danger`). Light mode is supported;
   `text-white` / `bg-white/10` break it. Chart colours come from
   `useChartPalette()` (re-reads CSS tokens on theme change; Recharts can't use classes).
+- **The ground is neutral** (owner rule, 24 Aralık 2026: the full-blue screens were
+  rejected as "çok mavi" and "çok karmaşık"): white or near-black surfaces on every
+  screen, no coloured panel, section, curtain or full-screen wipe, no gradient fills.
 - **Colour has one job each** (`index.css`): green and red are gain and loss, nothing
-  else. Cobalt is the brand and *the share you bought* (`--primary` for lines and
-  links, `--action` for filled buttons); amber is *the one you didn't*
-  (`text-secondary` for words, `path-b` for lines, dots and fills). Flat colour only:
-  no gradients, grain or glows behind content.
-- **The stage** (`.stage`): the logo's tile at full size, cobalt with a white line and
-  an amber one. It redefines the tokens for everything inside it. One per screen, for
-  the screen's answer (landing hero, compare verdict, portfolio value, auth panel).
-  Never hard-code a colour inside; popovers are portalled, so they stay neutral.
+  else. Blue is the main button (`--action`), focus and *the share you bought*
+  (`--line-a`); amber is *the one you didn't* (`--line-b`). Both appear as lines,
+  dots and underlines. Marks, sparklines, badges' ground and navigation stay grey.
 - **The gap is the signature**: two values of the same money are drawn with the ground
-  between them filled (`GapChart`, small: `DuelLine`; geometry in `lib/gap.ts`), blue
-  where the bought share leads and amber where the other does.
+  between them tinted (`GapChart`, small: `DuelLine`; geometry in `lib/gap.ts`), a
+  tint pale enough (`--gap-a/b`) that the two lines stay the loudest thing.
+- **Take away first**: one filled button per screen, one card per question. The
+  dashboard is value, chart, market line and two lists; the rest has its own page.
 - **The sentence is the form**: "Keşke 3 yıl önce THYAO yerine ASELS alsaydım" with
   `SentenceSlot` words that open pickers (`components/wish/`). Don't bring back a
   field grid for it. On Karşılaştır, closing a picker reruns only if a word changed.
@@ -121,12 +121,12 @@ cd frontend && npm run lint && npm run test && npm run build   # test = vitest r
 ## Motion
 
 - Primitives: `components/Motion.tsx` (`FadeIn`, `PageTransition`, `Reveal*`,
-  `ScrollProgress`) and `components/fx/` (`SplitText`, `Magnetic`, `RouteCurtain`, `TopLoader`, …). Each renders plainly under `prefers-reduced-motion`;
+  `ScrollProgress`) and `components/fx/` (`SplitText`, `Magnetic`, `RouteFade`, `TopLoader`, …). Each renders plainly under `prefers-reduced-motion`;
   a new effect must too. Pointer effects are gated on `useFinePointer()`.
 - No custom cursor or cursor companion (owner rule, every project): the
   `CursorFollower` ring was removed in October 2026; don't bring it back.
 - `App.tsx` keys routes by *world* (`worldOf`: the app shell vs each public page).
-  A world change plays the column `RouteCurtain`; in-app navigation only plays
+  A world change is the short `RouteFade`; in-app navigation only plays
   `PageTransition` + CSS `page-stagger`.
 - First-visit intro: `fx/Preloader.tsx` — two price lines that move together,
   then diverge; once per session, only on `/`, skipped by click/key or reduced
@@ -134,7 +134,7 @@ cd frontend && npm run lint && npm run test && npm run build   # test = vitest r
 - Loops only where they carry meaning (loaders, marquees, live dot) and must stop
   off-screen or under reduced motion.
 - Landing order: `WishHero` → `RaceSection` (pinned, scroll-drawn) → pairs →
-  `FeatureBento` → movers → `Receipt` → FAQ → CTA. The race writes to the DOM
+  `FeatureBento` → `Receipt` → FAQ → CTA. The race writes to the DOM
   through refs and moves by `transform` only; keep React and layout out of its frames.
 - Lenis (`useSmoothScroll`) is landing-only — never the app shell.
 - An entrance must end on `transform: none` / no `filter`, or it traps

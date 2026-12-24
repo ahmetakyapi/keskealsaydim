@@ -24,7 +24,7 @@ export function FeatureBento({ id }: { id: string }) {
 
   return (
     <section id={id} className="scroll-anchor relative">
-      <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:py-28">
+      <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:py-28">
         <SectionHeading
           align="left"
           title="Aldıklarınız İçin de Aynı Soru"
@@ -36,7 +36,7 @@ export function FeatureBento({ id }: { id: string }) {
             <Tile
               title="Portföyünüz mü, Altın mı?"
               body="Her alışınızı aynı gün, aynı tutarla dolara, altına ya da BIST 100'e yapmış gibi hesaplar; ikisini aynı grafikte çizer."
-              className="stage h-full border-0"
+              className="h-full"
             >
               {showcase.data ? (
                 <PortfolioDemo data={showcase.data} />
@@ -88,7 +88,7 @@ function Tile({
     <article
       data-spotlight=""
       className={cn(
-        'flex flex-col overflow-hidden rounded-3xl border border-border bg-card p-6 transition-colors duration-500 hover:border-primary/30 sm:p-7',
+        'flex flex-col overflow-hidden rounded-3xl border border-border bg-card p-6 sm:p-7',
         className
       )}
     >
@@ -180,7 +180,7 @@ function AlertDemo() {
     <div className="relative">
       <div className="mb-2 flex items-center justify-between text-xs">
         <span className="flex items-center gap-1.5 font-medium">
-          <BellRing className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+          <BellRing className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
           THYAO {formatPrice(target)} olunca
         </span>
         <span className="text-muted-foreground" data-numeric="">

@@ -7,7 +7,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { PageLoadingState } from '@/components/ui/skeleton';
-import { RouteCurtain } from '@/components/fx/RouteCurtain';
+import { RouteFade } from '@/components/fx/RouteFade';
 import { Preloader } from '@/components/fx/Preloader';
 import { TopLoader } from '@/components/fx/TopLoader';
 import { usePendingSignal } from '@/hooks/usePendingSignal';
@@ -50,7 +50,7 @@ const NotFoundPage = lazy(loaders.notFound);
 
 /**
  * Warms every route chunk once the browser is idle, so a page transition
- * never has to stop mid-curtain to download the page it is revealing.
+ * never has to stop mid-fade to download the page it is revealing.
  */
 function usePrefetchRoutes() {
   useEffect(() => {
@@ -103,12 +103,12 @@ function AuthGate() {
   );
 }
 
-/** Public page: curtain transition + its own suspense boundary. */
+/** Public page: a short fade + its own suspense boundary. */
 function PublicPage({ children }: { children: React.ReactNode }) {
   return (
-    <RouteCurtain>
+    <RouteFade>
       <Suspense fallback={<RouteFallback />}>{children}</Suspense>
-    </RouteCurtain>
+    </RouteFade>
   );
 }
 
@@ -134,7 +134,7 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
 
   if (isLoading) return <AuthGate />;
   // Signing in flips this guard while the login page is still on screen
-  // behind the curtain. A fixed "/dashboard" here won that race against the
+  // while it fades. A fixed "/dashboard" here won that race against the
   // form's own navigate(next), so a landing "popular comparison" opened
   // signed out ended on the dashboard instead of the comparison.
   if (isAuthenticated) return <Navigate to={safeNextPath(searchParams.get('next'))} replace />;
@@ -145,7 +145,7 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
 /** Wraps a protected page in the app shell and its own suspense boundary. */
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <RouteCurtain>
+    <RouteFade>
       <PrivateRoute>
         <Suspense fallback={<AuthGate />}>
           <DashboardLayout>
@@ -155,7 +155,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           </DashboardLayout>
         </Suspense>
       </PrivateRoute>
-    </RouteCurtain>
+    </RouteFade>
   );
 }
 
@@ -215,68 +215,131 @@ function App() {
           initial={false}
           onExitComplete={() => window.scrollTo({ top: 0, behavior: 'auto' })}
         >
-        <Routes location={location} key={world}>
-          {/* Public */}
-          <Route
-            path="/"
-            element={
-              <PublicPage>
-                <LandingPage />
-              </PublicPage>
-            }
-          />
-          <Route
-            path="/login"
-            element={
-              <PublicPage>
-                <PublicRoute>
-                  <LoginPage />
-                </PublicRoute>
-              </PublicPage>
-            }
-          />
-          <Route
-            path="/register"
-            element={
-              <PublicPage>
-                <PublicRoute>
-                  <RegisterPage />
-                </PublicRoute>
-              </PublicPage>
-            }
-          />
-          {/* Shared scenarios must open for signed-out visitors — the whole
+          <Routes location={location} key={world}>
+            {/* Public */}
+            <Route
+              path="/"
+              element={
+                <PublicPage>
+                  <LandingPage />
+                </PublicPage>
+              }
+            />
+            <Route
+              path="/login"
+              element={
+                <PublicPage>
+                  <PublicRoute>
+                    <LoginPage />
+                  </PublicRoute>
+                </PublicPage>
+              }
+            />
+            <Route
+              path="/register"
+              element={
+                <PublicPage>
+                  <PublicRoute>
+                    <RegisterPage />
+                  </PublicRoute>
+                </PublicPage>
+              }
+            />
+            {/* Shared scenarios must open for signed-out visitors — the whole
               point of a share link. It used to sit behind PrivateRoute. */}
-          <Route
-            path="/s/:token"
-            element={
-              <PublicPage>
-                <SharedScenarioPage />
-              </PublicPage>
-            }
-          />
+            <Route
+              path="/s/:token"
+              element={
+                <PublicPage>
+                  <SharedScenarioPage />
+                </PublicPage>
+              }
+            />
 
-          {/* Protected */}
-          <Route path="/dashboard" element={<Shell><DashboardPage /></Shell>} />
-          <Route path="/compare" element={<Shell><ComparePage /></Shell>} />
-          <Route path="/portfolio" element={<Shell><PortfolioPage /></Shell>} />
-          <Route path="/watchlist" element={<Shell><WatchlistPage /></Shell>} />
-          <Route path="/market" element={<Shell><MarketPage /></Shell>} />
-          <Route path="/stocks/:symbol" element={<Shell><StockDetailPage /></Shell>} />
-          <Route path="/alerts" element={<Shell><AlertsPage /></Shell>} />
-          <Route path="/notifications" element={<Shell><NotificationsPage /></Shell>} />
-          <Route path="/settings" element={<Shell><SettingsPage /></Shell>} />
+            {/* Protected */}
+            <Route
+              path="/dashboard"
+              element={
+                <Shell>
+                  <DashboardPage />
+                </Shell>
+              }
+            />
+            <Route
+              path="/compare"
+              element={
+                <Shell>
+                  <ComparePage />
+                </Shell>
+              }
+            />
+            <Route
+              path="/portfolio"
+              element={
+                <Shell>
+                  <PortfolioPage />
+                </Shell>
+              }
+            />
+            <Route
+              path="/watchlist"
+              element={
+                <Shell>
+                  <WatchlistPage />
+                </Shell>
+              }
+            />
+            <Route
+              path="/market"
+              element={
+                <Shell>
+                  <MarketPage />
+                </Shell>
+              }
+            />
+            <Route
+              path="/stocks/:symbol"
+              element={
+                <Shell>
+                  <StockDetailPage />
+                </Shell>
+              }
+            />
+            <Route
+              path="/alerts"
+              element={
+                <Shell>
+                  <AlertsPage />
+                </Shell>
+              }
+            />
+            <Route
+              path="/notifications"
+              element={
+                <Shell>
+                  <NotificationsPage />
+                </Shell>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <Shell>
+                  <SettingsPage />
+                </Shell>
+              }
+            />
 
-          {/* A wrong URL deserves an explanation, not a silent bounce home. */}
-          <Route
-            path="*"
-            element={
-              <PublicPage>
-                <NotFoundPage />
-              </PublicPage>
-            }
-          />
-        </Routes>
+            {/* A wrong URL deserves an explanation, not a silent bounce home. */}
+            <Route
+              path="*"
+              element={
+                <PublicPage>
+                  <NotFoundPage />
+                </PublicPage>
+              }
+            />
+          </Routes>
         </AnimatePresence>
 
         <Toaster />

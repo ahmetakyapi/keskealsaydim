@@ -59,10 +59,10 @@ export function WishHero({
   const endB = data?.result.symbolB.endValue ?? 0;
 
   return (
-    <section id={id} className="stage scroll-anchor hero-fit relative flex flex-col">
-      <div className="mx-auto w-full max-w-7xl px-4 pt-8 sm:pt-10">
+    <section id={id} className="scroll-anchor hero-fit relative flex flex-col">
+      <div className="mx-auto w-full max-w-6xl px-4 pt-10 sm:pt-16">
         <Rise play={introDone}>
-          <h1 className="wish">
+          <h1 className="wish max-w-4xl">
             Keşke{' '}
             <SentenceSlot
               label="Ne zaman"
@@ -119,9 +119,9 @@ export function WishHero({
         </Rise>
 
         <Rise play={introDone} delay={0.15}>
-          <div className="mt-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+          <div className="mt-5 flex flex-col items-start gap-6">
             <p
-              className="min-h-[2.8em] max-w-3xl text-xl leading-[1.4] sm:text-2xl"
+              className="max-w-3xl text-lg leading-relaxed text-muted-foreground max-sm:min-h-[3.25em] sm:min-h-[1.6em] sm:text-xl"
               role="status"
               aria-live="polite"
             >
@@ -148,17 +148,27 @@ export function WishHero({
                       >
                         {formatWholeLira(amount)}
                       </SentenceSlot>{' '}
-                      bugün <AnimatedNumber value={endB} format="currency" className="font-bold" />{' '}
+                      bugün{' '}
+                      <AnimatedNumber
+                        value={endB}
+                        format="currency"
+                        className="font-semibold text-foreground"
+                      />{' '}
                       olurdu. {nameA} ile{' '}
-                      <AnimatedNumber value={endA} format="currency" className="font-bold" /> oldu.
+                      <AnimatedNumber
+                        value={endA}
+                        format="currency"
+                        className="font-semibold text-foreground"
+                      />{' '}
+                      oldu.
                     </>
                   )}
             </p>
-            <Button size="lg" asChild className="group h-14 rounded-2xl px-7 text-base">
+            <Button size="lg" asChild className="group">
               <Link to={isAuthenticated ? '/compare' : '/register'}>
                 {isAuthenticated ? 'Karşılaştırma Yap' : 'Hesap Oluştur'}
                 <ArrowRight
-                  className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1"
+                  className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
                   aria-hidden="true"
                 />
               </Link>
@@ -167,9 +177,9 @@ export function WishHero({
         </Rise>
       </div>
 
-      <div className="mt-6 flex min-h-[17rem] flex-1 flex-col pb-3">
+      <div className="mx-auto mt-8 flex min-h-[17rem] w-full max-w-6xl flex-1 flex-col px-4 pb-8 lg:max-h-[30rem]">
         {demo.isError ? (
-          <div className="mx-auto w-full max-w-7xl px-4">
+          <div>
             <ErrorState
               error={demo.error}
               title="Sonuç hesaplanamadı"
@@ -179,7 +189,7 @@ export function WishHero({
             />
           </div>
         ) : series.dates.length > 1 && introDone ? (
-          <GapChart {...series} nameA={nameA} nameB={nameB} bleed className="flex-1" />
+          <GapChart {...series} nameA={nameA} nameB={nameB} className="flex-1" />
         ) : null}
       </div>
     </section>

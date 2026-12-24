@@ -23,12 +23,6 @@ export function BrandLoader({
       )}
       fill="none"
     >
-      <defs>
-        <linearGradient id="brand-loader-gradient" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0%" style={{ stopColor: 'hsl(var(--primary))' }} />
-          <stop offset="100%" style={{ stopColor: 'hsl(var(--primary))' }} />
-        </linearGradient>
-      </defs>
       <path
         className="brand-loader-track stroke-border"
         d="M4 40 L28 30 L44 34 L66 16 L82 22 L116 6"
@@ -40,7 +34,7 @@ export function BrandLoader({
         className="brand-loader-line"
         d="M4 40 L28 30 L44 34 L66 16 L82 22 L116 6"
         pathLength={100}
-        stroke="url(#brand-loader-gradient)"
+        stroke="hsl(var(--primary))"
         strokeWidth="3"
         strokeLinecap="round"
         strokeLinejoin="round"

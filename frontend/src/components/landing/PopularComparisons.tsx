@@ -14,17 +14,17 @@ export function PopularComparisons({
   onPick: (pick: { a: string; b: string; years: number }) => void;
 }) {
   const showcase = useShowcase();
-  const pairs = showcase.data?.pairs ?? [];
+  const pairs = (showcase.data?.pairs ?? []).slice(0, 4);
   if (showcase.isError || (showcase.isSuccess && pairs.length === 0)) return null;
 
   return (
     <section className="relative">
-      <div className="mx-auto w-full max-w-7xl py-20 sm:px-4 sm:py-28">
+      <div className="mx-auto w-full max-w-6xl py-20 sm:px-4 sm:py-28">
         <SectionHeading
           align="left"
           className="px-4 sm:px-0"
           title="Ya Diğerini Alsaydınız?"
-          description="Sık sorulan altı ikili ve gerçek sonuçları. Birine dokunun, yukarıdaki cümleye yazılsın."
+          description="Sık sorulan dört ikili ve gerçek sonuçları. Birine dokunun, yukarıdaki cümleye yazılsın."
         />
 
         <ul className="border-b border-border">
@@ -39,9 +39,9 @@ export function PopularComparisons({
                   />
                 </li>
               ))
-            : Array.from({ length: 6 }, (_, index) => (
+            : Array.from({ length: 4 }, (_, index) => (
                 <li key={index} className="border-t border-border py-6">
-                  <ShimmerBlock className="h-20 w-full" />
+                  <ShimmerBlock className="h-14 w-full" />
                 </li>
               ))}
         </ul>

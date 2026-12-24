@@ -112,10 +112,3 @@ export function monogramOf(symbol: string): string {
   const letters = displaySymbol(symbol).replace(/[^\p{L}\p{N}]/gu, '');
   return letters.slice(0, 2).toLocaleUpperCase('tr-TR');
 }
-
-/** Stable tone (1–6) per symbol, so a stock keeps its colour everywhere. */
-export function markTone(symbol: string): number {
-  let hash = 7;
-  for (const char of baseSymbol(symbol)) hash = (hash * 31 + char.charCodeAt(0)) % 9973;
-  return (hash % 6) + 1;
-}

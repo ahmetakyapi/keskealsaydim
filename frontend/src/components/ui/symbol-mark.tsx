@@ -1,4 +1,4 @@
-import { markTone, monogramOf } from '@/lib/symbols';
+import { monogramOf } from '@/lib/symbols';
 import { cn } from '@/lib/utils';
 
 const SIZE = {
@@ -14,15 +14,13 @@ interface SymbolMarkProps {
 }
 
 /**
- * Monogram tile standing in for a company logo. Drawn from the symbol alone —
- * no third-party image request, nothing to break — and the tone is derived
- * from the symbol, so a stock looks the same on every screen.
+ * Monogram tile standing in for a company logo. Drawn from the symbol alone:
+ * no third-party image request, nothing to break. Grey, so a list of them stays quiet.
  */
 export function SymbolMark({ symbol, size = 'md', className }: SymbolMarkProps) {
   return (
     <span
       aria-hidden="true"
-      style={{ '--mark': `var(--mark-${markTone(symbol)})` } as React.CSSProperties}
       className={cn(
         'symbol-mark flex shrink-0 select-none items-center justify-center font-semibold leading-none tracking-tight',
         SIZE[size],

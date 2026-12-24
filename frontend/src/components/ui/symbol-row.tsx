@@ -82,11 +82,7 @@ export function SymbolRow({
         <span className="block truncate text-xs text-muted-foreground">{detail}</span>
       </span>
       {spark !== null && (
-        <Sparkline
-          values={spark}
-          className="hidden w-20 sm:block md:hidden lg:block xl:w-28"
-          area={false}
-        />
+        <Sparkline values={spark} className="hidden w-20 sm:block md:hidden lg:block xl:w-28" />
       )}
       {columns}
       <span className="flex shrink-0 flex-col items-end gap-1 text-right">{children}</span>

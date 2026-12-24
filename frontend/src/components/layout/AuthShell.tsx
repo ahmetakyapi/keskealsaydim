@@ -16,7 +16,7 @@ interface AuthShellProps {
 }
 
 /**
- * Two-panel stage for sign-in and sign-up.
+ * Two-panel page for sign-in and sign-up.
  *
  * Left (desktop only): the headline over one real "what if", drawn from the
  * same data the landing page uses.
@@ -31,22 +31,21 @@ export function AuthShell({ headline, children, footnote }: AuthShellProps) {
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-      <aside className="stage relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-between">
+      <aside className="relative hidden overflow-hidden border-r border-border bg-card lg:flex lg:flex-col lg:justify-between">
         <div className="relative p-10">
           <Link to="/" aria-label="Keşke Alsaydım ana sayfa" className="inline-block">
             <BrandLogo size="md" />
           </Link>
         </div>
 
-        <div className="relative px-10">
-          <h2 className="display text-[clamp(2.5rem,4.4vw,4.25rem)]">
-            <SplitText text={headline} delay={0.35} />
-          </h2>
-        </div>
-
         <div className="relative min-h-72">
+          <div className="relative px-10">
+            <h2 className="display text-[clamp(2.25rem,3.4vw,3.25rem)]">
+              <SplitText text={headline} delay={0.35} />
+            </h2>
+          </div>
           {pair && data && (
-            <figure className="animate-fade-in">
+            <figure className="mt-4 animate-fade-in">
               <figcaption className="max-w-md px-10 text-muted-foreground">
                 {pair.years} yıl önce {formatWholeLira(data.amount)} ile {pair.nameA} yerine{' '}
                 {pair.nameB} alan bugün{' '}

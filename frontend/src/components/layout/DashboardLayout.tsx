@@ -194,14 +194,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             className={cn(
               'group relative flex animate-fade-in items-center rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
               collapsed && 'justify-center',
-              active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+              active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
             )}
           >
             {active && (
               <motion.span
                 layoutId={reduced ? undefined : `nav-active-${scope}`}
                 aria-hidden="true"
-                className="absolute inset-0 rounded-xl border border-primary/25 bg-primary/12"
+                className="absolute inset-0 rounded-xl bg-accent"
                 transition={{ type: 'spring', stiffness: 420, damping: 34 }}
               />
             )}
@@ -259,7 +259,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             'flex items-center rounded-xl border p-2 transition-colors',
             collapsed ? 'justify-center' : 'gap-3',
             isActiveRoute('/settings')
-              ? 'border-primary/25 bg-primary/12'
+              ? 'border-transparent bg-accent'
               : 'border-transparent hover:bg-accent'
           )}
         >
@@ -500,7 +500,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     'relative flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors active:scale-95',
-                    active ? 'text-primary' : 'text-muted-foreground'
+                    active ? 'text-foreground' : 'text-muted-foreground'
                   )}
                 >
                   <span className="relative flex h-7 w-12 items-center justify-center">
@@ -508,7 +508,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                       <motion.span
                         layoutId={reduced ? undefined : 'tab-active'}
                         aria-hidden="true"
-                        className="absolute inset-0 rounded-full bg-primary/15"
+                        className="absolute inset-0 rounded-full bg-accent"
                         transition={{
                           type: 'spring',
                           stiffness: 420,

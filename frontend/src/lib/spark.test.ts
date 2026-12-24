@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaPath, extentOf, linePath, sampleAt, sparkFor, toPoints } from './spark';
+import { extentOf, linePath, sampleAt, sparkFor, toPoints } from './spark';
 
 const box = { width: 100, height: 20, pad: 0 };
 
@@ -28,7 +28,6 @@ describe('toPoints', () => {
   it('has nothing to draw for a single close', () => {
     expect(toPoints([5], box)).toEqual([]);
     expect(linePath([])).toBe('');
-    expect(areaPath([], 20)).toBe('');
   });
 });
 

@@ -48,12 +48,6 @@ export function linePath(points: Array<[number, number]>): string {
     .join('');
 }
 
-export function areaPath(points: Array<[number, number]>, height: number): string {
-  if (points.length === 0) return '';
-  const last = points[points.length - 1];
-  return `${linePath(points)}L${last[0].toFixed(1)} ${height}L${points[0][0].toFixed(1)} ${height}Z`;
-}
-
 /** Closes for a symbol, whichever form ("THYAO", "THYAO.IS") was requested. */
 export function sparkFor(
   sparks: Record<string, number[]> | undefined,

@@ -86,15 +86,21 @@ cd frontend && npm run lint && npm run test && npm run build   # test = vitest r
   menu items are Title Case, body copy sentence case. Never
   `text-transform: capitalize` (`i → I`, not `İ`).
 - No "Ücretsiz" / price pitch in copy ("Hesap Oluştur", not "Ücretsiz Başla")
-  and no hand-typed figures in the landing previews: they read the hero's
-  demo query and the market overview (`components/landing/ProductPreviews.tsx`).
+  and no hand-typed figures on the landing or auth pages: they read
+  `useShowcase()` (`GET /api/compare`), the hero's demo query and the market overview.
+- Shared parts before new ones: `SymbolRow` (every list of shares: `columns`,
+  `actions`, spark), `SymbolMark`, `Panel`, `Segmented` (filters and ranges),
+  `SortMenu`, `RangeBar`, `TargetChart`, `Sparkline`/`DuelLine`, `PairCard`.
+- Compare legs come back per share in **TRY** with `startRate`/`endRate`; print a
+  leg's own-currency price through `legPrice` (`lib/compare.ts`), never `$` + the raw value.
+- Format with prettier `--single-quote --print-width 100 --trailing-comma es5`;
+  the repo has no config, so a bare `prettier --write` rewrites every quote.
 
 ## Motion
 
 - Primitives: `components/Motion.tsx` (`FadeIn`, `PageTransition`, `Reveal*`,
   `ScrollProgress`) and `components/fx/` (`SplitText`, `Magnetic`, `PointerAurora`,
-  `VelocityMarquee`, `ScrollHighlight`, `HorizontalScroll`, `RouteCurtain`,
-  `TopLoader`, …). Each renders plainly under `prefers-reduced-motion`;
+  `RouteCurtain`, `TopLoader`, …). Each renders plainly under `prefers-reduced-motion`;
   a new effect must too. Pointer effects are gated on `useFinePointer()`.
 - No custom cursor or cursor companion (owner rule, every project): the
   `CursorFollower` ring was removed in October 2026; don't bring it back.
@@ -106,10 +112,13 @@ cd frontend && npm run lint && npm run test && npm run build   # test = vitest r
   motion, 4 s failsafe. `motionStore.introDone` holds the hero until it lifts.
 - Loops only where they carry meaning (loaders, marquees, live dot) and must stop
   off-screen or under reduced motion.
+- Landing order: hero demo → `RaceSection` (pinned, scroll-drawn) → pairs →
+  `FeatureBento` → movers → `Receipt` → FAQ → CTA. The race writes to the DOM
+  through refs and moves by `transform` only; keep React and layout out of its frames.
 - Lenis (`useSmoothScroll`) is landing-only — never the app shell.
 - An entrance must end on `transform: none` / no `filter`, or it traps
   `position: fixed` children.
-- Pointer glow: add `data-spotlight` (`Card` and `StatCard` already do); CSS
+- Pointer glow: add `data-spotlight` (`Card` already does); CSS
   draws it, fed by one listener in `GlobalPointerFx`.
 
 ## Environment

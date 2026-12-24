@@ -8,6 +8,7 @@ import {
   formatDate,
   formatNumber,
   formatPercent,
+  formatQuantity,
   formatPercentValue,
   formatPrice,
   formatRelativeTime,
@@ -34,8 +35,10 @@ describe('formatSignedCurrency', () => {
     expect(formatSignedCurrency(-1234)).not.toBe(formatSignedCurrency(1234));
   });
 
-  it('treats zero as non-negative', () => {
-    expect(formatSignedCurrency(0)).toBe('+₺0,00');
+  it('shows no change without a sign, including what rounds to zero', () => {
+    expect(formatSignedCurrency(0)).toBe('₺0,00');
+    expect(formatSignedCurrency(-0.004)).toBe('₺0,00');
+    expect(formatSignedCurrency(-0.006)).toBe('−₺0,01');
   });
 });
 
@@ -144,5 +147,22 @@ describe('date helpers', () => {
     expect(formatRelativeTime(new Date('2026-08-20T11:59:50Z'), now)).toBe('Az önce');
     expect(formatRelativeTime(new Date('2026-08-20T11:30:00Z'), now)).toBe('30 dakika önce');
     expect(formatRelativeTime(new Date('2026-08-20T09:00:00Z'), now)).toBe('3 saat önce');
+  });
+});
+
+describe('formatQuantity', () => {
+  it('does not pad whole shares with decimals', () => {
+    expect(formatQuantity(5)).toBe('5');
+    expect(formatQuantity(1250)).toBe('1.250');
+    expect(formatQuantity(0.12345)).toBe('0,1235');
+  });
+});
+
+describe('formatPercent around zero', () => {
+  it('drops the sign once the shown digits are zero', () => {
+    expect(formatPercent(0)).toBe('%0,00');
+    expect(formatPercent(-0.004)).toBe('%0,00');
+    expect(formatPercent(0.4, 0)).toBe('%0');
+    expect(formatPercent(-0.01)).toBe('−%0,01');
   });
 });

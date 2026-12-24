@@ -1,3 +1,4 @@
+import { companyName } from '@/lib/symbols';
 import type {
   ClosedPosition,
   Investment,
@@ -5,7 +6,9 @@ import type {
   MarketOverview,
   MarketQuote,
   MarketState,
+  PortfolioHistory,
   PortfolioSummary,
+  Showcase,
   WatchlistItem,
 } from '@/types';
 
@@ -50,7 +53,7 @@ function normalizeInvestment(value: unknown, index: number): Investment {
   return {
     id: toStringValue(item.id, `holding-${index}`),
     symbol: toStringValue(item.symbol, ''),
-    symbolName: toStringValue(item.symbolName, '') || toStringValue(item.symbol, ''),
+    symbolName: companyName(toStringValue(item.symbol, ''), toStringValue(item.symbolName, '')),
     exchange: toStringValue(item.exchange, ''),
     quantity: toFiniteNumber(item.quantity),
     buyPrice: toFiniteNumber(item.buyPrice),
@@ -78,7 +81,7 @@ function normalizeClosedPosition(value: unknown, index: number): ClosedPosition 
   return {
     id: toStringValue(item.id, `closed-${index}`),
     symbol: toStringValue(item.symbol, ''),
-    symbolName: toStringValue(item.symbolName, '') || toStringValue(item.symbol, ''),
+    symbolName: companyName(toStringValue(item.symbol, ''), toStringValue(item.symbolName, '')),
     quantity: toFiniteNumber(item.quantity),
     buyPrice: toFiniteNumber(item.buyPrice),
     buyDate: toStringValue(item.buyDate, ''),
@@ -104,7 +107,7 @@ function normalizeMarketQuote(value: unknown, index: number): MarketQuote {
 
   return {
     symbol,
-    name: toStringValue(item.name, '') || symbol,
+    name: companyName(symbol, toStringValue(item.name, '')),
     exchange: toStringValue(item.exchange, ''),
     currency: normalizeCurrency(item.currency),
     category: normalizeCategory(item.category),
@@ -140,7 +143,10 @@ export function normalizePortfolioSummary(value: unknown): PortfolioSummary {
     realizedProfit: toFiniteNumber(data.realizedProfit),
     dailyChange: toFiniteNumber(data.dailyChange),
     dailyChangePercent: toFiniteNumber(data.dailyChangePercent),
-    totalInvestments: toFiniteNumber(data.totalInvestments, holdings.length + closedPositions.length),
+    totalInvestments: toFiniteNumber(
+      data.totalInvestments,
+      holdings.length + closedPositions.length
+    ),
     openInvestments: toFiniteNumber(data.openInvestments, holdings.length),
     closedInvestments: toFiniteNumber(data.closedInvestments, closedPositions.length),
     baseCurrency: normalizeCurrency(data.baseCurrency),
@@ -170,7 +176,7 @@ function normalizeWatchlistItem(value: unknown, index: number): WatchlistItem {
   return {
     id: toStringValue(item.id, `watch-${index}`),
     symbol,
-    symbolName: toStringValue(item.symbolName, '') || symbol,
+    symbolName: companyName(symbol, toStringValue(item.symbolName, '')),
     exchange: toStringValue(item.exchange, ''),
     currency: normalizeCurrency(item.currency),
     notes: toNullableString(item.notes),
@@ -191,4 +197,73 @@ function normalizeWatchlistItem(value: unknown, index: number): WatchlistItem {
 
 export function normalizeWatchlist(value: unknown): WatchlistItem[] {
   return Array.isArray(value) ? value.map(normalizeWatchlistItem) : [];
+}
+
+function toNumberList(value: unknown): number[] {
+  return Array.isArray(value) ? value.map((item) => toFiniteNumber(item)) : [];
+}
+
+export function normalizeSparks(value: unknown): Record<string, number[]> {
+  if (!isRecord(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).map(([symbol, closes]) => [
+      symbol.toUpperCase(),
+      toNumberList(closes).filter((close) => close > 0),
+    ])
+  );
+}
+
+export function normalizePortfolioHistory(value: unknown): PortfolioHistory {
+  const data = isRecord(value) ? value : {};
+  const points = (Array.isArray(data.points) ? data.points : []).filter(isRecord).map((point) => ({
+    date: toStringValue(point.date),
+    value: toFiniteNumber(point.value),
+    alt: isRecord(point.alt)
+      ? Object.fromEntries(
+          Object.entries(point.alt).map(([symbol, amount]) => [symbol, toFiniteNumber(amount)])
+        )
+      : {},
+  }));
+  const alternatives = (Array.isArray(data.alternatives) ? data.alternatives : [])
+    .filter(isRecord)
+    .map((item) => ({
+      symbol: toStringValue(item.symbol),
+      name: toStringValue(item.name),
+    }));
+
+  return { points, alternatives, missing: toFiniteNumber(data.missing) };
+}
+
+export function normalizeShowcase(value: unknown): Showcase {
+  const data = isRecord(value) ? value : {};
+  const race = isRecord(data.race) ? data.race : {};
+  const dates = Array.isArray(race.dates) ? race.dates.map((date) => toStringValue(date)) : [];
+
+  return {
+    amount: toFiniteNumber(data.amount, 10_000),
+    race: {
+      dates,
+      // A leg shorter than the calendar would draw against the wrong days.
+      assets: (Array.isArray(race.assets) ? race.assets : [])
+        .filter(isRecord)
+        .map((asset) => ({
+          symbol: toStringValue(asset.symbol),
+          name: toStringValue(asset.name),
+          values: toNumberList(asset.values),
+        }))
+        .filter((asset) => asset.values.length === dates.length && dates.length > 1),
+    },
+    pairs: (Array.isArray(data.pairs) ? data.pairs : [])
+      .filter(isRecord)
+      .map((pair) => ({
+        symbolA: toStringValue(pair.symbolA),
+        nameA: toStringValue(pair.nameA),
+        symbolB: toStringValue(pair.symbolB),
+        nameB: toStringValue(pair.nameB),
+        years: toFiniteNumber(pair.years),
+        valuesA: toNumberList(pair.valuesA),
+        valuesB: toNumberList(pair.valuesB),
+      }))
+      .filter((pair) => pair.valuesA.length > 1 && pair.valuesB.length > 1),
+  };
 }

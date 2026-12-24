@@ -58,6 +58,14 @@
     --glass-fill-opacity: 0.04;
     --glass-border-opacity: 0.08;
 
+    /* Monogram tiles: six quiet tones, none of them the loss red. */
+    --mark-1: 160 58% 56%;
+    --mark-2: 199 76% 62%;
+    --mark-3: 230 72% 74%;
+    --mark-4: 38 74% 62%;
+    --mark-5: 280 52% 74%;
+    --mark-6: 176 50% 54%;
+
     --radius: 1rem;
 
     /* Sticky header + market ticker. The hero subtracts this so it fills
@@ -115,6 +123,13 @@
     --border: 214 24% 88%;
     --input: 214 24% 88%;
     --ring: 160 84% 30%;
+
+    --mark-1: 160 74% 25%;
+    --mark-2: 201 86% 31%;
+    --mark-3: 232 48% 48%;
+    --mark-4: 32 84% 33%;
+    --mark-5: 280 42% 44%;
+    --mark-6: 178 72% 25%;
 
     --hairline: 12 24 34;
     --glass-fill: 12 24 34;
@@ -312,6 +327,45 @@
 
   [data-spotlight]:hover::after {
     opacity: 1;
+  }
+
+  .symbol-mark {
+    color: hsl(var(--mark));
+    background: linear-gradient(
+      150deg,
+      hsl(var(--mark) / 0.24),
+      hsl(var(--mark) / 0.09)
+    );
+    box-shadow: inset 0 0 0 1px hsl(var(--mark) / 0.2);
+  }
+
+  /*
+   * Small charts wipe in from the left once. A wipe rather than a dash
+   * offset: dashes are measured on screen once the stroke stops scaling, so
+   * the line would arrive in pieces.
+   */
+  .spark-in {
+    animation: spark-in 0.9s var(--ease-brand) backwards;
+  }
+
+  @keyframes spark-in {
+    from {
+      clip-path: inset(-10% 100% -10% 0);
+    }
+    to {
+      clip-path: inset(-10% 0 -10% 0);
+    }
+  }
+
+  /* Till receipt: the bottom edge is torn with a mask, so the paper keeps
+     its own colour in both themes. `drop-shadow` follows the teeth. */
+  .receipt {
+    --tooth: 14px;
+    border-radius: 14px 14px 0 0;
+    mask:
+      conic-gradient(from -45deg at bottom, transparent, black 1deg 89deg, transparent 90deg)
+        bottom / var(--tooth) calc(var(--tooth) / 2) repeat-x,
+      linear-gradient(black, black) top / 100% calc(100% - var(--tooth) / 2 + 0.5px) no-repeat;
   }
 
   /* Specular sweep on primary buttons. */

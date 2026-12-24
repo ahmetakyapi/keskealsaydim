@@ -33,17 +33,21 @@ describe('normalizePortfolioSummary', () => {
   });
 
   it('falls back to the symbol when the name is missing', () => {
-    const result = normalizePortfolioSummary({ holdings: [{ symbol: 'ASELS' }] });
-    expect(result.holdings[0].symbolName).toBe('ASELS');
+    const result = normalizePortfolioSummary({ holdings: [{ symbol: 'XYZ' }] });
+    expect(result.holdings[0].symbolName).toBe('XYZ');
   });
 
   it('defaults an unknown status to OPEN rather than passing it through', () => {
-    const result = normalizePortfolioSummary({ holdings: [{ status: 'WEIRD' }] });
+    const result = normalizePortfolioSummary({
+      holdings: [{ status: 'WEIRD' }],
+    });
     expect(result.holdings[0].status).toBe('OPEN');
   });
 
   it('keeps a declared foreign currency', () => {
-    const result = normalizePortfolioSummary({ holdings: [{ currency: 'usd' }] });
+    const result = normalizePortfolioSummary({
+      holdings: [{ currency: 'usd' }],
+    });
     expect(result.holdings[0].currency).toBe('USD');
   });
 
@@ -62,7 +66,9 @@ describe('normalizeMarketOverview', () => {
   });
 
   it('defaults an unrecognised category instead of leaking it into a filter', () => {
-    const result = normalizeMarketOverview({ quotes: [{ symbol: 'X', category: 'MOON' }] });
+    const result = normalizeMarketOverview({
+      quotes: [{ symbol: 'X', category: 'MOON' }],
+    });
     expect(result.quotes[0].category).toBe('BIST');
   });
 

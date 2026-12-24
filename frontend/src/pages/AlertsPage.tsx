@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ArrowDown, ArrowUp, BellPlus, BellRing, Pause, Play, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,8 +11,11 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { PageHeader } from '@/components/ui/page-header';
-import { ShimmerRow } from '@/components/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Panel } from '@/components/ui/panel';
+import { Segmented } from '@/components/ui/segmented';
+import { ShimmerBlock } from '@/components/ui/skeleton';
+import { SymbolMark } from '@/components/ui/symbol-mark';
+import { TargetChart } from '@/components/ui/target-chart';
 import {
   Dialog,
   DialogContent,
@@ -24,14 +27,27 @@ import {
 import { Money } from '@/components/ui/value';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { SymbolSearch } from '@/components/SymbolSearch';
-import { useAlerts, useCreateAlert, useDeleteAlert, useStockQuote, useUpdateAlert } from '@/hooks/useQueries';
+import {
+  useAlerts,
+  useCreateAlert,
+  useDeleteAlert,
+  useSparks,
+  useStockQuote,
+  useUpdateAlert,
+  useWatchlist,
+} from '@/hooks/useQueries';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { distanceToTarget } from '@/lib/alerts';
+import { sparkFor } from '@/lib/spark';
+import { baseSymbol, companyName, displaySymbol } from '@/lib/symbols';
 import { cn, formatDate, formatPercentValue, formatPrice, TODAY_ISO } from '@/lib/utils';
 import type { AlertDirection, AlertStatus, PriceAlert } from '@/types';
 
-const STATUS_META: Record<AlertStatus, { label: string; variant: 'default' | 'success' | 'neutral' | 'warning' }> = {
+const STATUS_META: Record<
+  AlertStatus,
+  { label: string; variant: 'default' | 'success' | 'neutral' | 'warning' }
+> = {
   ACTIVE: { label: 'Aktif', variant: 'default' },
   TRIGGERED: { label: 'Tetiklendi', variant: 'success' },
   CANCELLED: { label: 'İptal Edildi', variant: 'neutral' },
@@ -55,6 +71,20 @@ export default function AlertsPage() {
   const [pendingDelete, setPendingDelete] = useState<PriceAlert | null>(null);
 
   const alerts = useMemo(() => data?.content ?? [], [data]);
+  const { data: sparks } = useSparks(alerts.map((alert) => alert.symbol));
+
+  // Watched shares nobody is minding yet: one tap opens the form filled in.
+  const { data: watchlist } = useWatchlist();
+  const suggestions = useMemo(() => {
+    const guarded = new Set(
+      alerts.filter((alert) => alert.status === 'ACTIVE').map((alert) => baseSymbol(alert.symbol))
+    );
+    return (watchlist ?? []).filter((item) => !guarded.has(baseSymbol(item.symbol))).slice(0, 4);
+  }, [alerts, watchlist]);
+  const openFor = (symbol: string) => {
+    setSearchParams({ symbol }, { replace: true });
+    setFormOpen(true);
+  };
   const activeCount = alerts.filter((alert) => alert.status === 'ACTIVE').length;
   const triggeredCount = alerts.filter((alert) => alert.status === 'TRIGGERED').length;
 
@@ -83,7 +113,10 @@ export default function AlertsPage() {
   const toggleStatus = async (alert: PriceAlert) => {
     const nextStatus = alert.status === 'ACTIVE' ? 'CANCELLED' : 'ACTIVE';
     try {
-      await updateAlert.mutateAsync({ id: alert.id, data: { status: nextStatus } });
+      await updateAlert.mutateAsync({
+        id: alert.id,
+        data: { status: nextStatus },
+      });
       toast.success(nextStatus === 'ACTIVE' ? 'Alarm yeniden başlatıldı' : 'Alarm durduruldu');
     } catch (err) {
       toast.error(getApiErrorMessage(err));
@@ -94,7 +127,7 @@ export default function AlertsPage() {
     <div className="space-y-5">
       <PageHeader
         title="Fiyat Alarmları"
-        description="Bir hisse belirlediğiniz seviyeye ulaştığında bildirim alın. Alarmlar bu sayfayı her açtığınızda güncel fiyatla değerlendirilir."
+        description="Alarmlar uygulamayı açtığınızda güncel fiyatla denetlenir."
         actions={
           <Button onClick={() => setFormOpen(true)}>
             <BellPlus className="h-4 w-4" aria-hidden="true" />
@@ -103,20 +136,23 @@ export default function AlertsPage() {
         }
       />
 
-      <Tabs value={filter} onValueChange={(value) => setFilter(value as FilterValue)}>
-        <TabsList>
-          <TabsTrigger value="active">Aktif{activeCount > 0 ? ` (${activeCount})` : ''}</TabsTrigger>
-          <TabsTrigger value="triggered">
-            Tetiklenen{triggeredCount > 0 ? ` (${triggeredCount})` : ''}
-          </TabsTrigger>
-          <TabsTrigger value="all">Tümü</TabsTrigger>
-        </TabsList>
-      </Tabs>
+      {alerts.length > 0 && (
+        <Segmented<FilterValue>
+          label="Alarm durumu"
+          value={filter}
+          options={[
+            { value: 'active', label: `Aktif ${activeCount}` },
+            { value: 'triggered', label: `Tetiklenen ${triggeredCount}` },
+            { value: 'all', label: 'Tümü' },
+          ]}
+          onChange={setFilter}
+        />
+      )}
 
       {isLoading ? (
-        <div className="space-y-3">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 3 }, (_, index) => (
-            <ShimmerRow key={`alert-skeleton-${index}`} />
+            <ShimmerBlock key={index} className="h-64 w-full rounded-2xl" />
           ))}
         </div>
       ) : isError ? (
@@ -136,141 +172,55 @@ export default function AlertsPage() {
           />
         </Card>
       ) : (
-        <ul className="space-y-2">
-          {visibleAlerts.map((alert) => {
-            const statusMeta = STATUS_META[alert.status];
-            const DirectionIcon = alert.direction === 'ABOVE' ? ArrowUp : ArrowDown;
-            // Older API responses carry no currency; BIST is the default market.
-            const currency = alert.currency ?? 'TRY';
-            const distance = distanceToTarget(alert.currentPrice, alert.targetPrice, alert.direction);
-            const reached = distance?.reached ?? false;
-
-            return (
-              <li key={alert.id}>
-                <Card className="p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/stocks/${encodeURIComponent(alert.symbol)}`)}
-                          className="text-sm font-semibold text-foreground hover:text-primary"
-                        >
-                          {alert.symbol}
-                        </button>
-                        <Badge variant={statusMeta.variant} size="sm">
-                          {statusMeta.label}
-                        </Badge>
-                      </div>
-                      {/* The API falls back to the symbol when no name was
-                          supplied; repeating it reads as a rendering bug. */}
-                      {alert.symbolName !== alert.symbol && (
-                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                          {alert.symbolName}
-                        </p>
-                      )}
-
-                      <p className="mt-2 flex flex-wrap items-center gap-1.5 text-sm">
-                        <DirectionIcon
-                          className={cn(
-                            'h-4 w-4',
-                            alert.direction === 'ABOVE' ? 'text-success' : 'text-danger'
-                          )}
-                          aria-hidden="true"
-                        />
-                        <span className="text-muted-foreground">
-                          {alert.direction === 'ABOVE' ? 'Şu seviyenin üstünde:' : 'Şu seviyenin altında:'}
-                        </span>
-                        <Money value={alert.targetPrice} currency={currency} price className="font-medium" />
-                      </p>
-
-                      {alert.expiresAt && alert.status === 'ACTIVE' && (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          Son geçerlilik: {formatDate(alert.expiresAt)}
-                        </p>
-                      )}
-                      {alert.status === 'TRIGGERED' && alert.triggeredAt && (
-                        <p className="mt-1 text-xs text-success">
-                          {formatDate(alert.triggeredAt)} tarihinde tetiklendi
-                          {alert.triggeredPrice ? ` · ${formatPrice(alert.triggeredPrice, currency)}` : ''}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* On a phone this group wraps under the target: price on the
-                        left, controls on the right edge, rather than a narrow
-                        right-aligned block stranded mid-row. */}
-                    <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-end">
-                      <div className="text-left sm:text-right">
-                        <p className="text-xs text-muted-foreground">Güncel</p>
-                        {alert.currentPrice > 0 ? (
-                          <>
-                            <Money
-                              value={alert.currentPrice}
-                              currency={currency}
-                              price
-                              className="block text-sm font-semibold"
-                            />
-                            {alert.status === 'ACTIVE' && distance && (
-                              <span className="text-xs text-muted-foreground" data-numeric="">
-                                {distance.reached
-                                  ? 'Hedefe ulaştı'
-                                  : `Hedefe ${formatPercentValue(Math.abs(distance.movePercent), 1)} ${
-                                      distance.movePercent > 0 ? 'yükseliş' : 'düşüş'
-                                    } kaldı`}
-                              </span>
-                            )}
-                          </>
-                        ) : (
-                          <p className="text-sm text-muted-foreground">—</p>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-1">
-                        {(alert.status === 'ACTIVE' || alert.status === 'CANCELLED') && (
-                          // A square read as a checkbox; pause/play says what happens.
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                aria-label={alert.status === 'ACTIVE' ? 'Alarmı durdur' : 'Alarmı yeniden başlat'}
-                                onClick={() => void toggleStatus(alert)}
-                              >
-                                {alert.status === 'ACTIVE' ? (
-                                  <Pause className="h-4 w-4" />
-                                ) : (
-                                  <Play className="h-4 w-4" />
-                                )}
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              {alert.status === 'ACTIVE' ? 'Durdur' : 'Yeniden Başlat'}
-                            </TooltipContent>
-                          </Tooltip>
-                        )}
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`${alert.symbol} alarmını sil`}
-                          onClick={() => setPendingDelete(alert)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {alert.status === 'ACTIVE' && reached && (
-                    <p className="mt-3 rounded-lg bg-success/10 px-3 py-2 text-xs text-success">
-                      Hedef seviyeye ulaşıldı — bildirim oluşturuldu.
-                    </p>
-                  )}
-                </Card>
-              </li>
-            );
-          })}
+        // Two alerts share the row; a third column would stand empty.
+        <ul
+          className={cn('grid gap-4 md:grid-cols-2', visibleAlerts.length > 2 && 'xl:grid-cols-3')}
+        >
+          {visibleAlerts.map((alert) => (
+            <li key={alert.id}>
+              <AlertCard
+                alert={alert}
+                closes={sparkFor(sparks, alert.symbol)}
+                onToggle={() => void toggleStatus(alert)}
+                onDelete={() => setPendingDelete(alert)}
+              />
+            </li>
+          ))}
         </ul>
+      )}
+
+      {!isLoading && !isError && suggestions.length > 0 && (
+        <Panel title="Alarmı Olmayan İzledikleriniz">
+          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            {suggestions.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => openFor(item.symbol)}
+                  className="group flex w-full items-center gap-3 rounded-xl border border-border p-3 text-left transition-colors hover:border-primary/40 active:bg-accent"
+                >
+                  <SymbolMark symbol={item.symbol} size="sm" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold">{item.symbol}</span>
+                    {item.priceAvailable && (
+                      <Money
+                        value={item.price}
+                        currency={item.currency}
+                        price
+                        className="text-xs text-muted-foreground"
+                      />
+                    )}
+                  </span>
+                  <BellPlus
+                    className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-primary"
+                    aria-hidden="true"
+                  />
+                  <span className="sr-only">için alarm kur</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       )}
 
       <AlertFormDialog
@@ -309,6 +259,123 @@ export default function AlertsPage() {
   );
 }
 
+// ── Card ────────────────────────────────────────────────────────────────────
+
+function AlertCard({
+  alert,
+  closes,
+  onToggle,
+  onDelete,
+}: {
+  alert: PriceAlert;
+  closes?: number[];
+  onToggle: () => void;
+  onDelete: () => void;
+}) {
+  // Older API responses carry no currency; BIST is the default market.
+  const currency = alert.currency ?? 'TRY';
+  const active = alert.status === 'ACTIVE';
+  const distance = distanceToTarget(alert.currentPrice, alert.targetPrice, alert.direction);
+  const status = STATUS_META[alert.status];
+
+  return (
+    <Card className="flex h-full flex-col p-5">
+      <div className="flex items-start gap-3">
+        <Link
+          to={`/stocks/${encodeURIComponent(alert.symbol)}`}
+          className="group flex min-w-0 flex-1 items-center gap-3"
+        >
+          <SymbolMark symbol={alert.symbol} />
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold group-hover:text-primary">
+              {displaySymbol(alert.symbol)}
+            </span>
+            <span className="block truncate text-xs text-muted-foreground">
+              {companyName(alert.symbol, alert.symbolName)}
+            </span>
+          </span>
+        </Link>
+        {/* "Aktif" is the normal state and the filter already says it. */}
+        {!active && <Badge variant={status.variant}>{status.label}</Badge>}
+      </div>
+
+      <p className="mt-4 text-lg font-semibold leading-snug">
+        {formatPrice(alert.targetPrice, currency)}{' '}
+        {alert.direction === 'ABOVE' ? 'üstüne çıkınca' : 'altına inince'}
+      </p>
+
+      {alert.currentPrice > 0 && (
+        <TargetChart
+          values={closes}
+          price={alert.currentPrice}
+          target={alert.targetPrice}
+          className={cn('my-4 mr-1.5', !active && 'opacity-50')}
+        />
+      )}
+
+      <div className="mt-auto flex items-end justify-between gap-3 border-t border-border pt-4">
+        <p className="min-w-0 text-sm">
+          {alert.status === 'TRIGGERED' && alert.triggeredAt ? (
+            <>
+              <span className="block font-medium">{formatDate(alert.triggeredAt)}</span>
+              <span className="text-xs text-muted-foreground">
+                {alert.triggeredPrice
+                  ? `${formatPrice(alert.triggeredPrice, currency)} fiyatla tetiklendi`
+                  : 'tarihinde tetiklendi'}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="block font-medium" data-numeric="">
+                {alert.currentPrice > 0
+                  ? `Şimdi ${formatPrice(alert.currentPrice, currency)}`
+                  : 'Fiyat alınamadı'}
+              </span>
+              {distance && (
+                <span className="text-xs text-muted-foreground" data-numeric="">
+                  {distance.reached
+                    ? 'Hedefe ulaştı'
+                    : `${formatPercentValue(Math.abs(distance.movePercent), 1)} ${
+                        distance.movePercent > 0 ? 'yükselmesi' : 'düşmesi'
+                      } gerekiyor`}
+                  {active && alert.expiresAt && `, son gün ${formatDate(alert.expiresAt)}`}
+                </span>
+              )}
+            </>
+          )}
+        </p>
+
+        <div className="-mb-1 -mr-2 flex shrink-0 items-center">
+          {(active || alert.status === 'CANCELLED') && (
+            // A square read as a checkbox; pause/play says what happens.
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={active ? 'Alarmı durdur' : 'Alarmı yeniden başlat'}
+                  onClick={onToggle}
+                >
+                  {active ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{active ? 'Durdur' : 'Yeniden Başlat'}</TooltipContent>
+            </Tooltip>
+          )}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`${alert.symbol} alarmını sil`}
+            onClick={onDelete}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 // ── Create form ─────────────────────────────────────────────────────────────
 
 interface AlertFormValues {
@@ -334,6 +401,9 @@ function AlertFormDialog({
 }) {
   const [symbol, setSymbol] = useState(initialSymbol);
   const [symbolName, setSymbolName] = useState('');
+  useEffect(() => {
+    if (open) setSymbol(initialSymbol);
+  }, [open, initialSymbol]);
   const [direction, setDirection] = useState<AlertDirection>('ABOVE');
   const [targetPrice, setTargetPrice] = useState('');
   const [expiresAt, setExpiresAt] = useState('');
@@ -357,8 +427,10 @@ function AlertFormDialog({
     const nextErrors: Record<string, string> = {};
     if (!symbol) nextErrors.symbol = 'Bir hisse seçin';
     const price = Number(targetPrice.replace(',', '.'));
-    if (!Number.isFinite(price) || price <= 0) nextErrors.targetPrice = 'Geçerli bir hedef fiyat girin';
-    if (expiresAt && expiresAt <= TODAY_ISO()) nextErrors.expiresAt = 'Bitiş tarihi gelecekte olmalı';
+    if (!Number.isFinite(price) || price <= 0)
+      nextErrors.targetPrice = 'Geçerli bir hedef fiyat girin';
+    if (expiresAt && expiresAt <= TODAY_ISO())
+      nextErrors.expiresAt = 'Bitiş tarihi gelecekte olmalı';
 
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;

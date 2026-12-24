@@ -6,7 +6,6 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  Copy,
   GitCompare,
   History,
   Save,
@@ -15,8 +14,10 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
+import { Panel } from '@/components/ui/panel';
+import { Segmented } from '@/components/ui/segmented';
+import { SymbolMark } from '@/components/ui/symbol-mark';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -24,7 +25,6 @@ import { ErrorState } from '@/components/ui/error-state';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { PageHeader } from '@/components/ui/page-header';
 import { ShimmerBlock, ShimmerRow } from '@/components/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Dialog,
   DialogContent,
@@ -33,13 +33,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Money } from '@/components/ui/value';
 import { SymbolSearch } from '@/components/SymbolSearch';
+import { PairCard } from '@/components/compare/PairCard';
 import { CompareResultView } from '@/components/compare/CompareResultView';
 import {
   useCompare,
   useCompareHistory,
   useDeleteScenario,
+  useShowcase,
   useUpdateScenario,
 } from '@/hooks/useQueries';
 import { useAuthStore } from '@/stores/authStore';
@@ -49,6 +50,7 @@ import {
   cn,
   formatDate,
   formatNumber,
+  formatWholeLira,
   subtractMonths,
   subtractYears,
   toISODate,
@@ -78,7 +80,9 @@ interface FormState {
 
 function presetStart(months: number): string {
   const today = new Date();
-  return toISODate(months >= 12 ? subtractYears(today, months / 12) : subtractMonths(today, months));
+  return toISODate(
+    months >= 12 ? subtractYears(today, months / 12) : subtractMonths(today, months)
+  );
 }
 
 export default function ComparePage() {
@@ -143,7 +147,8 @@ export default function ComparePage() {
 
     const amount = Number(form.amount.replace(/\./g, '').replace(',', '.'));
     if (!Number.isFinite(amount) || amount <= 0) {
-      next.amount = form.amountType === 'MONEY' ? 'Geçerli bir tutar girin' : 'Geçerli bir adet girin';
+      next.amount =
+        form.amountType === 'MONEY' ? 'Geçerli bir tutar girin' : 'Geçerli bir adet girin';
     }
 
     setErrors(next);
@@ -211,6 +216,40 @@ export default function ComparePage() {
     return () => window.clearTimeout(timer);
   }, []);
 
+  // Quick picks compute straight away; the effect waits for the form state
+  // they just set.
+  const [rerun, setRerun] = useState(0);
+  useEffect(() => {
+    if (rerun > 0) void runCompareRef.current();
+  }, [rerun]);
+
+  // The dashboard links straight to the saved list.
+  const wantsHistory = searchParams.get('tab') === 'gecmis';
+  useEffect(() => {
+    if (wantsHistory) document.getElementById('gecmis')?.scrollIntoView({ block: 'start' });
+  }, [wantsHistory]);
+
+  const applyPeriod = (months: number) => {
+    setField('startDate', presetStart(months));
+    setField('endDate', TODAY_ISO());
+    if (result) setRerun((current) => current + 1);
+  };
+
+  const openPair = (a: string, b: string, years: number) => {
+    setForm((current) => ({
+      ...current,
+      symbolA: a,
+      symbolAName: '',
+      symbolB: b,
+      symbolBName: '',
+      startDate: presetStart(years * 12),
+      endDate: TODAY_ISO(),
+    }));
+    setErrors({});
+    setRerun((current) => current + 1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleSwap = () => {
     setForm((current) => ({
       ...current,
@@ -233,7 +272,7 @@ export default function ComparePage() {
       window.setTimeout(() => setCopied(false), 2000);
       toast.success('Bağlantı kopyalandı');
     } catch {
-      toast.error('Bağlantı kopyalanamadı, elle seçip kopyalayabilirsiniz.');
+      toast.error('Bağlantı kopyalanamadı', { description: shareUrl });
     }
   };
 
@@ -265,9 +304,7 @@ export default function ComparePage() {
       title: scenario.title ?? undefined,
       result: scenario.result,
     });
-    setShareUrl(
-      scenario.shareToken ? `${window.location.origin}/s/${scenario.shareToken}` : null
-    );
+    setShareUrl(scenario.shareToken ? `${window.location.origin}/s/${scenario.shareToken}` : null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -275,7 +312,7 @@ export default function ComparePage() {
     <div className="space-y-5">
       <PageHeader
         title="Karşılaştır"
-        description="İki hisseyi geçmişe dönük karşılaştırın: aynı parayı diğerine koysaydınız bugün ne olurdu?"
+        description="Aynı parayı diğer hisseye koysaydınız ne olurdu?"
       />
 
       <Card>
@@ -334,8 +371,8 @@ export default function ComparePage() {
             Yer Değiştir
           </Button>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-[1fr_1fr_1.4fr_auto] lg:items-start">
+            <div className="col-span-2 sm:col-span-1">
               <Label htmlFor="compare-start">Başlangıç Tarihi</Label>
               <Input
                 id="compare-start"
@@ -349,7 +386,7 @@ export default function ComparePage() {
               />
             </div>
 
-            <div>
+            <div className="col-span-2 sm:col-span-1">
               <Label htmlFor="compare-end">Bitiş Tarihi</Label>
               <Input
                 id="compare-end"
@@ -363,103 +400,59 @@ export default function ComparePage() {
               />
             </div>
 
-            <div>
+            <div className="col-span-2 lg:col-span-1">
               <Label htmlFor="compare-amount">
-                {form.amountType === 'MONEY' ? 'Yatırım Tutarı (₺)' : 'Adet'}
+                {form.amountType === 'MONEY' ? 'Yatırım Tutarı (₺)' : 'Hisse Adedi'}
               </Label>
-              <Input
-                id="compare-amount"
-                inputMode="decimal"
-                value={form.amount}
-                onChange={(event) => setField('amount', event.target.value)}
-                error={errors.amount}
-                className="mt-1.5"
-              />
+              <div className="mt-1.5 flex items-start gap-2">
+                <Input
+                  id="compare-amount"
+                  inputMode="decimal"
+                  value={form.amount}
+                  onChange={(event) => setField('amount', event.target.value)}
+                  error={errors.amount}
+                />
+                <Segmented<AmountType>
+                  label="Hesaplama birimi"
+                  value={form.amountType}
+                  options={[
+                    { value: 'MONEY', label: 'Tutar' },
+                    { value: 'QUANTITY', label: 'Adet' },
+                  ]}
+                  onChange={(value) => setField('amountType', value)}
+                  className="shrink-0 overflow-visible"
+                />
+              </div>
             </div>
 
-            <div>
-              <Label htmlFor="compare-amount-type">Hesaplama</Label>
-              <Tabs
-                value={form.amountType}
-                onValueChange={(value) => setField('amountType', value as AmountType)}
-                className="mt-1.5"
-              >
-                <TabsList id="compare-amount-type" className="w-full">
-                  <TabsTrigger value="MONEY">Tutar</TabsTrigger>
-                  <TabsTrigger value="QUANTITY">Adet</TabsTrigger>
-                </TabsList>
-              </Tabs>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-muted-foreground">Hızlı seçim:</span>
-            {PRESETS.map((preset) => (
-              <Button
-                key={preset.label}
-                type="button"
-                variant={activePreset === preset.months ? 'secondary' : 'outline'}
-                size="sm"
-                onClick={() => {
-                  setField('startDate', presetStart(preset.months));
-                  setField('endDate', TODAY_ISO());
-                }}
-              >
-                {preset.label}
-              </Button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap gap-2 border-t border-border pt-4">
-            <Button onClick={() => void runCompare()} loading={compare.isPending}>
-              <GitCompare className="h-4 w-4" aria-hidden="true" />
+            <Button
+              onClick={() => void runCompare()}
+              loading={compare.isPending}
+              className="col-span-2 lg:col-span-1 lg:mt-[1.625rem]"
+            >
+              {!compare.isPending && <GitCompare className="h-4 w-4" aria-hidden="true" />}
               Karşılaştır
             </Button>
-
-            {result && isAuthenticated && !result.scenarioId && (
-              <Button variant="outline" onClick={() => setSaveOpen(true)}>
-                <Save className="h-4 w-4" aria-hidden="true" />
-                Senaryoyu Kaydet
-              </Button>
-            )}
-
-            {shareUrl && (
-              <Button variant="outline" onClick={() => void handleCopyShare()}>
-                {copied ? (
-                  <Check className="h-4 w-4 text-success" aria-hidden="true" />
-                ) : (
-                  <Share2 className="h-4 w-4" aria-hidden="true" />
-                )}
-                {copied ? 'Kopyalandı' : 'Paylaşım Bağlantısı'}
-              </Button>
-            )}
           </div>
 
-          {shareUrl && (
-            <div className="flex items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2">
-              <code className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{shareUrl}</code>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => void handleCopyShare()}
-                aria-label="Bağlantıyı kopyala"
-              >
-                <Copy className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          )}
+          <Segmented
+            label="Hazır dönemler"
+            value={activePreset}
+            options={PRESETS.map((preset) => ({
+              value: preset.months,
+              label: preset.label,
+            }))}
+            onChange={applyPeriod}
+          />
         </CardContent>
       </Card>
 
       {compare.isPending && (
         <Card>
-          <CardContent className="space-y-4 pt-6">
-            <ShimmerBlock className="h-24 w-full rounded-xl" />
-            <div className="grid gap-4 md:grid-cols-2">
-              <ShimmerBlock className="h-56 w-full rounded-xl" />
-              <ShimmerBlock className="h-56 w-full rounded-xl" />
-            </div>
-            <ShimmerBlock className="h-[320px] w-full rounded-xl" />
+          <CardContent className="space-y-5 pt-6">
+            <ShimmerBlock className="h-16 w-2/3 rounded-xl" />
+            <ShimmerBlock className="h-20 w-full rounded-xl" />
+            <ShimmerBlock className="h-[20rem] w-full rounded-xl" />
           </CardContent>
         </Card>
       )}
@@ -475,29 +468,74 @@ export default function ComparePage() {
           amount={result.amount}
           amountType={result.amountType}
           result={result.result}
+          actions={
+            <>
+              {isAuthenticated && !result.scenarioId && (
+                <Button variant="outline" onClick={() => setSaveOpen(true)}>
+                  <Save className="h-4 w-4" aria-hidden="true" />
+                  Kaydet ve Paylaş
+                </Button>
+              )}
+              {shareUrl && (
+                <Button variant="outline" onClick={() => void handleCopyShare()}>
+                  {copied ? (
+                    <Check className="h-4 w-4 text-success" aria-hidden="true" />
+                  ) : (
+                    <Share2 className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  {copied ? 'Kopyalandı' : 'Bağlantıyı Kopyala'}
+                </Button>
+              )}
+            </>
+          }
         />
       )}
 
-      {!compare.isPending && !result && (
-        <Card>
-          <EmptyState
-            icon={GitCompare}
-            title="Karşılaştırmaya Hazır"
-            description="İki hisse ve bir tarih aralığı seçin; aynı parayı diğerine koysaydınız bugün ne olacağını hesaplayalım."
-          />
-        </Card>
-      )}
+      {!compare.isPending && !result && <PairIdeas onPick={openPair} />}
 
       {isAuthenticated && <ScenarioHistory onLoad={loadScenario} />}
 
       <SaveScenarioDialog
         open={saveOpen}
         onOpenChange={setSaveOpen}
-        defaultTitle={result ? `${result.symbolA} - ${result.symbolB}` : ''}
+        defaultTitle={result ? scenarioTitle(result) : ''}
         submitting={compare.isPending}
         onSubmit={(title) => runCompare({ save: true, title })}
       />
     </div>
+  );
+}
+
+/** "GARAN yerine SISE" reads as the question the scenario asked. */
+function scenarioTitle(item: { title?: string | null; symbolA: string; symbolB: string }): string {
+  return item.title || `${item.symbolA} yerine ${item.symbolB}`;
+}
+
+/** Before the first run: real pairs to open instead of an empty card. */
+function PairIdeas({ onPick }: { onPick: (a: string, b: string, years: number) => void }) {
+  const showcase = useShowcase();
+  if (showcase.isError) return null;
+
+  return (
+    <section>
+      <h2 className="display-sm mb-4 text-lg">Bir Örnekle Başlayın</h2>
+      {/* Three are enough on a phone; the saved list sits right below. */}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 max-md:[&>*:nth-child(n+4)]:hidden">
+        {showcase.data
+          ? showcase.data.pairs.map((pair) => (
+              <PairCard
+                key={`${pair.symbolA}-${pair.symbolB}`}
+                pair={pair}
+                amount={showcase.data.amount}
+                hint="Bu ikiliyi karşılaştır"
+                onPick={() => onPick(pair.symbolA, pair.symbolB, pair.years)}
+              />
+            ))
+          : Array.from({ length: 6 }, (_, index) => (
+              <ShimmerBlock key={index} className="h-72 w-full rounded-3xl" />
+            ))}
+      </div>
+    </section>
   );
 }
 
@@ -531,30 +569,24 @@ function ScenarioHistory({ onLoad }: { onLoad: (scenario: SavedScenario) => void
   };
 
   return (
-    <Card>
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
-        <CardTitle className="flex items-center gap-2">
-          <History className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          Kayıtlı Senaryolarım
-        </CardTitle>
-
-        <Tabs
-          value={favoritesOnly ? 'favorites' : 'all'}
-          onValueChange={(value) => {
-            setFavoritesOnly(value === 'favorites');
-            setPage(0);
-          }}
-        >
-          <TabsList>
-            <TabsTrigger value="all">Tümü</TabsTrigger>
-            <TabsTrigger value="favorites">
-              Favoriler{data?.favoriteCount ? ` (${data.favoriteCount})` : ''}
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-      </CardHeader>
-
-      <CardContent>
+    <div id="gecmis" className="scroll-mt-24">
+      <Panel
+        title="Kayıtlı Senaryolarım"
+        actions={
+          <Segmented
+            label="Senaryo filtresi"
+            value={favoritesOnly ? 'favorites' : 'all'}
+            options={[
+              { value: 'all', label: 'Tümü' },
+              { value: 'favorites', label: 'Favoriler' },
+            ]}
+            onChange={(value) => {
+              setFavoritesOnly(value === 'favorites');
+              setPage(0);
+            }}
+          />
+        }
+      >
         {isLoading ? (
           <div className="space-y-3">
             {Array.from({ length: 3 }, (_, index) => (
@@ -568,75 +600,75 @@ function ScenarioHistory({ onLoad }: { onLoad: (scenario: SavedScenario) => void
             icon={History}
             compact
             title={favoritesOnly ? 'Favori senaryonuz yok' : 'Henüz senaryo kaydetmediniz'}
-            description="Bir karşılaştırma yapıp “Senaryoyu Kaydet” dediğinizde burada birikir ve paylaşabilirsiniz."
+            description="Bir karşılaştırma yapıp kaydettiğinizde burada birikir, bağlantısını paylaşabilirsiniz."
           />
         ) : (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-border">
             {scenarios.map((scenario) => {
-              const winnerIsB = scenario.result.difference.winnerSymbol === 'B';
-              const winner = winnerIsB ? scenario.symbolB : scenario.symbolA;
-              const gap = Math.abs(scenario.result.difference.percentagePoints);
+              const { symbolA: legA, symbolB: legB, difference } = scenario.result;
+              const winnerIsB = difference.winnerSymbol === 'B';
 
               return (
-                <li key={scenario.id}>
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3 transition-colors hover:border-primary/40">
-                    <button
-                      type="button"
-                      onClick={() => onLoad(scenario)}
-                      className="min-w-0 flex-1 text-left"
-                    >
-                      <p className="truncate text-sm font-medium">
-                        {scenario.title || `${scenario.symbolA} - ${scenario.symbolB}`}
-                      </p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {formatDate(scenario.startDate)} →{' '}
-                        {scenario.endDate ? formatDate(scenario.endDate) : 'bugün'} ·{' '}
-                        <Money value={scenario.amount} />
-                      </p>
-                    </button>
-
-                    <div className="flex items-center gap-3">
-                      <div className="text-right">
-                        <Badge variant={winnerIsB ? 'danger' : 'success'} size="sm">
-                          {winner} önde
-                        </Badge>
-                        <p className="mt-1 text-xs text-muted-foreground" data-numeric="">
-                          {formatNumber(gap)} puan
-                        </p>
-                      </div>
-
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={
-                          scenario.isFavorite ? 'Favorilerden çıkar' : 'Favorilere ekle'
-                        }
-                        aria-pressed={scenario.isFavorite}
-                        onClick={() =>
-                          updateScenario.mutate({
-                            id: scenario.id,
-                            data: { isFavorite: !scenario.isFavorite },
-                          })
-                        }
+                <li key={scenario.id} className="flex items-center gap-1 py-1">
+                  <button
+                    type="button"
+                    onClick={() => onLoad(scenario)}
+                    className="-ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-accent/60 active:bg-accent"
+                  >
+                    <span className="hidden shrink-0 -space-x-2 sm:flex" aria-hidden="true">
+                      <SymbolMark symbol={scenario.symbolA} />
+                      <SymbolMark symbol={scenario.symbolB} className="ring-2 ring-card" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">
+                        {scenarioTitle(scenario)}
+                      </span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {formatDate(scenario.startDate)}
+                        {scenario.amountType === 'MONEY'
+                          ? `, ${formatWholeLira(scenario.amount)}`
+                          : `, ${formatNumber(scenario.amount, 0)} adet`}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span
+                        className={cn(
+                          'block text-sm font-semibold',
+                          winnerIsB ? 'text-secondary' : 'text-primary'
+                        )}
                       >
-                        <Star
-                          className={cn(
-                            'h-4 w-4',
-                            scenario.isFavorite && 'fill-warning text-warning'
-                          )}
-                        />
-                      </Button>
+                        {winnerIsB ? scenario.symbolB : scenario.symbolA} önde
+                      </span>
+                      <span className="block text-xs text-muted-foreground" data-numeric="">
+                        {formatWholeLira(Math.abs(legB.endValue - legA.endValue))} fark
+                      </span>
+                    </span>
+                  </button>
 
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label="Senaryoyu sil"
-                        onClick={() => setPendingDelete(scenario)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={scenario.isFavorite ? 'Favorilerden çıkar' : 'Favorilere ekle'}
+                    aria-pressed={scenario.isFavorite}
+                    onClick={() =>
+                      updateScenario.mutate({
+                        id: scenario.id,
+                        data: { isFavorite: !scenario.isFavorite },
+                      })
+                    }
+                  >
+                    <Star
+                      className={cn('h-4 w-4', scenario.isFavorite && 'fill-warning text-warning')}
+                    />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`${scenarioTitle(scenario)} senaryosunu sil`}
+                    onClick={() => setPendingDelete(scenario)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                 </li>
               );
             })}
@@ -668,7 +700,7 @@ function ScenarioHistory({ onLoad }: { onLoad: (scenario: SavedScenario) => void
             </Button>
           </nav>
         )}
-      </CardContent>
+      </Panel>
 
       <ConfirmDialog
         open={pendingDelete !== null}
@@ -676,7 +708,7 @@ function ScenarioHistory({ onLoad }: { onLoad: (scenario: SavedScenario) => void
         title="Senaryo silinsin mi?"
         description={
           pendingDelete
-            ? `“${pendingDelete.title || `${pendingDelete.symbolA} - ${pendingDelete.symbolB}`}” kalıcı olarak silinecek. Varsa paylaşım bağlantısı da çalışmayı bırakır.`
+            ? `“${scenarioTitle(pendingDelete)}” kalıcı olarak silinecek. Varsa paylaşım bağlantısı da çalışmayı bırakır.`
             : ''
         }
         confirmLabel="Sil"
@@ -684,7 +716,7 @@ function ScenarioHistory({ onLoad }: { onLoad: (scenario: SavedScenario) => void
         loading={deleteScenario.isPending}
         onConfirm={handleDelete}
       />
-    </Card>
+    </div>
   );
 }
 

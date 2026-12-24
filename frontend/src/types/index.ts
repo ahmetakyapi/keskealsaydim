@@ -124,15 +124,19 @@ export interface CompareRequest {
 }
 
 export interface SymbolCompareResult {
+  /** Per share in TRY, whatever `currency` says. */
   startPrice: number;
   endPrice: number;
+  /** Rate each price was converted with; absent on older saved scenarios. */
+  startRate?: number;
+  endRate?: number;
   changePercent: number;
   quantity: number;
   startValue: number;
   endValue: number;
   profit: number;
   profitPercent: number;
-  /** Currency the instrument trades in; values above are converted to TRY. */
+  /** Currency the instrument trades in. */
   currency: string;
   maxDrawdown: number;
   bestValue: number;
@@ -229,6 +233,29 @@ export interface SharedScenario {
   createdAt: string;
 }
 
+/** The landing page's precomputed scenarios. All values in TRY. */
+export interface ShowcasePair {
+  symbolA: string;
+  nameA: string;
+  symbolB: string;
+  nameB: string;
+  years: number;
+  valuesA: number[];
+  valuesB: number[];
+}
+
+export interface ShowcaseAsset {
+  symbol: string;
+  name: string;
+  values: number[];
+}
+
+export interface Showcase {
+  amount: number;
+  race: { dates: string[]; assets: ShowcaseAsset[] };
+  pairs: ShowcasePair[];
+}
+
 // ── Portfolio ───────────────────────────────────────────────────────────────
 
 export type InvestmentStatus = 'OPEN' | 'CLOSED' | 'PARTIAL';
@@ -288,6 +315,20 @@ export interface PortfolioSummary {
   openInvestments: number;
   closedInvestments: number;
   baseCurrency: string;
+}
+
+export interface PortfolioHistoryPoint {
+  date: string;
+  value: number;
+  /** The same purchases on the same days, put into each alternative instead. */
+  alt: Record<string, number>;
+}
+
+export interface PortfolioHistory {
+  points: PortfolioHistoryPoint[];
+  alternatives: Array<{ symbol: string; name: string }>;
+  /** Holdings left out because their price history could not be fetched. */
+  missing: number;
 }
 
 export interface AddInvestmentRequest {
@@ -396,11 +437,7 @@ export interface MarketOverview {
 // ── Notifications ───────────────────────────────────────────────────────────
 
 export type NotificationType =
-  | 'PRICE_ALERT'
-  | 'PORTFOLIO_UPDATE'
-  | 'NEWS'
-  | 'SYSTEM'
-  | 'COMPARISON_RESULT';
+  'PRICE_ALERT' | 'PORTFOLIO_UPDATE' | 'NEWS' | 'SYSTEM' | 'COMPARISON_RESULT';
 
 export interface AppNotification {
   id: string;

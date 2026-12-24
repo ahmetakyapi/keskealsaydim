@@ -32,6 +32,10 @@ const MARKET_REFETCH_MS = 120_000;
 
 export const queryKeys = {
   portfolio: ['portfolio'] as const,
+  // Under the same root, so every portfolio write refreshes the chart too.
+  portfolioHistory: ['portfolio', 'history'] as const,
+  showcase: ['showcase'] as const,
+  sparks: (symbols: string) => ['sparks', symbols] as const,
   market: ['market-overview'] as const,
   watchlist: ['watchlist'] as const,
   userProfile: ['user-profile'] as const,
@@ -61,6 +65,47 @@ export function usePortfolio() {
     staleTime: 30_000,
     refetchInterval: LIVE_REFETCH_MS,
     refetchOnWindowFocus: true,
+  });
+}
+
+export function usePortfolioHistory(enabled = true) {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+
+  return useQuery({
+    queryKey: queryKeys.portfolioHistory,
+    queryFn: () => portfolioService.getHistory(),
+    enabled: isAuthenticated && enabled,
+    staleTime: 10 * 60_000,
+  });
+}
+
+/**
+ * Mini-chart closes for a whole list. One request per screen, keyed by the
+ * sorted symbols; look values up with `sparkFor`.
+ */
+export function useSparks(symbols: string[]) {
+  const key = [...new Set(symbols.map((symbol) => symbol.trim().toUpperCase()))]
+    .filter(Boolean)
+    .sort()
+    .slice(0, 60)
+    .join(',');
+
+  return useQuery({
+    queryKey: queryKeys.sparks(key),
+    queryFn: () => stockService.getSparks(key.split(',')),
+    enabled: key.length > 0,
+    staleTime: 30 * 60_000,
+    placeholderData: (previous) => previous,
+  });
+}
+
+/** The landing page's precomputed scenarios. */
+export function useShowcase() {
+  return useQuery({
+    queryKey: queryKeys.showcase,
+    queryFn: () => compareService.getShowcase(),
+    staleTime: 60 * 60_000,
+    retry: 1,
   });
 }
 
@@ -369,7 +414,9 @@ export function useCompare() {
     mutationFn: (data: CompareRequest) => compareService.compare(data),
     onSuccess: (_result, variables) => {
       if (variables.saveScenario) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.compareHistoryRoot });
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.compareHistoryRoot,
+        });
       }
     },
   });

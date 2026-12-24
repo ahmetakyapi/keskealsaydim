@@ -1,7 +1,8 @@
 import api from './api';
-import { normalizePortfolioSummary } from '@/lib/api-normalizers';
+import { normalizePortfolioHistory, normalizePortfolioSummary } from '@/lib/api-normalizers';
 import type {
   AddInvestmentRequest,
+  PortfolioHistory,
   PortfolioSummary,
   SellInvestmentRequest,
   SellInvestmentResponse,
@@ -14,12 +15,27 @@ const PORTFOLIO_TIMEOUT_MS = 20000;
 
 export const portfolioService = {
   async getPortfolio(): Promise<PortfolioSummary> {
-    const res = await api.get<PortfolioSummary>('/portfolio', { timeout: PORTFOLIO_TIMEOUT_MS });
+    const res = await api.get<PortfolioSummary>('/portfolio', {
+      timeout: PORTFOLIO_TIMEOUT_MS,
+    });
     return normalizePortfolioSummary(res.data);
   },
 
-  async addInvestment(data: AddInvestmentRequest): Promise<{ id: string; symbol: string; currency: string }> {
-    const res = await api.post<{ id: string; symbol: string; currency: string }>('/portfolio', data);
+  async getHistory(): Promise<PortfolioHistory> {
+    const res = await api.get<PortfolioHistory>('/portfolio/history', {
+      timeout: PORTFOLIO_TIMEOUT_MS,
+    });
+    return normalizePortfolioHistory(res.data);
+  },
+
+  async addInvestment(
+    data: AddInvestmentRequest
+  ): Promise<{ id: string; symbol: string; currency: string }> {
+    const res = await api.post<{
+      id: string;
+      symbol: string;
+      currency: string;
+    }>('/portfolio', data);
     return res.data;
   },
 

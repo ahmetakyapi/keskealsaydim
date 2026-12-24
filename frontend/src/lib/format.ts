@@ -26,6 +26,21 @@ function toFinite(value: unknown, fallback = 0): number {
   return Number.isFinite(numeric) ? numeric : fallback;
 }
 
+/**
+ * Building an Intl formatter costs far more than using one, and the landing
+ * race formats five amounts on every scroll frame. One per option set is kept.
+ */
+const formatters = new Map<string, Intl.NumberFormat>();
+function numberFormat(options: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const key = JSON.stringify(options);
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat('tr-TR', options);
+    formatters.set(key, formatter);
+  }
+  return formatter;
+}
+
 export function currencySymbol(currency = BASE_CURRENCY): string {
   return CURRENCY_SYMBOLS[currency.toUpperCase()] ?? currency.toUpperCase();
 }
@@ -41,7 +56,7 @@ export function formatCurrency(value: number, currency = BASE_CURRENCY): string 
   }
 
   try {
-    return new Intl.NumberFormat('tr-TR', {
+    return numberFormat({
       style: 'currency',
       currency: code,
       minimumFractionDigits: 2,
@@ -52,21 +67,33 @@ export function formatCurrency(value: number, currency = BASE_CURRENCY): string 
   }
 }
 
+/** Rounded lira for headlines, where kuruş is noise: "₺10.000". */
+export function formatWholeLira(value: number): string {
+  return formatCurrency(Math.round(value)).replace(/,00$/, '');
+}
+
 /**
  * Money with an explicit sign in front of the symbol. Use for profit/loss,
  * daily change and any figure whose direction matters.
  */
 export function formatSignedCurrency(value: number, currency = BASE_CURRENCY): string {
   const safe = toFinite(value);
+  // "+₺0,00" claims a gain that is not there.
+  if (Math.abs(safe) < 0.005) return formatCurrency(0, currency);
   const sign = safe < 0 ? '−' : '+';
   return `${sign}${formatCurrency(Math.abs(safe), currency)}`;
 }
 
 export function formatNumber(value: number, decimals = 2): string {
-  return new Intl.NumberFormat('tr-TR', {
+  return numberFormat({
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(toFinite(value));
+}
+
+/** A share count: whole numbers stay whole, fractions keep what they need. */
+export function formatQuantity(value: number): string {
+  return numberFormat({ maximumFractionDigits: 4 }).format(toFinite(value));
 }
 
 /** Share prices need more precision than money totals for penny stocks. */
@@ -80,7 +107,7 @@ export function formatPrice(value: number, currency = BASE_CURRENCY): string {
   }
 
   try {
-    return new Intl.NumberFormat('tr-TR', {
+    return numberFormat({
       style: 'currency',
       currency: code,
       minimumFractionDigits: decimals,
@@ -94,6 +121,7 @@ export function formatPrice(value: number, currency = BASE_CURRENCY): string {
 /** Percentage WITH a leading sign. Never prefix `+` at the call site. */
 export function formatPercent(value: number, decimals = 2): string {
   const safe = toFinite(value);
+  if (Math.abs(safe) < 0.5 * 10 ** -decimals) return `%${formatNumber(0, decimals)}`;
   const sign = safe < 0 ? '−' : '+';
   return `${sign}%${formatNumber(Math.abs(safe), decimals)}`;
 }
@@ -106,7 +134,7 @@ export function formatPercentValue(value: number, decimals = 2): string {
 export function formatCompact(value: number): string {
   const safe = toFinite(value);
   try {
-    return new Intl.NumberFormat('tr-TR', {
+    return numberFormat({
       notation: 'compact',
       compactDisplay: 'short',
       maximumFractionDigits: 1,
@@ -185,7 +213,8 @@ export function formatRelativeTime(value: string | Date, now: Date = new Date())
   if (!date) return '—';
 
   const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-  if (seconds < 0) return formatDateTime(date);
+  // Clocks a moment apart are still "just now", not a date in the future.
+  if (seconds < -60) return formatDateTime(date);
   if (seconds < 45) return 'Az önce';
   if (seconds < 3600) return `${Math.floor(seconds / 60)} dakika önce`;
   if (seconds < 86400) return `${Math.floor(seconds / 3600)} saat önce`;

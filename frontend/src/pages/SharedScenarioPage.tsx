@@ -1,8 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
-import { ArrowRight, Eye, LinkIcon } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { ErrorState } from '@/components/ui/error-state';
 import { PageLoadingState } from '@/components/ui/skeleton';
 import { BrandLogo } from '@/components/BrandLogo';
@@ -25,9 +24,7 @@ export default function SharedScenarioPage() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const { data, isLoading, isError, error, refetch, isFetching } = useSharedScenario(token);
 
-  useDocumentTitle(
-    data ? `${data.symbolA} - ${data.symbolB} Karşılaştırması` : 'Paylaşılan Karşılaştırma'
-  );
+  useDocumentTitle(data ? `${data.symbolA} yerine ${data.symbolB}` : 'Paylaşılan Karşılaştırma');
 
   return (
     <div className="min-h-dvh">
@@ -37,10 +34,9 @@ export default function SharedScenarioPage() {
             <BrandLogo size="sm" />
           </Link>
 
-          <Button size="sm" asChild>
-            <Link to={isAuthenticated ? '/compare' : '/register'}>
-              {isAuthenticated ? 'Kendi Karşılaştırmanı Yap' : 'Siz de Hesaplayın'}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <Button size="sm" variant="outline" asChild>
+            <Link to={isAuthenticated ? '/dashboard' : '/register'}>
+              {isAuthenticated ? 'Panele Git' : 'Hesap Oluştur'}
             </Link>
           </Button>
         </div>
@@ -65,24 +61,13 @@ export default function SharedScenarioPage() {
           </Card>
         ) : data ? (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <LinkIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                  Paylaşılan karşılaştırma
-                </p>
-                <h1 className="mt-1 truncate text-xl font-semibold tracking-tight sm:text-2xl">
-                  {data.title || `${data.symbolA} - ${data.symbolB}`}
-                </h1>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {formatDate(data.createdAt)} tarihinde oluşturuldu
-                </p>
-              </div>
-
-              <Badge variant="neutral">
-                <Eye className="h-3 w-3" aria-hidden="true" />
-                {data.viewCount} görüntülenme
-              </Badge>
+            <div>
+              <h1 className="display-sm truncate text-2xl sm:text-3xl">
+                {data.title || `${data.symbolA} yerine ${data.symbolB}`}
+              </h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {formatDate(data.createdAt)} tarihinde paylaşıldı, {data.viewCount} kez görüntülendi
+              </p>
             </div>
 
             <CompareResultView
@@ -97,13 +82,16 @@ export default function SharedScenarioPage() {
               result={data.result}
             />
 
-            <Card className="flex flex-col items-center gap-3 p-6 text-center">
-              <p className="text-sm text-muted-foreground">
-                Kendi senaryolarınızı oluşturun, portföyünüzü takip edin.
-              </p>
+            <Card className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-7">
+              <div>
+                <h2 className="display-sm text-xl">Sizin Keşkeniz Hangisi?</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  İki hisse seçin, aynı hesabı kendi paranızla yapın.
+                </p>
+              </div>
               <Button asChild>
-                <Link to={isAuthenticated ? '/compare' : '/register'}>
-                  {isAuthenticated ? 'Karşılaştırma Yap' : 'Hesap Oluşturun'}
+                <Link to={isAuthenticated ? '/compare' : '/'}>
+                  Karşılaştırma Yap
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </Button>

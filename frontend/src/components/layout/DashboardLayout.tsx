@@ -56,6 +56,18 @@ const SECONDARY_PAGES = [
   { name: 'Hisse Detayı', href: '/stocks' },
 ] as const;
 
+/** Phone tab bar: the five screens people move between all day. */
+const TAB_BAR = [
+  { name: 'Panel', href: '/dashboard', icon: LayoutDashboard },
+  { name: 'Portföy', href: '/portfolio', icon: Wallet },
+  { name: 'Karşılaştır', href: '/compare', icon: GitCompare },
+  { name: 'İzleme', href: '/watchlist', icon: Star },
+  { name: 'Piyasa', href: '/market', icon: BarChart3 },
+] as const;
+
+const SEARCH_SHORTCUT =
+  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K';
+
 const THEME_OPTIONS: Array<{ value: Theme; label: string; icon: typeof Sun }> = [
   { value: 'light', label: 'Açık', icon: Sun },
   { value: 'dark', label: 'Koyu', icon: Moon },
@@ -191,9 +203,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 aria-hidden="true"
                 className="absolute inset-0 rounded-xl border border-primary/25 bg-primary/12"
                 transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-              >
-                <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-primary" />
-              </motion.span>
+              />
             )}
             {!active && (
               <span
@@ -329,11 +339,20 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           aria-label={sidebarCollapsed ? 'Menüyü genişlet' : 'Menüyü daralt'}
           className="absolute -right-3 top-20 flex h-6 w-6 items-center justify-center rounded-full border border-border bg-surface text-muted-foreground transition-colors hover:text-foreground"
         >
-          {sidebarCollapsed ? <ChevronRight className="h-3 w-3" /> : <ChevronLeft className="h-3 w-3" />}
+          {sidebarCollapsed ? (
+            <ChevronRight className="h-3 w-3" />
+          ) : (
+            <ChevronLeft className="h-3 w-3" />
+          )}
         </button>
       </aside>
 
-      <div className={cn('flex min-h-dvh flex-col transition-[padding]', sidebarCollapsed ? 'md:pl-[84px]' : 'md:pl-64')}>
+      <div
+        className={cn(
+          'flex min-h-dvh flex-col transition-[padding]',
+          sidebarCollapsed ? 'md:pl-[84px]' : 'md:pl-64'
+        )}
+      >
         <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-border bg-surface/85 px-3 backdrop-blur-xl md:px-6">
           <Button
             ref={menuButtonRef}
@@ -362,24 +381,23 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             </AnimatePresence>
           </h2>
 
-          <div ref={searchInputRef} className="ml-auto w-full max-w-sm md:mx-4">
+          <div ref={searchInputRef} className="min-w-0 flex-1 md:max-w-md lg:ml-6">
             <SymbolSearch
               label="Hisse ara"
               hideLabel
-              placeholder="Hisse ara  (⌘K)"
+              placeholder="Hisse ara"
+              shortcut={SEARCH_SHORTCUT}
               onSelect={(result) => navigate(`/stocks/${encodeURIComponent(result.symbol)}`)}
             />
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             <Button
               variant="ghost"
               size="icon"
               className="relative"
               onClick={() => navigate('/notifications')}
-              aria-label={
-                unreadCount > 0 ? `Bildirimler, ${unreadCount} okunmamış` : 'Bildirimler'
-              }
+              aria-label={unreadCount > 0 ? `Bildirimler, ${unreadCount} okunmamış` : 'Bildirimler'}
             >
               <Bell className="h-5 w-5" />
               {unreadCount > 0 && (
@@ -436,7 +454,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   Hesap Bilgilerim
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem destructive disabled={loggingOut} onSelect={() => void handleLogout()}>
+                <DropdownMenuItem
+                  destructive
+                  disabled={loggingOut}
+                  onSelect={() => void handleLogout()}
+                >
                   <LogOut className="h-4 w-4" aria-hidden="true" />
                   Çıkış Yap
                 </DropdownMenuItem>
@@ -448,7 +470,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         <main
           id="main-content"
           tabIndex={-1}
-          className={cn('flex-1 focus:outline-none', compactMode ? 'p-3 md:p-4' : 'p-4 md:p-6')}
+          className={cn(
+            'flex-1 focus:outline-none',
+            compactMode ? 'p-3 md:p-4' : 'p-4 md:p-6 lg:p-8',
+            // Room for the phone tab bar, home indicator included.
+            'max-md:pb-[calc(5.5rem+env(safe-area-inset-bottom))]'
+          )}
         >
           <PageTransition
             key={location.pathname}
@@ -458,6 +485,46 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           </PageTransition>
         </main>
       </div>
+
+      <nav
+        aria-label="Hızlı gezinme"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+      >
+        <ul className="grid grid-cols-5 px-1">
+          {TAB_BAR.map((item) => {
+            const active = isActiveRoute(item.href);
+            return (
+              <li key={item.href}>
+                <Link
+                  to={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'relative flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors active:scale-95',
+                    active ? 'text-primary' : 'text-muted-foreground'
+                  )}
+                >
+                  <span className="relative flex h-7 w-12 items-center justify-center">
+                    {active && (
+                      <motion.span
+                        layoutId={reduced ? undefined : 'tab-active'}
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-full bg-primary/15"
+                        transition={{
+                          type: 'spring',
+                          stiffness: 420,
+                          damping: 34,
+                        }}
+                      />
+                    )}
+                    <item.icon className="relative h-5 w-5" aria-hidden="true" />
+                  </span>
+                  {item.name}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
     </div>
   );
 }

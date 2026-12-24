@@ -1,13 +1,30 @@
 import api from './api';
-import type { CompareRequest, CompareResponse, ScenariosPage, SharedScenario } from '@/types';
+import { normalizeShowcase } from '@/lib/api-normalizers';
+import type {
+  CompareRequest,
+  CompareResponse,
+  ScenariosPage,
+  SharedScenario,
+  Showcase,
+} from '@/types';
 
 // Comparison fetches two price histories plus FX series server-side.
 const COMPARE_TIMEOUT_MS = 25000;
 
 export const compareService = {
   async compare(data: CompareRequest): Promise<CompareResponse> {
-    const res = await api.post<CompareResponse>('/compare', data, { timeout: COMPARE_TIMEOUT_MS });
+    const res = await api.post<CompareResponse>('/compare', data, {
+      timeout: COMPARE_TIMEOUT_MS,
+    });
     return res.data;
+  },
+
+  /** Precomputed public scenarios for the landing page. */
+  async getShowcase(): Promise<Showcase> {
+    const res = await api.get<Showcase>('/compare', {
+      timeout: COMPARE_TIMEOUT_MS,
+    });
+    return normalizeShowcase(res.data);
   },
 
   async getHistory(page = 0, size = 10, favoritesOnly = false): Promise<ScenariosPage> {

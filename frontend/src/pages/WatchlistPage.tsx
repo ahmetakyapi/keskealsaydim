@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
-  ArrowUpDown,
   BellPlus,
   GitCompare,
   LayoutGrid,
@@ -10,21 +9,24 @@ import {
   MoreVertical,
   NotebookPen,
   Plus,
-  RefreshCw,
   Search,
   Star,
   Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { PageHeader } from '@/components/ui/page-header';
+import { RangeBar } from '@/components/ui/range-bar';
 import { ShimmerTable } from '@/components/ui/skeleton';
+import { SortMenu } from '@/components/ui/sort-menu';
+import { Sparkline } from '@/components/ui/sparkline';
+import { SymbolMark } from '@/components/ui/symbol-mark';
+import { SymbolRow } from '@/components/ui/symbol-row';
 import {
   Dialog,
   DialogContent,
@@ -44,20 +46,23 @@ import { SymbolSearch } from '@/components/SymbolSearch';
 import {
   useAddWatchlistItem,
   useRemoveWatchlistItem,
+  useSparks,
   useUpdateWatchlistItem,
   useWatchlist,
 } from '@/hooks/useQueries';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useNow } from '@/hooks/useNow';
 import { getApiErrorMessage } from '@/lib/api-error';
-import { cn, formatCompact, formatNumber, formatRelativeTime, matchesQuery } from '@/lib/utils';
+import { sparkFor } from '@/lib/spark';
+import { companyName } from '@/lib/symbols';
+import { formatPrice, formatRelativeTime, matchesQuery } from '@/lib/utils';
 import type { WatchlistItem } from '@/types';
 
 type SortKey = 'order' | 'changeDesc' | 'changeAsc' | 'symbol';
 type ViewMode = 'list' | 'grid';
 
-const SORT_OPTIONS: Array<{ value: SortKey; label: string }> = [
-  { value: 'order', label: 'Eklenme Sırasına Göre' },
+const SORT_OPTIONS: ReadonlyArray<{ value: SortKey; label: string }> = [
+  { value: 'order', label: 'Eklenme Sırası' },
   { value: 'changeDesc', label: 'En Çok Yükselenler' },
   { value: 'changeAsc', label: 'En Çok Düşenler' },
   { value: 'symbol', label: 'Sembole Göre' },
@@ -99,21 +104,7 @@ export default function WatchlistPage() {
     });
   }, [items, query, sortKey]);
 
-  // Leaders are computed from the priced subset of what is on screen, so the
-  // headline never disagrees with the list beneath it.
-  const { leader, laggard } = useMemo(() => {
-    const priced = visibleItems.filter((item) => item.priceAvailable);
-    if (priced.length === 0) return { leader: null, laggard: null };
-
-    const sorted = [...priced].sort((a, b) => b.changePercent - a.changePercent);
-    const top = sorted[0];
-    const bottom = sorted[sorted.length - 1];
-
-    return {
-      leader: top.changePercent > 0 ? top : null,
-      laggard: bottom.changePercent < 0 && bottom.id !== top.id ? bottom : null,
-    };
-  }, [visibleItems]);
+  const { data: sparks } = useSparks(items.map((item) => item.symbol));
 
   const handleDelete = async () => {
     if (!pendingDelete) return;
@@ -126,189 +117,158 @@ export default function WatchlistPage() {
     }
   };
 
+  const menuFor = (item: WatchlistItem) => (
+    <WatchMenu
+      item={item}
+      onEditNotes={() => setEditingNotes(item)}
+      onDelete={() => setPendingDelete(item)}
+    />
+  );
+
   return (
     <div className="space-y-5">
       <PageHeader
         title="İzleme Listem"
-        description="Takip ettiğiniz hisselerin güncel fiyatları. Liste dakikada bir kendini yeniler."
         meta={
           data && (
             <span className="text-xs text-muted-foreground">
-              Son güncelleme: {formatRelativeTime(new Date(dataUpdatedAt), now)}
+              Fiyatlar dakikada bir yenilenir. Güncelleme:{' '}
+              {formatRelativeTime(new Date(dataUpdatedAt), now)}
             </span>
           )
         }
         actions={
-          <>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void refetch()}
-              loading={isFetching && !isLoading}
-            >
-              {!(isFetching && !isLoading) && <RefreshCw className="h-4 w-4" aria-hidden="true" />}
-              Yenile
-            </Button>
-            <Button size="sm" onClick={() => setAddOpen(true)}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Hisse Ekle
-            </Button>
-          </>
+          <Button onClick={() => setAddOpen(true)}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Hisse Ekle
+          </Button>
         }
       />
 
-      {(leader || laggard) && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {/* A lone card spans the row instead of leaving half of it empty. */}
-          {leader && (
-            <Card className={cn('p-4', !laggard && 'sm:col-span-2')}>
-              <p className="text-xs text-muted-foreground">Günün Lideri</p>
-              <div className="mt-1.5 flex items-center justify-between gap-3">
-                <span className="text-lg font-semibold">{leader.symbol}</span>
-                <ChangeBadge value={leader.changePercent} />
-              </div>
-            </Card>
-          )}
-          {laggard && (
-            <Card className={cn('p-4', !leader && 'sm:col-span-2')}>
-              <p className="text-xs text-muted-foreground">Günün Zayıf Halkası</p>
-              <div className="mt-1.5 flex items-center justify-between gap-3">
-                <span className="text-lg font-semibold">{laggard.symbol}</span>
-                <ChangeBadge value={laggard.changePercent} />
-              </div>
-            </Card>
-          )}
+      {items.length > 0 && (
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1 sm:max-w-xs">
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Listede ara"
+              aria-label="İzleme listesinde ara"
+              icon={<Search className="h-4 w-4" />}
+            />
+          </div>
+          <span className="hidden flex-1 sm:block" />
+          <SortMenu value={sortKey} options={SORT_OPTIONS} onChange={setSortKey} />
+          <div className="flex rounded-xl border border-border p-0.5">
+            {(
+              [
+                { value: 'list', label: 'Liste görünümü', icon: List },
+                { value: 'grid', label: 'Kart görünümü', icon: LayoutGrid },
+              ] as const
+            ).map((option) => (
+              <Button
+                key={option.value}
+                variant={view === option.value ? 'subtle' : 'ghost'}
+                size="icon-sm"
+                onClick={() => setView(option.value)}
+                aria-label={option.label}
+                aria-pressed={view === option.value}
+              >
+                <option.icon className="h-4 w-4" />
+              </Button>
+            ))}
+          </div>
         </div>
       )}
 
-      <Card>
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
-          <CardTitle>
-            {items.length} Hisse
-            {query && visibleItems.length !== items.length && (
-              <span className="ml-2 text-sm font-normal text-muted-foreground">
-                ({visibleItems.length} eşleşme)
-              </span>
-            )}
-          </CardTitle>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="w-full sm:w-48">
-              <Input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Listede ara"
-                aria-label="İzleme listesinde ara"
-                icon={<Search className="h-4 w-4" />}
-                className="h-9"
-              />
-            </div>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                {/* The label hides on a phone; the name must not go with it. */}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  aria-label={`Sıralama: ${SORT_OPTIONS.find((option) => option.value === sortKey)?.label}`}
-                >
-                  <ArrowUpDown className="h-4 w-4" aria-hidden="true" />
-                  <span className="hidden sm:inline">
-                    {SORT_OPTIONS.find((option) => option.value === sortKey)?.label}
-                  </span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {SORT_OPTIONS.map((option) => (
-                  <DropdownMenuItem
-                    key={option.value}
-                    onSelect={() => setSortKey(option.value)}
-                    className={cn(sortKey === option.value && 'bg-accent')}
-                  >
-                    {option.label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <div className="flex rounded-lg border border-border p-0.5">
-              <Button
-                variant={view === 'list' ? 'subtle' : 'ghost'}
-                size="icon-sm"
-                onClick={() => setView('list')}
-                aria-label="Liste görünümü"
-                aria-pressed={view === 'list'}
-              >
-                <List className="h-4 w-4" />
-              </Button>
-              <Button
-                variant={view === 'grid' ? 'subtle' : 'ghost'}
-                size="icon-sm"
-                onClick={() => setView('grid')}
-                aria-label="Kart görünümü"
-                aria-pressed={view === 'grid'}
-              >
-                <LayoutGrid className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-
-        <CardContent>
-          {isLoading ? (
-            <ShimmerTable rows={5} />
-          ) : isError ? (
-            <ErrorState
-              error={error}
-              title="İzleme listesi yüklenemedi"
-              onRetry={() => void refetch()}
-              retrying={isFetching}
-            />
-          ) : items.length === 0 ? (
-            <EmptyState
-              icon={Star}
-              title="İzleme listeniz boş"
-              description="Takip etmek istediğiniz hisseleri ekleyin; fiyatları, günlük değişimlerini ve 52 haftalık aralıklarını tek ekranda görün."
-              actionLabel="Hisse Ekle"
-              onAction={() => setAddOpen(true)}
-              secondaryLabel="Piyasaya Göz At"
-              onSecondary={() => navigate('/market')}
-            />
-          ) : visibleItems.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              “{query}” için sonuç bulunamadı.
-            </p>
-          ) : view === 'list' ? (
-            <ul className="space-y-2">
-              {visibleItems.map((item) => (
-                <WatchRow
-                  key={item.id}
-                  item={item}
-                  onOpen={() => navigate(`/stocks/${encodeURIComponent(item.symbol)}`)}
-                  onCompare={() => navigate(`/compare?a=${encodeURIComponent(item.symbol)}`)}
-                  onAlert={() => navigate(`/alerts?symbol=${encodeURIComponent(item.symbol)}`)}
-                  onAddToPortfolio={() =>
-                    navigate(`/portfolio?add=${encodeURIComponent(item.symbol)}`)
+      {isLoading ? (
+        <Card className="p-5 sm:p-6">
+          <ShimmerTable rows={5} />
+        </Card>
+      ) : isError ? (
+        <Card>
+          <ErrorState
+            error={error}
+            title="İzleme listesi yüklenemedi"
+            onRetry={() => void refetch()}
+            retrying={isFetching}
+          />
+        </Card>
+      ) : items.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={Star}
+            title="İzleme listeniz boş"
+            description="Takip etmek istediğiniz hisseleri ekleyin; fiyatı, son bir ayı ve yıllık aralığı tek ekranda görün."
+            actionLabel="Hisse Ekle"
+            onAction={() => setAddOpen(true)}
+            secondaryLabel="Piyasaya Göz At"
+            onSecondary={() => navigate('/market')}
+          />
+        </Card>
+      ) : visibleItems.length === 0 ? (
+        <Card>
+          <p className="py-12 text-center text-sm text-muted-foreground">
+            “{query}” için sonuç bulunamadı.
+          </p>
+        </Card>
+      ) : view === 'list' ? (
+        <Card className="px-5 py-2 sm:px-6">
+          <ul className="divide-y divide-border/70">
+            {visibleItems.map((item) => (
+              <li key={item.id} className="py-1">
+                <SymbolRow
+                  symbol={item.symbol}
+                  detail={item.notes || companyName(item.symbol, item.symbolName)}
+                  spark={sparkFor(sparks, item.symbol)}
+                  columns={
+                    <span className="hidden w-52 px-4 lg:block">
+                      {item.priceAvailable && <YearRange item={item} compact />}
+                    </span>
                   }
-                  onEditNotes={() => setEditingNotes(item)}
-                  onDelete={() => setPendingDelete(item)}
-                />
-              ))}
-            </ul>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {visibleItems.map((item) => (
-                <WatchCard
-                  key={item.id}
-                  item={item}
-                  onOpen={() => navigate(`/stocks/${encodeURIComponent(item.symbol)}`)}
-                  onDelete={() => setPendingDelete(item)}
-                />
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                  className="[&>span:last-child]:sm:w-32"
+                  actions={menuFor(item)}
+                >
+                  <WatchPrice item={item} />
+                </SymbolRow>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {visibleItems.map((item) => (
+            <li key={item.id}>
+              <Card className="relative h-full p-5" interactive>
+                {/* The card is one link; the menu floats above it. */}
+                <Link
+                  to={`/stocks/${encodeURIComponent(item.symbol)}`}
+                  className="flex h-full flex-col rounded-lg after:absolute after:inset-0"
+                >
+                  <span className="flex items-center gap-3 pr-10">
+                    <SymbolMark symbol={item.symbol} />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold">{item.symbol}</span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {companyName(item.symbol, item.symbolName)}
+                      </span>
+                    </span>
+                  </span>
+                  <Sparkline values={sparkFor(sparks, item.symbol)} className="my-5 h-20 w-full" />
+                  <span className="mt-auto flex items-center justify-between gap-3">
+                    <WatchPrice item={item} large />
+                  </span>
+                  {item.notes && (
+                    <span className="mt-3 block border-t border-border pt-3 text-xs text-muted-foreground">
+                      {item.notes}
+                    </span>
+                  )}
+                </Link>
+                <span className="absolute right-3 top-4 z-10">{menuFor(item)}</span>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <AddWatchDialog open={addOpen} onOpenChange={setAddOpen} existing={items} />
       <NotesDialog item={editingNotes} onClose={() => setEditingNotes(null)} />
@@ -333,177 +293,76 @@ export default function WatchlistPage() {
 
 // ── Rows ────────────────────────────────────────────────────────────────────
 
-function rangePosition(item: WatchlistItem): number | null {
-  if (!item.priceAvailable) return null;
-  const span = item.week52High - item.week52Low;
-  if (span <= 0) return null;
-  return Math.min(100, Math.max(0, ((item.price - item.week52Low) / span) * 100));
+function WatchPrice({ item, large }: { item: WatchlistItem; large?: boolean }) {
+  if (!item.priceAvailable) return <UnavailableValue />;
+  return (
+    <>
+      <Money
+        value={item.price}
+        currency={item.currency}
+        price
+        className={large ? 'text-xl font-semibold' : 'text-sm font-semibold'}
+      />
+      <ChangeBadge value={item.changePercent} size="sm" />
+    </>
+  );
 }
 
-function WatchRow({
+function YearRange({ item, compact }: { item: WatchlistItem; compact?: boolean }) {
+  return (
+    <RangeBar
+      low={item.week52Low}
+      high={item.week52High}
+      value={item.price}
+      format={(value) => formatPrice(value, item.currency)}
+      label="52 haftalık aralık"
+      compact={compact}
+    />
+  );
+}
+
+function WatchMenu({
   item,
-  onOpen,
-  onCompare,
-  onAlert,
-  onAddToPortfolio,
   onEditNotes,
   onDelete,
 }: {
   item: WatchlistItem;
-  onOpen: () => void;
-  onCompare: () => void;
-  onAlert: () => void;
-  onAddToPortfolio: () => void;
   onEditNotes: () => void;
   onDelete: () => void;
 }) {
-  const position = rangePosition(item);
+  const navigate = useNavigate();
+  const symbol = encodeURIComponent(item.symbol);
 
   return (
-    <li className="rounded-xl border border-border p-3 transition-colors hover:border-primary/40">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold">{item.symbol}</span>
-            {item.currency && item.currency !== 'TRY' && (
-              <Badge variant="outline" size="sm">
-                {item.currency}
-              </Badge>
-            )}
-          </div>
-          {item.symbolName !== item.symbol && (
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">{item.symbolName}</p>
-          )}
-          {item.notes && (
-            <p className="mt-1 truncate text-xs italic text-muted-foreground">“{item.notes}”</p>
-          )}
-        </button>
-
-        <div className="flex items-center gap-4">
-          <div className="text-right">
-            {item.priceAvailable ? (
-              <>
-                <Money
-                  value={item.price}
-                  currency={item.currency}
-                  price
-                  className="block text-sm font-semibold"
-                />
-                <span className="text-xs text-muted-foreground" data-numeric="">
-                  hacim {item.volume > 0 ? formatCompact(item.volume) : '—'}
-                </span>
-              </>
-            ) : (
-              <UnavailableValue />
-            )}
-          </div>
-
-          {item.priceAvailable && (
-            <ChangeBadge value={item.changePercent} amount={item.change} currency={item.currency} />
-          )}
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label={`${item.symbol} işlemleri`}>
-                <MoreVertical className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={onOpen}>Detayı Aç</DropdownMenuItem>
-              <DropdownMenuItem onSelect={onCompare}>
-                <GitCompare className="h-4 w-4" aria-hidden="true" />
-                Karşılaştır
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={onAlert}>
-                <BellPlus className="h-4 w-4" aria-hidden="true" />
-                Fiyat Alarmı Kur
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={onAddToPortfolio}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Portföye Ekle
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={onEditNotes}>
-                <NotebookPen className="h-4 w-4" aria-hidden="true" />
-                {item.notes ? 'Notu Düzenle' : 'Not Ekle'}
-              </DropdownMenuItem>
-              <DropdownMenuItem destructive onSelect={onDelete}>
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-                Listeden Çıkar
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
-
-      {position !== null && (
-        <div className="mt-3">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span data-numeric="">{formatNumber(item.week52Low)}</span>
-            <span>52 haftalık aralık</span>
-            <span data-numeric="">{formatNumber(item.week52High)}</span>
-          </div>
-          <div className="relative mt-1 h-1.5 w-full rounded-full bg-muted">
-            <span
-              className="absolute top-1/2 h-3 w-0.5 -translate-y-1/2 rounded-full bg-primary"
-              style={{ left: `${position}%` }}
-              aria-hidden="true"
-            />
-          </div>
-        </div>
-      )}
-    </li>
-  );
-}
-
-function WatchCard({
-  item,
-  onOpen,
-  onDelete,
-}: {
-  item: WatchlistItem;
-  onOpen: () => void;
-  onDelete: () => void;
-}) {
-  return (
-    <Card className="group relative p-4" interactive>
-      <button type="button" onClick={onOpen} className="w-full text-left">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold">{item.symbol}</p>
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">{item.symbolName}</p>
-          </div>
-        </div>
-
-        <div className="mt-4">
-          {item.priceAvailable ? (
-            <>
-              <Money
-                value={item.price}
-                currency={item.currency}
-                price
-                className="text-xl font-semibold"
-              />
-              <div className="mt-2">
-                <ChangeBadge value={item.changePercent} size="sm" />
-              </div>
-            </>
-          ) : (
-            <UnavailableValue label="Fiyat verisi alınamadı" />
-          )}
-        </div>
-      </button>
-
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={onDelete}
-        aria-label={`${item.symbol} hissesini listeden çıkar`}
-        // Always reachable by keyboard; only the hover reveal is decorative.
-        className="absolute right-2 top-2 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
-      >
-        <Trash2 className="h-4 w-4" />
-      </Button>
-    </Card>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon-sm" aria-label={`${item.symbol} işlemleri`}>
+          <MoreVertical className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={() => navigate(`/compare?a=${symbol}`)}>
+          <GitCompare className="h-4 w-4" aria-hidden="true" />
+          Karşılaştır
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => navigate(`/alerts?symbol=${symbol}`)}>
+          <BellPlus className="h-4 w-4" aria-hidden="true" />
+          Fiyat Alarmı Kur
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => navigate(`/portfolio?add=${symbol}`)}>
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Portföye Ekle
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onEditNotes}>
+          <NotebookPen className="h-4 w-4" aria-hidden="true" />
+          {item.notes ? 'Notu Düzenle' : 'Not Ekle'}
+        </DropdownMenuItem>
+        <DropdownMenuItem destructive onSelect={onDelete}>
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
+          Listeden Çıkar
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -547,7 +406,11 @@ function AddWatchDialog({
     }
 
     try {
-      await addItem.mutateAsync({ symbol, symbolName, notes: notes || undefined });
+      await addItem.mutateAsync({
+        symbol,
+        symbolName,
+        notes: notes || undefined,
+      });
       toast.success(`${symbol} izleme listesine eklendi`);
       reset();
       onOpenChange(false);

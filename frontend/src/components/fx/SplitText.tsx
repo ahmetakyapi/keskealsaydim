@@ -21,8 +21,12 @@ const container = (stagger: number, delay: number): Variants => ({
 });
 
 const word: Variants = {
-  hidden: { y: '115%', rotate: 6 },
-  visible: { y: '0%', rotate: 0, transition: { duration: 0.95, ease: EASE_BRAND } },
+  hidden: { y: '130%', rotate: 6 },
+  visible: {
+    y: '0%',
+    rotate: 0,
+    transition: { duration: 0.95, ease: EASE_BRAND },
+  },
 };
 
 /**
@@ -63,7 +67,10 @@ export function SplitText({
 
   const playProps =
     trigger === 'view'
-      ? { whileInView: play ? 'visible' : undefined, viewport: { once: true, amount: 0.5 } }
+      ? {
+          whileInView: play ? 'visible' : undefined,
+          viewport: { once: true, amount: 0.5 },
+        }
       : { animate: play ? 'visible' : 'hidden' };
 
   return (
@@ -78,11 +85,15 @@ export function SplitText({
       >
         {words.map((item, index) => (
           <span key={`${item}-${index}`}>
-            {/* Padding + negative margin keep descenders (ş, ğ, ç) inside the mask. */}
-            <span className="-mb-[0.14em] inline-block overflow-hidden pb-[0.14em] align-bottom">
+            {/* Padding + negative margin keep descenders (ş, ğ, ç) and the dot
+                of İ inside the mask. */}
+            <span className="-mb-[0.14em] -mt-[0.16em] inline-block overflow-hidden pb-[0.14em] pt-[0.16em] align-bottom">
               <motion.span
                 variants={word}
-                className={cn('inline-block origin-bottom-left will-change-transform', classFor(item, index))}
+                className={cn(
+                  'inline-block origin-bottom-left will-change-transform',
+                  classFor(item, index)
+                )}
               >
                 {item}
               </motion.span>

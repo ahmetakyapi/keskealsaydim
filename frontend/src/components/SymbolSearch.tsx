@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Loader2, Search, X } from 'lucide-react';
 import { useStockSearch } from '@/hooks/useQueries';
+import { SymbolMark } from '@/components/ui/symbol-mark';
 import { cn, normalizeSymbolInput } from '@/lib/utils';
 import type { StockSearchResult } from '@/types';
 
@@ -17,6 +18,8 @@ interface SymbolSearchProps {
   className?: string;
   id?: string;
   error?: string;
+  /** Key hint shown while the field is empty, e.g. "⌘K". */
+  shortcut?: string;
 }
 
 /**
@@ -41,6 +44,7 @@ export function SymbolSearch({
   className,
   id,
   error,
+  shortcut,
 }: SymbolSearchProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
@@ -170,10 +174,7 @@ export function SymbolSearch({
     <div className={cn('w-full', className)} ref={containerRef}>
       <label
         htmlFor={inputId}
-        className={cn(
-          'mb-1.5 block text-sm font-medium text-foreground',
-          hideLabel && 'sr-only'
-        )}
+        className={cn('mb-1.5 block text-sm font-medium text-foreground', hideLabel && 'sr-only')}
       >
         {label}
       </label>
@@ -223,6 +224,12 @@ export function SymbolSearch({
           />
         )}
 
+        {shortcut && query.length === 0 && (
+          <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded-md border border-border bg-muted px-1.5 py-0.5 font-sans text-xs text-muted-foreground md:block">
+            {shortcut}
+          </kbd>
+        )}
+
         {query.length > 0 && !disabled && (
           <button
             type="button"
@@ -247,7 +254,12 @@ export function SymbolSearch({
                 “{debouncedQuery}” için sonuç bulunamadı.
               </p>
             ) : (
-              <ul id={listboxId} role="listbox" aria-label={label} className="max-h-72 overflow-y-auto py-1">
+              <ul
+                id={listboxId}
+                role="listbox"
+                aria-label={label}
+                className="max-h-72 overflow-y-auto py-1"
+              >
                 {results.map((result, index) => (
                   <li
                     key={`${result.symbol}-${result.exchange}`}
@@ -267,9 +279,14 @@ export function SymbolSearch({
                       index === activeIndex ? 'bg-accent text-accent-foreground' : 'text-foreground'
                     )}
                   >
-                    <span className="min-w-0">
-                      <span className="block font-medium">{result.symbol.replace(/\.IS$/, '')}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{result.name}</span>
+                    <SymbolMark symbol={result.symbol} size="sm" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">
+                        {result.symbol.replace(/\.IS$/, '')}
+                      </span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {result.name}
+                      </span>
                     </span>
                     <span className="shrink-0 rounded-md border border-border px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
                       {result.exchange || result.type}

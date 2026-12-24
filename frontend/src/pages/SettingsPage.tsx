@@ -1,22 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import {
-  AlertTriangle,
-  Bell,
-  KeyRound,
-  Loader2,
-  LogOut,
-  Monitor,
-  Moon,
-  Palette,
-  Save,
-  Sun,
-  Trash2,
-  User as UserIcon,
-} from 'lucide-react';
+import { Loader2, LogOut, Monitor, Moon, Sun, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Toggle } from '@/components/ui/toggle';
@@ -53,15 +39,30 @@ import { getApiErrorMessage } from '@/lib/api-error';
 import { cn, formatDate, formatDateTime, initialsOf } from '@/lib/utils';
 import type { ChartPeriod, ExperienceLevel, UserSettings } from '@/types';
 
-const EXPERIENCE_LEVELS: Array<{ value: ExperienceLevel; label: string; hint: string }> = [
-  { value: 'BEGINNER', label: 'Yeni Başlayan', hint: 'Temel kavramları öğreniyorum' },
-  { value: 'INTERMEDIATE', label: 'Orta Seviye', hint: 'Bir süredir yatırım yapıyorum' },
-  { value: 'ADVANCED', label: 'İleri Seviye', hint: 'Portföyümü aktif yönetiyorum' },
+const EXPERIENCE_LEVELS: Array<{
+  value: ExperienceLevel;
+  label: string;
+  hint: string;
+}> = [
+  {
+    value: 'BEGINNER',
+    label: 'Yeni Başlayan',
+    hint: 'Temel kavramları öğreniyorum',
+  },
+  {
+    value: 'INTERMEDIATE',
+    label: 'Orta Seviye',
+    hint: 'Bir süredir yatırım yapıyorum',
+  },
+  {
+    value: 'ADVANCED',
+    label: 'İleri Seviye',
+    hint: 'Portföyümü aktif yönetiyorum',
+  },
   { value: 'EXPERT', label: 'Uzman', hint: 'Profesyonel olarak ilgileniyorum' },
 ];
 
 const CHART_PERIODS: Array<{ value: ChartPeriod; label: string }> = [
-  { value: '1W', label: '1 Hafta' },
   { value: '1M', label: '1 Ay' },
   { value: '3M', label: '3 Ay' },
   { value: '6M', label: '6 Ay' },
@@ -73,42 +74,6 @@ const THEMES: Array<{ value: Theme; label: string; icon: typeof Sun }> = [
   { value: 'light', label: 'Açık', icon: Sun },
   { value: 'dark', label: 'Koyu', icon: Moon },
   { value: 'system', label: 'Sistem', icon: Monitor },
-];
-
-const NOTIFICATION_TOGGLES: Array<{
-  key: keyof Pick<
-    UserSettings,
-    'notifyPriceAlerts' | 'notifyDailySummary' | 'notifyWeeklyReport' | 'notifyNews'
-  >;
-  label: string;
-  description: string;
-  /** Not every switch has a delivery mechanism behind it yet. */
-  implemented: boolean;
-}> = [
-  {
-    key: 'notifyPriceAlerts',
-    label: 'Fiyat Alarmları',
-    description: 'Kurduğunuz alarm tetiklendiğinde bildirim oluşturulur.',
-    implemented: true,
-  },
-  {
-    key: 'notifyDailySummary',
-    label: 'Günlük Portföy Özeti',
-    description: 'Gün sonunda portföyünüzün özeti gönderilir.',
-    implemented: false,
-  },
-  {
-    key: 'notifyWeeklyReport',
-    label: 'Haftalık Rapor',
-    description: 'Haftalık performans raporu gönderilir.',
-    implemented: false,
-  },
-  {
-    key: 'notifyNews',
-    label: 'Haber Bildirimleri',
-    description: 'Takip ettiğiniz hisselerle ilgili haberler bildirilir.',
-    implemented: false,
-  },
 ];
 
 export default function SettingsPage() {
@@ -134,6 +99,14 @@ export default function SettingsPage() {
     setSettings(profile.settings ?? null);
     hydrateFromProfile(profile.theme);
   }, [profile, hydrateFromProfile]);
+
+  const resetForm = () => {
+    if (!profile) return;
+    setName(profile.name);
+    setExperienceLevel(profile.experienceLevel);
+    setSettings(profile.settings ?? null);
+    setTheme(profile.theme as Theme);
+  };
 
   const profileDirty = useMemo(
     () =>
@@ -208,26 +181,7 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Ayarlar"
-        description="Hesap bilgileriniz, görünüm tercihleriniz ve bildirim seçenekleriniz."
-        actions={
-          <Button onClick={() => void handleSave()} disabled={!anyDirty} loading={updateProfile.isPending}>
-            {!updateProfile.isPending && <Save className="h-4 w-4" aria-hidden="true" />}
-            Değişiklikleri Kaydet
-          </Button>
-        }
-      />
-
-      {anyDirty && (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded-xl border border-warning/25 bg-warning/10 px-4 py-2.5 text-sm text-warning"
-        >
-          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          Kaydedilmemiş değişiklikleriniz var.
-        </div>
-      )}
+      <PageHeader title="Ayarlar" />
 
       {isLoading || !profile ? (
         <div className="grid gap-4 lg:grid-cols-2">
@@ -239,10 +193,7 @@ export default function SettingsPage() {
           {/* Profile */}
           <Card id="hesap">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <UserIcon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                Hesap Bilgilerim
-              </CardTitle>
+              <CardTitle className="display-sm">Hesap</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-4">
@@ -253,11 +204,6 @@ export default function SettingsPage() {
                 <div className="min-w-0">
                   <p className="truncate font-medium">{profile.name}</p>
                   <p className="truncate text-sm text-muted-foreground">{profile.email}</p>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                    <Badge variant={profile.emailVerified ? 'success' : 'neutral'} size="sm">
-                      {profile.emailVerified ? 'E-posta doğrulandı' : 'E-posta doğrulanmadı'}
-                    </Badge>
-                  </div>
                 </div>
               </div>
 
@@ -270,20 +216,6 @@ export default function SettingsPage() {
                   onChange={(event) => setName(event.target.value)}
                   className="mt-1.5"
                 />
-              </div>
-
-              <div>
-                <Label htmlFor="settings-email">E-posta</Label>
-                <Input
-                  id="settings-email"
-                  value={profile.email}
-                  readOnly
-                  disabled
-                  className="mt-1.5"
-                />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  E-posta adresi şu anda değiştirilemiyor.
-                </p>
               </div>
 
               <div>
@@ -326,19 +258,12 @@ export default function SettingsPage() {
           {/* Appearance */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Palette className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                Görünüm
-              </CardTitle>
+              <CardTitle className="display-sm">Görünüm</CardTitle>
             </CardHeader>
             <CardContent className="space-y-5">
               <fieldset>
                 <legend className="mb-2 text-sm font-medium">Tema</legend>
-                <div
-                  role="radiogroup"
-                  aria-label="Tema seçimi"
-                  className="grid grid-cols-3 gap-2"
-                >
+                <div role="radiogroup" aria-label="Tema seçimi" className="grid grid-cols-3 gap-2">
                   {THEMES.map((option) => (
                     <button
                       key={option.value}
@@ -359,7 +284,7 @@ export default function SettingsPage() {
                   ))}
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Tema seçimi bu tarayıcıda hemen uygulanır, kaydettiğinizde hesabınıza da yazılır.
+                  Hemen uygulanır; kaydederseniz diğer cihazlarınızda da geçerli olur.
                 </p>
               </fieldset>
 
@@ -376,7 +301,7 @@ export default function SettingsPage() {
               <SettingRow
                 id="setting-show-value"
                 label="Portföy Tutarlarını Göster"
-                description="Kapalıyken portföy ekranındaki tutarlar bulanıklaştırılır."
+                description="Kapalıyken tutarlar bulanık gösterilir."
                 checked={settings?.showPortfolioValue ?? true}
                 onChange={(value) => updateSetting('showPortfolioValue', value)}
               />
@@ -385,7 +310,9 @@ export default function SettingsPage() {
                 <Label htmlFor="setting-chart-period">Varsayılan Grafik Aralığı</Label>
                 <Select
                   value={settings?.defaultChartPeriod ?? '1M'}
-                  onValueChange={(value) => updateSetting('defaultChartPeriod', value as ChartPeriod)}
+                  onValueChange={(value) =>
+                    updateSetting('defaultChartPeriod', value as ChartPeriod)
+                  }
                 >
                   <SelectTrigger id="setting-chart-period" className="mt-1.5">
                     <SelectValue />
@@ -399,79 +326,24 @@ export default function SettingsPage() {
                   </SelectContent>
                 </Select>
               </div>
-
-              <div>
-                <Label htmlFor="setting-currency">Görüntüleme Para Birimi</Label>
-                <Input
-                  id="setting-currency"
-                  value="Türk Lirası (₺)"
-                  readOnly
-                  disabled
-                  className="mt-1.5"
-                />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Tüm toplamlar Türk lirası cinsinden hesaplanır. Yabancı hisseler işlem günündeki
-                  kurdan çevrilir.
-                </p>
-              </div>
             </CardContent>
           </Card>
 
-          {/* Notifications */}
-          <Card>
+          <Card className="lg:col-span-2">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Bell className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                Bildirimler
-              </CardTitle>
+              <CardTitle className="display-sm">Bildirim ve Güvenlik</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-5">
-              {NOTIFICATION_TOGGLES.map((item) => (
-                <SettingRow
-                  key={item.key}
-                  id={`setting-${item.key}`}
-                  label={item.label}
-                  description={item.description}
-                  badge={
-                    item.implemented ? undefined : (
-                      <Badge variant="neutral" size="sm">
-                        Yakında
-                      </Badge>
-                    )
-                  }
-                  checked={settings?.[item.key] ?? false}
-                  disabled={!item.implemented}
-                  onChange={(value) => updateSetting(item.key, value)}
-                />
-              ))}
+            <CardContent className="space-y-4">
+              <SettingRow
+                id="setting-notifyPriceAlerts"
+                label="Fiyat Alarmı Bildirimleri"
+                description="Kurduğunuz alarm tetiklendiğinde bildirim kutunuza düşer."
+                checked={settings?.notifyPriceAlerts ?? false}
+                onChange={(value) => updateSetting('notifyPriceAlerts', value)}
+              />
 
               <Separator />
 
-              <SettingRow
-                id="setting-email"
-                label="E-posta Bildirimleri"
-                description="Bildirimler ayrıca e-posta ile gönderilir."
-                badge={
-                  <Badge variant="neutral" size="sm">
-                    Yakında
-                  </Badge>
-                }
-                checked={settings?.emailNotifications ?? false}
-                disabled
-                onChange={(value) => updateSetting('emailNotifications', value)}
-              />
-            </CardContent>
-          </Card>
-
-          {/* Security */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <KeyRound className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                Güvenlik
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-medium">Şifre</p>
@@ -508,20 +380,44 @@ export default function SettingsPage() {
 
               <Separator />
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/25 bg-destructive/[0.04] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-sm font-medium text-destructive">Hesabı Sil</p>
+                  <p className="text-sm font-medium">Hesabı Sil</p>
                   <p className="text-sm text-muted-foreground">
                     Portföyünüz, senaryolarınız ve tüm verileriniz kalıcı olarak silinir.
                   </p>
                 </div>
-                <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-danger hover:border-danger/40 hover:text-danger"
+                  onClick={() => setDeleteOpen(true)}
+                >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                   Hesabı Sil
                 </Button>
               </div>
             </CardContent>
           </Card>
+        </div>
+      )}
+
+      {/* Appears with the first edit and stays in reach; a permanently
+          disabled button in the header said nothing. */}
+      {anyDirty && (
+        <div
+          role="status"
+          className="glass-card sticky bottom-24 z-20 mx-auto flex max-w-xl animate-fade-in flex-wrap items-center justify-between gap-3 rounded-2xl p-3 pl-5 shadow-lg md:bottom-6"
+        >
+          <span className="text-sm">Kaydedilmemiş değişiklikler var</span>
+          <span className="flex gap-2">
+            <Button variant="ghost" onClick={resetForm}>
+              Vazgeç
+            </Button>
+            <Button onClick={() => void handleSave()} loading={updateProfile.isPending}>
+              Kaydet
+            </Button>
+          </span>
         </div>
       )}
 
@@ -538,7 +434,6 @@ function SettingRow({
   checked,
   onChange,
   disabled = false,
-  badge,
 }: {
   id: string;
   label: string;
@@ -546,18 +441,22 @@ function SettingRow({
   checked: boolean;
   onChange: (value: boolean) => void;
   disabled?: boolean;
-  badge?: React.ReactNode;
 }) {
   return (
     <div className="flex items-start justify-between gap-4">
       <div className="min-w-0">
         <label htmlFor={id} className="flex flex-wrap items-center gap-2 text-sm font-medium">
           {label}
-          {badge}
         </label>
         <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
       </div>
-      <Toggle id={id} checked={checked} onChange={onChange} disabled={disabled} aria-label={label} />
+      <Toggle
+        id={id}
+        checked={checked}
+        onChange={onChange}
+        disabled={disabled}
+        aria-label={label}
+      />
     </div>
   );
 }

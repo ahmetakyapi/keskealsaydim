@@ -14,13 +14,13 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { PageHeader } from '@/components/ui/page-header';
 import { ShimmerRow } from '@/components/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Segmented } from '@/components/ui/segmented';
+import { SymbolMark } from '@/components/ui/symbol-mark';
 import {
   useDeleteNotification,
   useMarkNotificationsRead,
@@ -29,15 +29,19 @@ import {
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useNow } from '@/hooks/useNow';
 import { getApiErrorMessage } from '@/lib/api-error';
+import { groupByDay } from '@/lib/notifications';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import type { AppNotification, NotificationType } from '@/types';
 
-const TYPE_META: Record<NotificationType, { label: string; icon: typeof Bell; tone: string }> = {
-  PRICE_ALERT: { label: 'Fiyat Alarmı', icon: BellRing, tone: 'text-warning bg-warning/12' },
-  PORTFOLIO_UPDATE: { label: 'Portföy', icon: Wallet, tone: 'text-primary bg-primary/12' },
-  COMPARISON_RESULT: { label: 'Karşılaştırma', icon: TrendingUp, tone: 'text-secondary bg-secondary/12' },
-  NEWS: { label: 'Haber', icon: Newspaper, tone: 'text-muted-foreground bg-muted' },
-  SYSTEM: { label: 'Sistem', icon: Bell, tone: 'text-muted-foreground bg-muted' },
+const TYPE_META: Record<NotificationType, { icon: typeof Bell; tone: string }> = {
+  PRICE_ALERT: { icon: BellRing, tone: 'text-warning bg-warning/12' },
+  PORTFOLIO_UPDATE: { icon: Wallet, tone: 'text-primary bg-primary/12' },
+  COMPARISON_RESULT: {
+    icon: TrendingUp,
+    tone: 'text-secondary bg-secondary/12',
+  },
+  NEWS: { icon: Newspaper, tone: 'text-muted-foreground bg-muted' },
+  SYSTEM: { icon: Bell, tone: 'text-muted-foreground bg-muted' },
 };
 
 /** Pulls the symbol out of a price-alert payload so the row can link to it. */
@@ -55,7 +59,10 @@ export default function NotificationsPage() {
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
 
-  const { data, isLoading, isError, error, refetch, isFetching } = useNotifications(page, unreadOnly);
+  const { data, isLoading, isError, error, refetch, isFetching } = useNotifications(
+    page,
+    unreadOnly
+  );
   const markRead = useMarkNotificationsRead();
   const removeNotification = useDeleteNotification();
 
@@ -96,32 +103,22 @@ export default function NotificationsPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader
         title="Bildirimler"
-        description="Fiyat alarmlarınız tetiklendiğinde ve portföyünüzle ilgili gelişmelerde burada haber alırsınız."
-        meta={
-          unreadCount > 0 ? (
-            <Badge variant="danger">{unreadCount} Okunmamış</Badge>
-          ) : (
-            <Badge variant="neutral">Hepsi Okundu</Badge>
-          )
-        }
         actions={
           <>
             <Button
               variant="outline"
-              size="sm"
               onClick={() => void handleMarkAll()}
               disabled={unreadCount === 0}
               loading={markRead.isPending}
             >
               <CheckCheck className="h-4 w-4" aria-hidden="true" />
-              Tümünü Okundu İşaretle
+              Hepsini Okundu Say
             </Button>
             <Button
               variant="ghost"
-              size="sm"
               onClick={() => setClearOpen(true)}
               disabled={notifications.length === 0}
             >
@@ -132,18 +129,21 @@ export default function NotificationsPage() {
         }
       />
 
-      <Tabs
+      <Segmented
+        label="Bildirim filtresi"
         value={unreadOnly ? 'unread' : 'all'}
-        onValueChange={(value) => {
+        options={[
+          { value: 'all', label: 'Tümü' },
+          {
+            value: 'unread',
+            label: unreadCount > 0 ? `Okunmamış ${unreadCount}` : 'Okunmamış',
+          },
+        ]}
+        onChange={(value) => {
           setUnreadOnly(value === 'unread');
           setPage(0);
         }}
-      >
-        <TabsList>
-          <TabsTrigger value="all">Tümü</TabsTrigger>
-          <TabsTrigger value="unread">Okunmamış{unreadCount > 0 ? ` (${unreadCount})` : ''}</TabsTrigger>
-        </TabsList>
-      </Tabs>
+      />
 
       {isLoading ? (
         <div className="space-y-3">
@@ -170,87 +170,25 @@ export default function NotificationsPage() {
           />
         </Card>
       ) : (
-        <ul className="space-y-2">
-          {notifications.map((notification) => {
-            const meta = TYPE_META[notification.type] ?? TYPE_META.SYSTEM;
-            const Icon = meta.icon;
-            const symbol = symbolOf(notification);
-
-            return (
-              <li key={notification.id}>
-                <Card
-                  className={cn(
-                    'flex items-start gap-3 p-4',
-                    !notification.isRead && 'border-primary/25 bg-primary/[0.04]'
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
-                      meta.tone
-                    )}
-                  >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-medium text-foreground">{notification.title}</p>
-                      {!notification.isRead && (
-                        <span
-                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
-                          aria-label="Okunmadı"
-                        />
-                      )}
-                      <Badge variant="outline" size="sm">
-                        {meta.label}
-                      </Badge>
-                    </div>
-                    <p className="mt-1 text-sm text-muted-foreground">{notification.message}</p>
-                    <p className="mt-1.5 text-xs text-muted-foreground">
-                      <time dateTime={notification.createdAt}>
-                        {formatRelativeTime(notification.createdAt, now)}
-                      </time>
-                    </p>
-
-                    {symbol && (
-                      <Button
-                        variant="link"
-                        size="sm"
-                        className="mt-1 h-auto p-0"
-                        onClick={() => void handleOpen(notification)}
-                      >
-                        {symbol} Detayına Git
-                        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Button>
-                    )}
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-1">
-                    {!notification.isRead && (
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label="Okundu işaretle"
-                        onClick={() => markRead.mutate(notification.id)}
-                      >
-                        <CheckCheck className="h-4 w-4" />
-                      </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`${notification.title} bildirimini sil`}
-                      onClick={() => removeNotification.mutate(notification.id)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </Card>
-              </li>
-            );
-          })}
-        </ul>
+        groupByDay(notifications, now).map((group) => (
+          <section key={group.label}>
+            <h2 className="mb-2 text-sm font-medium text-muted-foreground">{group.label}</h2>
+            <Card className="overflow-hidden">
+              <ul className="divide-y divide-border/70">
+                {group.items.map((notification) => (
+                  <NotificationRow
+                    key={notification.id}
+                    notification={notification}
+                    now={now}
+                    onOpen={() => void handleOpen(notification)}
+                    onRead={() => markRead.mutate(notification.id)}
+                    onDelete={() => removeNotification.mutate(notification.id)}
+                  />
+                ))}
+              </ul>
+            </Card>
+          </section>
+        ))
       )}
 
       {totalPages > 1 && (
@@ -290,5 +228,102 @@ export default function NotificationsPage() {
         onConfirm={handleClearAll}
       />
     </div>
+  );
+}
+
+function NotificationRow({
+  notification,
+  now,
+  onOpen,
+  onRead,
+  onDelete,
+}: {
+  notification: AppNotification;
+  now: Date;
+  onOpen: () => void;
+  onRead: () => void;
+  onDelete: () => void;
+}) {
+  const meta = TYPE_META[notification.type] ?? TYPE_META.SYSTEM;
+  const Icon = meta.icon;
+  const symbol = symbolOf(notification);
+
+  const body = (
+    <>
+      {symbol ? (
+        <SymbolMark symbol={symbol} />
+      ) : (
+        <span
+          className={cn(
+            'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+            meta.tone
+          )}
+        >
+          <Icon className="h-4 w-4" aria-hidden="true" />
+        </span>
+      )}
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2">
+          <span
+            className={cn(
+              'truncate text-sm',
+              notification.isRead ? 'font-medium' : 'font-semibold'
+            )}
+          >
+            {notification.title}
+          </span>
+          {!notification.isRead && (
+            <span
+              className="h-2 w-2 shrink-0 rounded-full bg-primary"
+              role="img"
+              aria-label="Okunmadı"
+            />
+          )}
+        </span>
+        <span className="mt-0.5 block text-sm text-muted-foreground">{notification.message}</span>
+        <time
+          dateTime={notification.createdAt}
+          className="mt-1 block text-xs text-muted-foreground"
+        >
+          {formatRelativeTime(notification.createdAt, now)}
+        </time>
+      </span>
+    </>
+  );
+
+  return (
+    <li
+      className={cn(
+        'flex items-start gap-1 px-3 py-2 sm:px-4',
+        !notification.isRead && 'bg-primary/[0.04]'
+      )}
+    >
+      {symbol ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          className="flex min-w-0 flex-1 items-start gap-3 rounded-xl p-2 text-left transition-colors hover:bg-accent/60 active:bg-accent"
+        >
+          {body}
+        </button>
+      ) : (
+        <div className="flex min-w-0 flex-1 items-start gap-3 p-2">{body}</div>
+      )}
+      <div className="flex shrink-0 items-center pt-1.5">
+        {!notification.isRead && (
+          <Button variant="ghost" size="icon-sm" aria-label="Okundu işaretle" onClick={onRead}>
+            <CheckCheck className="h-4 w-4" />
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`${notification.title} bildirimini sil`}
+          onClick={onDelete}
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      </div>
+    </li>
   );
 }

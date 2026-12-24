@@ -34,7 +34,10 @@ const MAX_PASSWORD_BYTES = 72;
 
 function passwordChecks(password: string) {
   return [
-    { label: `En az ${MIN_PASSWORD_LENGTH} karakter`, ok: password.length >= MIN_PASSWORD_LENGTH },
+    {
+      label: `En az ${MIN_PASSWORD_LENGTH} karakter`,
+      ok: password.length >= MIN_PASSWORD_LENGTH,
+    },
     { label: 'En az bir harf', ok: /[a-zA-ZğüşıöçĞÜŞİÖÇ]/.test(password) },
     { label: 'En az bir rakam', ok: /\d/.test(password) },
   ];
@@ -93,7 +96,9 @@ export default function RegisterPage() {
       setAuth(response.user, response.accessToken, response.refreshToken);
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      setErrors({ form: getApiErrorMessage(err, 'Kayıt oluşturulamadı, lütfen tekrar deneyin.') });
+      setErrors({
+        form: getApiErrorMessage(err, 'Kayıt oluşturulamadı, lütfen tekrar deneyin.'),
+      });
     } finally {
       setSubmitting(false);
     }
@@ -102,10 +107,10 @@ export default function RegisterPage() {
   return (
     <AuthShell headline={HEADLINE} footnote={FOOTNOTE}>
       <Card className="w-full">
-        <CardContent className="pt-6">
+        <CardContent className="pt-6 sm:pt-8">
           <div className="flex flex-col items-center text-center">
-            <BrandLogo size="lg" showText={false} />
-            <h1 className="mt-4 text-xl font-semibold tracking-tight">Hesap Oluşturun</h1>
+            <BrandLogo size="lg" showText={false} className="lg:hidden" />
+            <h1 className="display-sm mt-4 text-2xl lg:mt-0">Hesap Oluşturun</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Portföyünüzü takip edin, senaryolarınızı kaydedin ve paylaşın.
             </p>
@@ -247,7 +252,6 @@ export default function RegisterPage() {
           </p>
         </CardContent>
       </Card>
-
     </AuthShell>
   );
 }

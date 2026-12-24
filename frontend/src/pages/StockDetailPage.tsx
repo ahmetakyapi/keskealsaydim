@@ -10,32 +10,38 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { ArrowLeft, BellPlus, GitCompare, Plus, Star, StarOff } from 'lucide-react';
+import { ArrowLeft, BellPlus, GitCompare, Plus, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { AnimatedNumber } from '@/components/ui/animated-number';
 import { ErrorState } from '@/components/ui/error-state';
-import { PageHeader } from '@/components/ui/page-header';
-import { ShimmerBlock, ShimmerStats } from '@/components/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ChangeBadge } from '@/components/ui/value';
+import { RangeBar } from '@/components/ui/range-bar';
+import { Segmented } from '@/components/ui/segmented';
+import { ShimmerBlock } from '@/components/ui/skeleton';
+import { SymbolMark } from '@/components/ui/symbol-mark';
+import { ChangeBadge, Money, Percent } from '@/components/ui/value';
 import {
   useAddWatchlistItem,
+  usePortfolio,
   useRemoveWatchlistItem,
   useStockHistory,
   useStockQuote,
+  useUserProfile,
   useWatchlist,
 } from '@/hooks/useQueries';
 import { useChartPalette } from '@/hooks/useChartPalette';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { baseSymbol, companyName, displaySymbol } from '@/lib/symbols';
 import { axisDefaults, dateTickFormatter, monthStartTicks } from '@/lib/chart';
 import { getApiErrorMessage } from '@/lib/api-error';
 import {
+  cn,
   formatCompact,
   formatDate,
   formatDateTime,
-  formatPercent,
+  formatNumber,
   formatPrice,
+  formatQuantity,
   subtractMonths,
   subtractYears,
   toISODate,
@@ -63,7 +69,14 @@ export default function StockDetailPage() {
   const navigate = useNavigate();
   const palette = useChartPalette();
 
-  const [range, setRange] = useState<RangeValue>('1Y');
+  const { data: profile } = useUserProfile();
+  const { data: portfolio } = usePortfolio();
+
+  // The reader's own default period, once the profile has loaded, until they
+  // pick another one here.
+  const [picked, setRange] = useState<RangeValue | null>(null);
+  const preferred = RANGES.find((item) => item.value === profile?.settings?.defaultChartPeriod);
+  const range: RangeValue = picked ?? preferred?.value ?? '1Y';
 
   const rangeConfig = RANGES.find((item) => item.value === range) ?? RANGES[3];
   const { from, to } = useMemo(() => {
@@ -106,8 +119,42 @@ export default function StockDetailPage() {
 
   const currency = quote?.currency ?? 'TRY';
 
-  // A missing field arrives as 0, and "Açılış ₺0,00" reads as a real price.
-  const priceOrDash = (value: number) => (value > 0 ? formatPrice(value, currency) : '—');
+  const title = displaySymbol(symbol);
+  // Points and exchange rates are not money; a currency sign would lie.
+  const isShare = !/[=^]/.test(symbol) && !/^XU\d/.test(symbol);
+
+  const showPrice = (value: number) =>
+    isShare ? formatPrice(value, currency) : formatNumber(value);
+
+  const holding = (portfolio?.holdings ?? []).filter(
+    (item) => baseSymbol(item.symbol) === baseSymbol(symbol)
+  );
+  const heldQuantity = holding.reduce((sum, item) => sum + item.quantity, 0);
+  const heldValue = holding.reduce((sum, item) => sum + item.currentValue, 0);
+  const heldProfit = holding.reduce((sum, item) => sum + item.profit, 0);
+
+  // A missing field arrives as 0, and "Açılış ₺0,00" reads as a real price:
+  // facts without a value are left out.
+  const facts = quote
+    ? [
+        { label: 'Açılış', value: quote.open > 0 && showPrice(quote.open) },
+        {
+          label: 'Önceki Kapanış',
+          value: quote.previousClose > 0 && showPrice(quote.previousClose),
+        },
+        {
+          label: 'Hacim',
+          value: quote.volume > 0 && formatCompact(quote.volume),
+        },
+        {
+          label: 'Piyasa Değeri',
+          value: quote.marketCap > 0 && formatCompact(quote.marketCap),
+        },
+      ].filter((fact) => fact.value)
+    : [];
+
+  /** A round sum in the share's own currency, so no exchange rate is implied. */
+  const stake = currency === 'TRY' ? 10_000 : 1_000;
 
   const tickDate = useMemo(
     () =>
@@ -116,7 +163,10 @@ export default function StockDetailPage() {
         : (value: string) => value,
     [chartData]
   );
-  const dateTicks = useMemo(() => monthStartTicks(chartData.map((point) => point.date)), [chartData]);
+  const dateTicks = useMemo(
+    () => monthStartTicks(chartData.map((point) => point.date)),
+    [chartData]
+  );
 
   // Opened from a shared link or a new tab there is no page to go back to,
   // and `navigate(-1)` would leave the app; the market list is the parent.
@@ -150,7 +200,7 @@ export default function StockDetailPage() {
         <Card>
           <ErrorState
             error={quoteQuery.error}
-            title={`${symbol} bulunamadı`}
+            title={`${title} bulunamadı`}
             onRetry={() => void quoteQuery.refetch()}
             retrying={quoteQuery.isFetching}
           />
@@ -166,126 +216,83 @@ export default function StockDetailPage() {
         Geri
       </Button>
 
-      <PageHeader
-        title={symbol.replace(/\.IS$/, '')}
-        description={quote?.name}
-        meta={
-          <>
-            {quote?.exchange && <Badge variant="outline">{quote.exchange}</Badge>}
-            {currency !== 'TRY' && (
-              <Badge variant="warning" size="sm">
-                {currency} cinsinden işlem görüyor
-              </Badge>
-            )}
-            {quote?.lastUpdated && (
-              <span className="text-xs text-muted-foreground">
-                Son güncelleme: {formatDateTime(quote.lastUpdated)}
-              </span>
-            )}
-          </>
-        }
-        actions={
-          <>
-            <Button variant="outline" size="sm" onClick={() => void handleWatchlistToggle()}>
-              {watchlistEntry ? (
-                <>
-                  <StarOff className="h-4 w-4" aria-hidden="true" />
-                  Listeden Çıkar
-                </>
-              ) : (
-                <>
-                  <Star className="h-4 w-4" aria-hidden="true" />
-                  İzlemeye Al
-                </>
-              )}
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <Link to={`/alerts?symbol=${encodeURIComponent(symbol)}`}>
-                <BellPlus className="h-4 w-4" aria-hidden="true" />
-                Alarm Kur
-              </Link>
-            </Button>
-            <Button variant="outline" size="sm" asChild>
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <SymbolMark symbol={symbol} size="lg" />
+          <div className="min-w-0">
+            <h1 className="display-sm text-2xl sm:text-3xl">{title}</h1>
+            <p className="truncate text-sm text-muted-foreground">
+              {companyName(symbol, quote?.name)}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+          <Button
+            variant="outline"
+            onClick={() => void handleWatchlistToggle()}
+            aria-pressed={Boolean(watchlistEntry)}
+          >
+            <Star
+              className={cn('h-4 w-4', watchlistEntry && 'fill-warning text-warning')}
+              aria-hidden="true"
+            />
+            {watchlistEntry ? 'İzleniyor' : 'İzle'}
+          </Button>
+          <Button variant="outline" asChild>
+            <Link to={`/alerts?symbol=${encodeURIComponent(symbol)}`}>
+              <BellPlus className="h-4 w-4" aria-hidden="true" />
+              Alarm
+            </Link>
+          </Button>
+          {isShare && (
+            <Button variant="outline" asChild>
               <Link to={`/portfolio?add=${encodeURIComponent(symbol)}`}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                Portföye Ekle
+                Portföy
               </Link>
             </Button>
-            <Button size="sm" asChild>
-              <Link to={`/compare?a=${encodeURIComponent(symbol)}`}>
-                <GitCompare className="h-4 w-4" aria-hidden="true" />
-                Karşılaştır
-              </Link>
-            </Button>
-          </>
-        }
-      />
+          )}
+        </div>
+      </header>
 
-      {quoteQuery.isLoading ? (
-        <ShimmerStats count={4} />
-      ) : quote ? (
-        <Card>
-          <CardContent className="flex flex-wrap items-end justify-between gap-4 pt-5 sm:pt-6">
-            <div>
-              <p className="text-3xl font-semibold tracking-tight sm:text-4xl" data-numeric="">
-                {formatPrice(quote.price, currency)}
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <ChangeBadge value={quote.changePercent} amount={quote.change} currency={currency} />
-                <span className="text-xs text-muted-foreground">bugün</span>
+      <Card className="lit-edge grid overflow-hidden lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col p-5 sm:p-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            {quote ? (
+              <div>
+                <p className="display text-[clamp(2rem,9vw,3.25rem)] leading-none">
+                  {isShare ? (
+                    <Money value={quote.price} currency={currency} price />
+                  ) : (
+                    <AnimatedNumber value={quote.price} format="number" />
+                  )}
+                </p>
+                <p className="mt-3 flex flex-wrap items-center gap-2">
+                  <ChangeBadge
+                    value={quote.changePercent}
+                    amount={isShare ? quote.change : undefined}
+                    currency={currency}
+                  />
+                  <span className="text-xs text-muted-foreground">
+                    {quote.lastUpdated ? formatDateTime(quote.lastUpdated) : 'bugün'}
+                  </span>
+                </p>
               </div>
-            </div>
-
-            <dl className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm sm:grid-cols-4">
-              <Stat label="Açılış" value={priceOrDash(quote.open)} />
-              <Stat label="Gün Yüksek" value={priceOrDash(quote.high)} />
-              <Stat label="Gün Düşük" value={priceOrDash(quote.low)} />
-              <Stat label="Önceki Kapanış" value={priceOrDash(quote.previousClose)} />
-              <Stat label="52H Yüksek" value={priceOrDash(quote.week52High)} />
-              <Stat label="52H Düşük" value={priceOrDash(quote.week52Low)} />
-              <Stat label="Hacim" value={quote.volume > 0 ? formatCompact(quote.volume) : '—'} />
-              <Stat
-                label="Piyasa Değeri"
-                value={quote.marketCap > 0 ? formatCompact(quote.marketCap) : '—'}
-              />
-            </dl>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <Card>
-        {/* Stacked on a phone: side by side, the five range tabs squeezed the
-            title into a one-word column and ran past the card's edge. */}
-        <CardHeader className="flex-col items-start gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <CardTitle>Fiyat Grafiği</CardTitle>
-            {rangeReturn !== null && (
-              <p className="mt-1 text-sm text-muted-foreground">
-                Seçili dönem getirisi:{' '}
-                <span className={rangeReturn >= 0 ? 'text-success' : 'text-danger'} data-numeric="">
-                  {formatPercent(rangeReturn)}
-                </span>
-              </p>
+            ) : (
+              <ShimmerBlock className="h-20 w-56" />
             )}
+            <Segmented
+              label="Grafik aralığı"
+              value={range}
+              options={RANGES.map((item) => ({
+                value: item.value,
+                label: item.label,
+              }))}
+              onChange={setRange}
+            />
           </div>
 
-          <Tabs
-            value={range}
-            onValueChange={(value) => setRange(value as RangeValue)}
-            className="w-full min-w-0 sm:w-auto"
-          >
-            <TabsList>
-              {RANGES.map((item) => (
-                <TabsTrigger key={item.value} value={item.value}>
-                  {item.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-        </CardHeader>
-
-        <CardContent>
-          <div className="h-[320px] w-full">
+          <div className="relative mt-6 h-[17rem] w-full sm:h-[22rem] lg:h-auto lg:min-h-[22rem] lg:flex-1">
             {historyQuery.isLoading ? (
               <ShimmerBlock className="h-full w-full rounded-xl" />
             ) : historyQuery.isError ? (
@@ -301,66 +308,130 @@ export default function StockDetailPage() {
                 Bu aralıkta yeterli veri bulunamadı.
               </p>
             ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="stock-detail-fill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={palette.series[0]} stopOpacity={0.28} />
-                      <stop offset="100%" stopColor={palette.series[0]} stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid stroke={palette.grid} strokeDasharray="3 3" vertical={false} />
-                  <XAxis
-                    dataKey="date"
-                    {...axisDefaults(palette)}
-                    minTickGap={40}
-                    ticks={dateTicks}
-                    tickFormatter={tickDate}
-                  />
-                  <YAxis
-                    {...axisDefaults(palette)}
-                    width={64}
-                    domain={['auto', 'auto']}
-                    tickFormatter={(value: number) => formatCompact(value)}
-                  />
-                  <RechartsTooltip
-                    contentStyle={{
-                      background: palette.tooltipBg,
-                      border: `1px solid ${palette.tooltipBorder}`,
-                      borderRadius: 12,
-                      color: palette.text,
-                      fontSize: 12,
-                    }}
-                    labelFormatter={(value) => formatDate(String(value))}
-                    formatter={(value: number) => [formatPrice(value, currency), 'Kapanış']}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="close"
-                    stroke={palette.series[0]}
-                    strokeWidth={2}
-                    fill="url(#stock-detail-fill)"
-                    dot={false}
-                    activeDot={{ r: 4 }}
-                    isAnimationActive={false}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+              <div className="absolute inset-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="stock-detail-fill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={palette.series[0]} stopOpacity={0.28} />
+                        <stop offset="100%" stopColor={palette.series[0]} stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid stroke={palette.grid} strokeDasharray="3 3" vertical={false} />
+                    <XAxis
+                      dataKey="date"
+                      {...axisDefaults(palette)}
+                      minTickGap={40}
+                      ticks={dateTicks}
+                      tickFormatter={tickDate}
+                    />
+                    <YAxis
+                      {...axisDefaults(palette)}
+                      width={64}
+                      domain={['auto', 'auto']}
+                      tickFormatter={(value: number) => formatCompact(value)}
+                    />
+                    <RechartsTooltip
+                      contentStyle={{
+                        background: palette.tooltipBg,
+                        border: `1px solid ${palette.tooltipBorder}`,
+                        borderRadius: 12,
+                        color: palette.text,
+                        fontSize: 12,
+                      }}
+                      labelFormatter={(value) => formatDate(String(value))}
+                      formatter={(value: number) => [showPrice(value), 'Kapanış']}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="close"
+                      stroke={palette.series[0]}
+                      strokeWidth={2}
+                      fill="url(#stock-detail-fill)"
+                      dot={false}
+                      activeDot={{ r: 4 }}
+                      isAnimationActive={false}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
             )}
           </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
+        </div>
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="font-medium" data-numeric="">
-        {value}
-      </dd>
+        <aside className="flex flex-col gap-6 border-t border-border bg-surface-raised/40 p-5 sm:p-6 lg:border-l lg:border-t-0">
+          <div>
+            <h2 className="display-sm text-lg leading-snug">{rangeConfig.label} Önce Alsaydınız</h2>
+            {rangeReturn === null ? (
+              <ShimmerBlock className="mt-3 h-16 w-full" />
+            ) : (
+              <>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {formatPrice(stake, currency).replace(/,00$/, '')} bugün şu olurdu:
+                </p>
+                <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
+                  <Money
+                    value={stake * (1 + rangeReturn / 100)}
+                    currency={currency}
+                    className="display text-2xl"
+                  />
+                  <Percent value={rangeReturn} className="text-sm font-medium" />
+                </p>
+              </>
+            )}
+            <Button className="mt-4 w-full" asChild>
+              <Link to={`/compare?a=${encodeURIComponent(symbol)}`}>
+                <GitCompare className="h-4 w-4" aria-hidden="true" />
+                Başka Hisseyle Karşılaştır
+              </Link>
+            </Button>
+          </div>
+
+          {heldQuantity > 0 && (
+            <Link
+              to="/portfolio"
+              className="block rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/40"
+            >
+              <span className="block text-sm text-muted-foreground">
+                Portföyünüzde {formatQuantity(heldQuantity)} adet
+              </span>
+              <span className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
+                <Money value={heldValue} className="font-semibold" />
+                <Money value={heldProfit} signed className="text-sm" />
+              </span>
+            </Link>
+          )}
+
+          {quote && (
+            <>
+              <RangeBar
+                label="Bugünkü aralık"
+                low={quote.low}
+                high={quote.high}
+                value={quote.price}
+                format={showPrice}
+              />
+              <RangeBar
+                label="52 haftalık aralık"
+                low={quote.week52Low}
+                high={quote.week52High}
+                value={quote.price}
+                format={showPrice}
+              />
+              <dl className="mt-auto space-y-2.5 border-t border-border pt-5 text-sm">
+                {facts.map((fact) => (
+                  <div key={fact.label} className="flex items-baseline justify-between gap-3">
+                    <dt className="text-muted-foreground">{fact.label}</dt>
+                    <dd className="font-medium" data-numeric="">
+                      {fact.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
+        </aside>
+      </Card>
     </div>
   );
 }

@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip as RechartsTooltip } from 'recharts';
 import {
   AlertTriangle,
-  ArrowUpDown,
   Banknote,
   Download,
   Eye,
@@ -12,14 +10,18 @@ import {
   MoreVertical,
   Pencil,
   Plus,
-  RefreshCw,
   Search,
   Trash2,
-  TrendingUp,
   Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
+import { AllocationBar } from '@/components/portfolio/AllocationBar';
+import { AnimatedNumber } from '@/components/ui/animated-number';
+import { Panel } from '@/components/ui/panel';
+import { Segmented } from '@/components/ui/segmented';
+import { SortMenu } from '@/components/ui/sort-menu';
+import { SymbolRow } from '@/components/ui/symbol-row';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -27,9 +29,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { PageHeader } from '@/components/ui/page-header';
-import { StatCard } from '@/components/ui/stat-card';
-import { ShimmerStats } from '@/components/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ShimmerBlock } from '@/components/ui/skeleton';
 import {
   Dialog,
   DialogContent,
@@ -44,7 +44,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { ChangeBadge, Money, Percent, UnavailableValue } from '@/components/ui/value';
+import { Money, Percent, UnavailableValue } from '@/components/ui/value';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { SymbolSearch } from '@/components/SymbolSearch';
 import {
@@ -52,32 +52,35 @@ import {
   useDeleteInvestment,
   usePortfolio,
   useSellInvestment,
+  useSparks,
   useStockQuote,
   useUpdateInvestment,
   useUserProfile,
 } from '@/hooks/useQueries';
-import { useChartPalette } from '@/hooks/useChartPalette';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useNow } from '@/hooks/useNow';
 import { getApiErrorMessage } from '@/lib/api-error';
+import { allocationOf } from '@/lib/portfolio';
+import { sparkFor } from '@/lib/spark';
 import {
   cn,
-  formatCurrency,
-  formatDate,
   formatNumber,
+  formatDate,
+  formatPercentValue,
+  formatPrice,
+  formatQuantity,
   formatRelativeTime,
   matchesQuery,
   TODAY_ISO,
 } from '@/lib/utils';
 import type { Investment } from '@/types';
 
-type SortKey = 'value' | 'profit' | 'profitPercent' | 'symbol' | 'weight';
+type SortKey = 'value' | 'profit' | 'profitPercent' | 'symbol';
 
 const SORT_OPTIONS: Array<{ value: SortKey; label: string }> = [
   { value: 'value', label: 'Değere Göre' },
   { value: 'profit', label: 'Kâra Göre' },
   { value: 'profitPercent', label: 'Getiri Yüzdesine Göre' },
-  { value: 'weight', label: 'Ağırlığa Göre' },
   { value: 'symbol', label: 'Sembole Göre' },
 ];
 
@@ -85,7 +88,6 @@ export default function PortfolioPage() {
   useDocumentTitle('Portföyüm');
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const palette = useChartPalette();
   const now = useNow(30_000);
 
   const { data, isLoading, isError, error, refetch, isFetching, dataUpdatedAt } = usePortfolio();
@@ -123,24 +125,14 @@ export default function PortfolioPage() {
           return b.profit - a.profit;
         case 'profitPercent':
           return b.profitPercent - a.profitPercent;
-        case 'weight':
-          return b.weight - a.weight;
         default:
           return b.currentValue - a.currentValue;
       }
     });
   }, [holdings, query, sortKey]);
 
-  // Multiple lots of the same symbol are one slice, not several.
-  const allocation = useMemo(() => {
-    const bySymbol = new Map<string, number>();
-    for (const holding of holdings) {
-      bySymbol.set(holding.symbol, (bySymbol.get(holding.symbol) ?? 0) + holding.currentValue);
-    }
-    return [...bySymbol.entries()]
-      .map(([symbol, value]) => ({ symbol, value }))
-      .sort((a, b) => b.value - a.value);
-  }, [holdings]);
+  const allocation = useMemo(() => allocationOf(holdings), [holdings]);
+  const { data: sparks } = useSparks(holdings.map((holding) => holding.symbol));
 
   const handleDelete = async () => {
     if (!pendingDelete) return;
@@ -155,13 +147,32 @@ export default function PortfolioPage() {
 
   const exportCsv = () => {
     const header = [
-      'Sembol', 'Ad', 'Adet', 'Alış Fiyatı', 'Alış Tarihi', 'Komisyon',
-      'Güncel Fiyat', 'Para Birimi', 'Maliyet (TRY)', 'Değer (TRY)', 'Kâr (TRY)', 'Getiri %',
+      'Sembol',
+      'Ad',
+      'Adet',
+      'Alış Fiyatı',
+      'Alış Tarihi',
+      'Komisyon',
+      'Güncel Fiyat',
+      'Para Birimi',
+      'Maliyet (TRY)',
+      'Değer (TRY)',
+      'Kâr (TRY)',
+      'Getiri %',
     ];
     const rows = holdings.map((holding) => [
-      holding.symbol, holding.symbolName, holding.quantity, holding.buyPrice,
-      holding.buyDate, holding.buyCommission, holding.currentPrice, holding.currency,
-      holding.totalCost, holding.currentValue, holding.profit, holding.profitPercent,
+      holding.symbol,
+      holding.symbolName,
+      holding.quantity,
+      holding.buyPrice,
+      holding.buyDate,
+      holding.buyCommission,
+      holding.currentPrice,
+      holding.currency,
+      holding.totalCost,
+      holding.currentValue,
+      holding.profit,
+      holding.profitPercent,
     ]);
 
     // Semicolon-separated with a BOM: Turkish Excel reads commas as decimals.
@@ -169,7 +180,9 @@ export default function PortfolioPage() {
       .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(';'))
       .join('\n');
 
-    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([`\uFEFF${csv}`], {
+      type: 'text/csv;charset=utf-8;',
+    });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -182,12 +195,11 @@ export default function PortfolioPage() {
     <div className="space-y-5">
       <PageHeader
         title="Portföyüm"
-        description="Tüm pozisyonlarınız ve toplamlarınız Türk lirası cinsinden gösterilir."
         meta={
           data && (
             <>
               <span className="text-xs text-muted-foreground">
-                Son güncelleme: {formatRelativeTime(new Date(dataUpdatedAt), now)}
+                Güncelleme: {formatRelativeTime(new Date(dataUpdatedAt), now)}
               </span>
               {staleCount > 0 && (
                 <Tooltip>
@@ -218,20 +230,11 @@ export default function PortfolioPage() {
             >
               {valuesHidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void refetch()}
-              loading={isFetching && !isLoading}
-            >
-              {!(isFetching && !isLoading) && <RefreshCw className="h-4 w-4" aria-hidden="true" />}
-              Yenile
-            </Button>
-            <Button variant="outline" size="sm" onClick={exportCsv} disabled={holdings.length === 0}>
+            <Button variant="outline" onClick={exportCsv} disabled={holdings.length === 0}>
               <Download className="h-4 w-4" aria-hidden="true" />
-              CSV
+              CSV İndir
             </Button>
-            <Button size="sm" onClick={() => setAddOpen(true)}>
+            <Button onClick={() => setAddOpen(true)}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               Yatırım Ekle
             </Button>
@@ -240,7 +243,10 @@ export default function PortfolioPage() {
       />
 
       {isLoading ? (
-        <ShimmerStats count={4} />
+        <>
+          <ShimmerBlock className="h-52 w-full rounded-2xl" />
+          <ShimmerBlock className="h-96 w-full rounded-2xl" />
+        </>
       ) : isError ? (
         <Card>
           <ErrorState
@@ -250,248 +256,152 @@ export default function PortfolioPage() {
             retrying={isFetching}
           />
         </Card>
+      ) : holdings.length === 0 && closed.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={Wallet}
+            title="Portföyünüz boş"
+            description="İlk yatırımınızı ekleyin; bugünkü değerini, kârını ve aynı parayı başka yere koysaydınız ne olacağını görün."
+            actionLabel="Yatırım Ekle"
+            onAction={() => setAddOpen(true)}
+            secondaryLabel="Önce Karşılaştır"
+            onSecondary={() => navigate('/compare')}
+          />
+        </Card>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            <StatCard
-              title="Toplam Değer"
-              value={data?.totalValue ?? 0}
-              format="currency"
-              icon={Wallet}
-              masked={valuesHidden}
-              hint={`${data?.openInvestments ?? 0} açık pozisyon`}
-            />
-            <StatCard
-              title="Toplam Maliyet"
-              value={data?.totalCost ?? 0}
-              format="currency"
-              icon={Banknote}
-              masked={valuesHidden}
-            />
-            <StatCard
-              title="Açık Kâr / Zarar"
-              value={data?.totalProfit ?? 0}
-              format="currency"
-              signed
-              icon={TrendingUp}
-              masked={valuesHidden}
-              footer={<Percent value={data?.totalProfitPercent ?? 0} className="text-sm" />}
-            />
-            <StatCard
-              title="Günlük Değişim"
-              value={data?.dailyChange ?? 0}
-              format="currency"
-              signed
-              icon={ArrowUpDown}
-              masked={valuesHidden}
-              footer={<Percent value={data?.dailyChangePercent ?? 0} className="text-sm" />}
-            />
-          </div>
+          <Card className="lit-edge p-5 sm:p-7">
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+              <div>
+                <p className="text-sm text-muted-foreground">Bugünkü Değer</p>
+                <p
+                  className={cn(
+                    'display mt-2 text-[clamp(2rem,9vw,3.25rem)] leading-none',
+                    valuesHidden && 'select-none blur-md'
+                  )}
+                >
+                  <AnimatedNumber value={data?.totalValue ?? 0} format="currency" />
+                </p>
+              </div>
+              <dl className="grid grid-cols-2 gap-x-10 gap-y-4 sm:flex">
+                <Figure label="Maliyet" masked={valuesHidden}>
+                  <Money value={data?.totalCost ?? 0} />
+                </Figure>
+                <Figure
+                  label="Açık Kâr / Zarar"
+                  masked={valuesHidden}
+                  percent={data?.totalProfitPercent}
+                >
+                  <Money value={data?.totalProfit ?? 0} signed />
+                </Figure>
+                <Figure label="Bugün" masked={valuesHidden} percent={data?.dailyChangePercent}>
+                  <Money value={data?.dailyChange ?? 0} signed />
+                </Figure>
+                {closed.length > 0 && (
+                  <Figure label="Gerçekleşen" masked={valuesHidden}>
+                    <Money value={data?.realizedProfit ?? 0} signed />
+                  </Figure>
+                )}
+              </dl>
+            </div>
+            {allocation.length > 0 && <AllocationBar slices={allocation} className="mt-7" />}
+          </Card>
 
-          {(data?.realizedProfit ?? 0) !== 0 && (
-            <Card>
-              <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5 sm:pt-6">
-                <div>
-                  <p className="text-sm text-muted-foreground">Gerçekleşen Kâr / Zarar</p>
-                  <p className="mt-1 text-xl font-semibold">
-                    <Money value={data?.realizedProfit ?? 0} signed className={cn(valuesHidden && 'blur-sm')} />
-                  </p>
-                </div>
-                <Button variant="outline" size="sm" onClick={() => setTab('closed')}>
-                  Kapanan Pozisyonlar ({closed.length})
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-
-          <div className="grid gap-4 lg:grid-cols-3">
-            <Card className="lg:col-span-2">
-              <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
-                <CardTitle>Pozisyonlar</CardTitle>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="w-full sm:w-48">
-                    <Input
-                      value={query}
-                      onChange={(event) => setQuery(event.target.value)}
-                      placeholder="Pozisyon ara"
-                      aria-label="Pozisyonlarda ara"
-                      icon={<Search className="h-4 w-4" />}
-                      className="h-9"
-                    />
-                  </div>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="sm">
-                        <ArrowUpDown className="h-4 w-4" aria-hidden="true" />
-                        {SORT_OPTIONS.find((option) => option.value === sortKey)?.label}
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      {SORT_OPTIONS.map((option) => (
-                        <DropdownMenuItem
-                          key={option.value}
-                          onSelect={() => setSortKey(option.value)}
-                          className={cn(sortKey === option.value && 'bg-accent')}
-                        >
-                          {option.label}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </CardHeader>
-
-              <CardContent>
-                <Tabs value={tab} onValueChange={(value) => setTab(value as 'open' | 'closed')}>
-                  <TabsList>
-                    <TabsTrigger value="open">Açık ({holdings.length})</TabsTrigger>
-                    <TabsTrigger value="closed">Kapanan ({closed.length})</TabsTrigger>
-                  </TabsList>
-                </Tabs>
-
-                <div className="mt-4">
-                  {tab === 'open' ? (
-                    holdings.length === 0 ? (
-                      <EmptyState
-                        icon={Wallet}
-                        compact
-                        title="Portföyünüz boş"
-                        description="İlk yatırımınızı ekleyin; güncel değeri, kâr/zararı ve dağılımı burada takip edin."
-                        actionLabel="Yatırım Ekle"
-                        onAction={() => setAddOpen(true)}
+          <Panel
+            title="Pozisyonlar"
+            actions={
+              <Segmented
+                label="Pozisyon durumu"
+                value={tab}
+                options={[
+                  { value: 'open', label: `Açık ${holdings.length}` },
+                  { value: 'closed', label: `Kapanan ${closed.length}` },
+                ]}
+                onChange={setTab}
+              />
+            }
+          >
+            {tab === 'open' ? (
+              holdings.length === 0 ? (
+                <EmptyState
+                  icon={Wallet}
+                  compact
+                  title="Açık pozisyonunuz yok"
+                  description="Yeni bir yatırım eklediğinizde burada görünür."
+                />
+              ) : (
+                <>
+                  <div className="flex items-center gap-2 pb-2">
+                    <div className="min-w-0 flex-1 sm:max-w-xs">
+                      <Input
+                        value={query}
+                        onChange={(event) => setQuery(event.target.value)}
+                        placeholder="Pozisyon ara"
+                        aria-label="Pozisyonlarda ara"
+                        icon={<Search className="h-4 w-4" />}
                       />
-                    ) : visibleHoldings.length === 0 ? (
-                      <p className="py-8 text-center text-sm text-muted-foreground">
-                        “{query}” için pozisyon bulunamadı.
-                      </p>
-                    ) : (
-                      <ul className="space-y-2">
-                        {visibleHoldings.map((holding) => (
-                          <HoldingRow
-                            key={holding.id}
-                            holding={holding}
-                            masked={valuesHidden}
-                            onOpen={() => navigate(`/stocks/${encodeURIComponent(holding.symbol)}`)}
-                            onEdit={() => setEditing(holding)}
-                            onSell={() => setSelling(holding)}
-                            onDelete={() => setPendingDelete(holding)}
-                          />
-                        ))}
-                      </ul>
-                    )
-                  ) : closed.length === 0 ? (
-                    <EmptyState
-                      icon={Banknote}
-                      compact
-                      title="Kapanan pozisyon yok"
-                      description="Bir pozisyonu sattığınızda gerçekleşen kâr/zararıyla birlikte burada listelenir."
-                    />
+                    </div>
+                    <span className="hidden flex-1 sm:block" />
+                    <SortMenu value={sortKey} options={SORT_OPTIONS} onChange={setSortKey} />
+                  </div>
+                  {visibleHoldings.length === 0 ? (
+                    <p className="py-8 text-center text-sm text-muted-foreground">
+                      “{query}” için pozisyon bulunamadı.
+                    </p>
                   ) : (
-                    <ul className="space-y-2">
-                      {closed.map((position) => (
-                        <li
-                          key={position.id}
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3"
-                        >
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium">{position.symbol}</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                              {formatNumber(position.quantity, 2)} adet ·{' '}
-                              {formatDate(position.buyDate)} → {formatDate(position.sellDate)} ·{' '}
-                              {position.holdingDays} gün
-                            </p>
-                          </div>
-                          <div className="text-right">
-                            <Money
-                              value={position.profit}
-                              signed
-                              className={cn('text-sm font-semibold', valuesHidden && 'blur-sm')}
-                            />
-                            <Percent value={position.profitPercent} className="block text-xs" />
-                          </div>
-                        </li>
+                    <ul className="divide-y divide-border/70">
+                      {visibleHoldings.map((holding) => (
+                        <HoldingRow
+                          key={holding.id}
+                          holding={holding}
+                          spark={sparkFor(sparks, holding.symbol)}
+                          masked={valuesHidden}
+                          onEdit={() => setEditing(holding)}
+                          onSell={() => setSelling(holding)}
+                          onDelete={() => setPendingDelete(holding)}
+                        />
                       ))}
                     </ul>
                   )}
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Dağılım</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {allocation.length === 0 ? (
-                  <p className="py-8 text-center text-sm text-muted-foreground">
-                    Dağılım için pozisyon ekleyin.
-                  </p>
-                ) : (
-                  <>
-                    <div className="h-52 w-full">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            data={allocation}
-                            dataKey="value"
-                            nameKey="symbol"
-                            innerRadius="58%"
-                            outerRadius="88%"
-                            paddingAngle={2}
-                            stroke="none"
-                            isAnimationActive={false}
-                          >
-                            {allocation.map((entry, index) => (
-                              <Cell
-                                key={entry.symbol}
-                                fill={palette.series[index % palette.series.length]}
-                              />
-                            ))}
-                          </Pie>
-                          <RechartsTooltip
-                            contentStyle={{
-                              background: palette.tooltipBg,
-                              border: `1px solid ${palette.tooltipBorder}`,
-                              borderRadius: 12,
-                              color: palette.text,
-                              fontSize: 12,
-                            }}
-                            formatter={(value: number, name: string) => [formatCurrency(value), name]}
-                          />
-                        </PieChart>
-                      </ResponsiveContainer>
-                    </div>
-
-                    <ul className="mt-3 space-y-1.5">
-                      {allocation.slice(0, 6).map((entry, index) => {
-                        const share =
-                          (data?.totalValue ?? 0) > 0 ? (entry.value / (data?.totalValue ?? 1)) * 100 : 0;
-                        return (
-                          <li key={entry.symbol} className="flex items-center gap-2 text-sm">
-                            <span
-                              className="h-2.5 w-2.5 shrink-0 rounded-full"
-                              style={{ backgroundColor: palette.series[index % palette.series.length] }}
-                              aria-hidden="true"
-                            />
-                            <span className="min-w-0 flex-1 truncate">{entry.symbol}</span>
-                            <span className="text-muted-foreground" data-numeric="">
-                              %{formatNumber(share, 1)}
-                            </span>
-                          </li>
-                        );
-                      })}
-                      {allocation.length > 6 && (
-                        <li className="text-xs text-muted-foreground">
-                          +{allocation.length - 6} pozisyon daha
-                        </li>
-                      )}
-                    </ul>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-          </div>
+                </>
+              )
+            ) : closed.length === 0 ? (
+              <EmptyState
+                icon={Banknote}
+                compact
+                title="Kapanan pozisyon yok"
+                description="Bir pozisyonu sattığınızda gerçekleşen kâr ya da zararıyla burada listelenir."
+              />
+            ) : (
+              <ul className="divide-y divide-border/70">
+                {closed.map((position) => (
+                  <li key={position.id} className="py-1">
+                    <SymbolRow
+                      symbol={position.symbol}
+                      detail={`${formatQuantity(position.quantity)} adet, ${position.holdingDays} gün tutuldu`}
+                      spark={null}
+                      columns={
+                        <span className="hidden w-52 text-right text-xs text-muted-foreground md:block">
+                          {formatDate(position.buyDate)} - {formatDate(position.sellDate)}
+                        </span>
+                      }
+                      className="[&>span:last-child]:sm:w-36"
+                    >
+                      <Money
+                        value={position.profit}
+                        signed
+                        className={cn(
+                          'text-sm font-semibold',
+                          valuesHidden && 'select-none blur-sm'
+                        )}
+                      />
+                      <Percent value={position.profitPercent} className="text-xs" />
+                    </SymbolRow>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
         </>
       )}
 
@@ -537,72 +447,69 @@ export default function PortfolioPage() {
 
 // ── Row ─────────────────────────────────────────────────────────────────────
 
+function Figure({
+  label,
+  masked,
+  percent,
+  children,
+}: {
+  label: string;
+  masked: boolean;
+  percent?: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-1 font-semibold">
+        <span className={cn('block', masked && 'select-none blur-sm')}>{children}</span>
+        {percent !== undefined && <Percent value={percent} className="text-xs font-medium" />}
+      </dd>
+    </div>
+  );
+}
+
 function HoldingRow({
   holding,
+  spark,
   masked,
-  onOpen,
   onEdit,
   onSell,
   onDelete,
 }: {
   holding: Investment;
+  spark?: number[];
   masked: boolean;
-  onOpen: () => void;
   onEdit: () => void;
   onSell: () => void;
   onDelete: () => void;
 }) {
   return (
-    <li className="rounded-xl border border-border p-3 transition-colors hover:border-primary/40">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold">{holding.symbol}</span>
-            {holding.currency !== 'TRY' && (
-              <Badge variant="outline" size="sm">
-                {holding.currency}
-              </Badge>
-            )}
-            {holding.stale && (
-              <Badge variant="warning" size="sm">
-                Fiyat alınamadı
-              </Badge>
-            )}
-          </div>
-          {holding.symbolName !== holding.symbol && (
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">{holding.symbolName}</p>
-          )}
-          <p className="mt-1 text-xs text-muted-foreground">
-            {formatNumber(holding.quantity, holding.quantity < 10 ? 4 : 2)} adet ·{' '}
-            <Money value={holding.buyPrice} currency={holding.currency} price /> ·{' '}
-            {formatDate(holding.buyDate)}
-          </p>
-        </button>
-
-        <div className="flex items-center gap-3">
-          <div className="text-right">
-            {holding.stale ? (
-              <UnavailableValue />
-            ) : (
-              <>
-                <Money
-                  value={holding.currentValue}
-                  className={cn('block text-sm font-semibold', masked && 'blur-sm')}
+    <li className="py-1">
+      <SymbolRow
+        symbol={holding.symbol}
+        detail={`${formatQuantity(holding.quantity)} adet, ${formatPrice(holding.buyPrice, holding.currency)} alış`}
+        spark={spark}
+        columns={
+          <>
+            <span className="hidden w-28 text-right text-xs text-muted-foreground lg:block">
+              {formatDate(holding.buyDate)}
+            </span>
+            <span className="hidden w-28 px-2 md:block">
+              <span className="block text-right text-xs text-muted-foreground" data-numeric="">
+                {formatPercentValue(holding.weight, 1)} pay
+              </span>
+              <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-muted">
+                <span
+                  className="block h-full rounded-full bg-primary/60"
+                  style={{ width: `${Math.min(100, holding.weight)}%` }}
                 />
-                <span className={cn('block', masked && 'blur-sm')}>
-                  <Money value={holding.profit} signed className="text-xs" />
-                </span>
-              </>
-            )}
-          </div>
-
-          <div className="text-right">
-            <ChangeBadge value={holding.profitPercent} size="sm" />
-            <p className="mt-1 text-xs text-muted-foreground" data-numeric="">
-              ağırlık %{formatNumber(holding.weight, 1)}
-            </p>
-          </div>
-
+              </span>
+            </span>
+          </>
+        }
+        className="[&>span:last-child]:sm:w-40"
+        actions={
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label={`${holding.symbol} işlemleri`}>
@@ -610,14 +517,13 @@ function HoldingRow({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={onOpen}>Detayı Aç</DropdownMenuItem>
               <DropdownMenuItem onSelect={onEdit}>
                 <Pencil className="h-4 w-4" aria-hidden="true" />
                 Düzenle
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={onSell}>
                 <Banknote className="h-4 w-4" aria-hidden="true" />
-                Sat / Kapat
+                Sat
               </DropdownMenuItem>
               <DropdownMenuItem destructive onSelect={onDelete}>
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -625,8 +531,27 @@ function HoldingRow({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
-      </div>
+        }
+      >
+        {holding.stale ? (
+          <UnavailableValue label="Fiyat alınamadı" />
+        ) : (
+          <>
+            <Money
+              value={holding.currentValue}
+              className={cn('text-sm font-semibold', masked && 'select-none blur-sm')}
+            />
+            <span className="flex items-center gap-2">
+              <Money
+                value={holding.profit}
+                signed
+                className={cn('hidden text-xs sm:inline', masked && 'select-none blur-sm')}
+              />
+              <Percent value={holding.profitPercent} className="text-xs font-medium" />
+            </span>
+          </>
+        )}
+      </SymbolRow>
     </li>
   );
 }
@@ -677,10 +602,12 @@ function AddInvestmentDialog({
     if (!symbol) next.symbol = 'Bir hisse seçin';
 
     const quantityValue = Number(quantity.replace(',', '.'));
-    if (!Number.isFinite(quantityValue) || quantityValue <= 0) next.quantity = 'Adet pozitif olmalı';
+    if (!Number.isFinite(quantityValue) || quantityValue <= 0)
+      next.quantity = 'Adet pozitif olmalı';
 
     const priceValue = Number(buyPrice.replace(',', '.'));
-    if (!Number.isFinite(priceValue) || priceValue <= 0) next.buyPrice = 'Alış fiyatı pozitif olmalı';
+    if (!Number.isFinite(priceValue) || priceValue <= 0)
+      next.buyPrice = 'Alış fiyatı pozitif olmalı';
 
     const commissionValue = commission ? Number(commission.replace(',', '.')) : 0;
     if (!Number.isFinite(commissionValue) || commissionValue < 0) {
@@ -781,7 +708,8 @@ function AddInvestmentDialog({
             </div>
             <div>
               <Label htmlFor="add-price">
-                Alış Fiyatı{quote?.currency && quote.currency !== 'TRY' ? ` (${quote.currency})` : ''}
+                Alış Fiyatı
+                {quote?.currency && quote.currency !== 'TRY' ? ` (${quote.currency})` : ''}
               </Label>
               <Input
                 id="add-price"
@@ -1074,7 +1002,8 @@ function SellInvestmentDialog({
             </div>
             <div>
               <Label htmlFor="sell-price">
-                Satış Fiyatı{holding && holding.currency !== 'TRY' ? ` (${holding.currency})` : ''}
+                Satış Fiyatı
+                {holding && holding.currency !== 'TRY' ? ` (${holding.currency})` : ''}
               </Label>
               <Input
                 id="sell-price"
@@ -1112,7 +1041,12 @@ function SellInvestmentDialog({
           {holding && Number.isFinite(estimatedProfit) && priceValue > 0 && (
             <p className="rounded-lg bg-muted px-3 py-2 text-sm">
               <span className="text-muted-foreground">Tahmini kâr/zarar: </span>
-              <Money value={estimatedProfit} currency={holding.currency} signed className="font-medium" />
+              <Money
+                value={estimatedProfit}
+                currency={holding.currency}
+                signed
+                className="font-medium"
+              />
               {partial && <span className="ml-1 text-xs text-muted-foreground">(kısmi satış)</span>}
             </p>
           )}

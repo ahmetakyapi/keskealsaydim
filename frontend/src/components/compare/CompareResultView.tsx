@@ -1,22 +1,26 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import {
+  Area,
   CartesianGrid,
-  Legend,
+  ComposedChart,
   Line,
-  LineChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip as RechartsTooltip,
   XAxis,
   YAxis,
 } from 'recharts';
-import { Activity, ArrowRight, TrendingDown, TrendingUp } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Info } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { AnimatedNumber } from '@/components/ui/animated-number';
+import { Panel } from '@/components/ui/panel';
+import { SymbolMark } from '@/components/ui/symbol-mark';
 import { Money, Percent } from '@/components/ui/value';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useChartPalette } from '@/hooks/useChartPalette';
 import { axisDefaults, dateTickFormatter, downsample, monthStartTicks } from '@/lib/chart';
+import { legPrice } from '@/lib/compare';
+import { companyName, displaySymbol } from '@/lib/symbols';
 import {
   cn,
   formatCompact,
@@ -24,6 +28,8 @@ import {
   formatDate,
   formatLongDate,
   formatNumber,
+  formatPercentValue,
+  formatQuantity,
 } from '@/lib/utils';
 import type { CompareResultData } from '@/types';
 
@@ -37,15 +43,18 @@ interface CompareResultViewProps {
   amount: number;
   amountType: 'MONEY' | 'QUANTITY';
   result: CompareResultData;
+  /** Save and share, beside the verdict they act on. */
+  actions?: ReactNode;
 }
 
 /**
  * The comparison verdict. Shared by the interactive page and the public share
  * link so both always tell the same story.
  *
- * Two rules the earlier version broke: labels come from the *result*, never
- * from live form state (swapping the inputs used to relabel a finished
- * calculation), and the amount difference keeps its sign.
+ * Labels come from the *result*, never from live form state (swapping the
+ * inputs used to relabel a finished calculation), and the amount difference
+ * keeps its sign. A leg is named by its line's colour; green and red are left
+ * to gains and losses.
  */
 export function CompareResultView({
   symbolA,
@@ -57,385 +66,344 @@ export function CompareResultView({
   amount,
   amountType,
   result,
+  actions,
 }: CompareResultViewProps) {
   const palette = useChartPalette();
   const { symbolA: legA, symbolB: legB, difference, metrics, series } = result;
 
   const winnerIsB = difference.winnerSymbol === 'B';
-  const winnerSymbol = winnerIsB ? symbolB : symbolA;
-  const loserSymbol = winnerIsB ? symbolA : symbolB;
-  const winnerLeg = winnerIsB ? legB : legA;
-  const loserLeg = winnerIsB ? legA : legB;
-
-  // Signed: how much more the winner ended up with. The API returns the
-  // absolute gap, so the direction is derived here from the two end values.
-  const valueGap = winnerLeg.endValue - loserLeg.endValue;
-  const pointGap = Math.abs(difference.percentagePoints);
+  const tie = Math.abs(difference.percentagePoints) < 0.005;
+  const nameA = companyName(symbolA, symbolAName);
+  const nameB = companyName(symbolB, symbolBName);
+  const gap = Math.abs(legB.endValue - legA.endValue);
 
   const chartData = useMemo(
     () =>
       downsample(
         (series ?? []).map((point) => ({
           date: point.date,
-          [symbolA]: point.valueA,
-          [symbolB]: point.valueB,
+          a: point.valueA,
+          b: point.valueB,
         })),
         260
       ),
-    [series, symbolA, symbolB]
+    [series]
   );
-
   const tickDate = useMemo(() => dateTickFormatter(startDate, endDate), [startDate, endDate]);
   const dateTicks = useMemo(
-    () => monthStartTicks(chartData.map((point) => point.date as string)),
+    () => monthStartTicks(chartData.map((point) => point.date)),
     [chartData]
   );
 
-  const tie = Math.abs(difference.percentagePoints) < 0.005;
+  const rows: Array<{
+    label: string;
+    hint?: string;
+    a: ReactNode;
+    b: ReactNode;
+  }> = [
+    {
+      label: 'Alış Fiyatı',
+      a: legPrice(legA.startPrice, legA.startRate, legA.currency),
+      b: legPrice(legB.startPrice, legB.startRate, legB.currency),
+    },
+    {
+      label: 'Son Fiyat',
+      a: legPrice(legA.endPrice, legA.endRate, legA.currency),
+      b: legPrice(legB.endPrice, legB.endRate, legB.currency),
+    },
+    {
+      label: 'Adet',
+      a: formatQuantity(legA.quantity),
+      b: formatQuantity(legB.quantity),
+    },
+    {
+      label: 'Kâr / Zarar',
+      a: <Money value={legA.profit} signed />,
+      b: <Money value={legB.profit} signed />,
+    },
+    {
+      label: 'En Yüksek Değer',
+      a: formatCurrency(legA.bestValue),
+      b: formatCurrency(legB.bestValue),
+    },
+    {
+      label: 'En Düşük Değer',
+      a: formatCurrency(legA.worstValue),
+      b: formatCurrency(legB.worstValue),
+    },
+    {
+      label: 'En Sert Düşüş',
+      hint: 'Dönem içinde bir zirveden sonraki dibe kadar yaşanan en büyük kayıp.',
+      a: formatPercentValue(legA.maxDrawdown),
+      b: formatPercentValue(legB.maxDrawdown),
+    },
+    {
+      label: 'Yıllık Oynaklık',
+      hint: 'Fiyatın bir yılda ne kadar dalgalandığı. Yüksek değer, daha sert iniş çıkış demektir.',
+      a: formatPercentValue(metrics.symbolAVolatility),
+      b: formatPercentValue(metrics.symbolBVolatility),
+    },
+  ];
 
   return (
     <div className="space-y-4">
-      {/* Verdict */}
-      <Card
-        className={cn(
-          'overflow-hidden border-2',
-          tie ? 'border-border' : winnerIsB ? 'border-danger/30' : 'border-success/30'
-        )}
-      >
-        <CardContent className="pt-5 sm:pt-6">
-          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span>{formatLongDate(startDate)}</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{formatLongDate(endDate)}</span>
-            <span aria-hidden="true">·</span>
-            <span>
+      <Card className="lit-edge overflow-hidden">
+        <div className="flex flex-wrap items-start justify-between gap-4 p-5 pb-0 sm:p-7 sm:pb-0">
+          <div className="min-w-0 max-w-3xl">
+            <p className="text-sm text-muted-foreground">
+              {formatLongDate(startDate)} tarihinde{' '}
               {amountType === 'MONEY'
-                ? `${formatCurrency(amount)} yatırım`
-                : `${formatNumber(amount, 0)} adet`}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>{metrics.tradingDays} işlem günü</span>
-          </div>
-
-          {tie ? (
-            <p className="mt-3 text-xl font-semibold tracking-tight sm:text-2xl">
-              İki seçenek de neredeyse aynı sonucu verdi.
+                ? `${formatCurrency(amount)} ile`
+                : `${formatQuantity(amount)} adet`}
+              {endDate < new Date().toISOString().slice(0, 10) &&
+                `, ${formatLongDate(endDate)} değeri`}
             </p>
-          ) : winnerIsB ? (
-            <p className="mt-3 text-xl font-semibold leading-snug tracking-tight sm:text-2xl">
-              <span className="text-danger">{winnerSymbol}</span> alsaydınız,{' '}
-              <Money value={Math.abs(valueGap)} className="font-semibold" /> daha fazla paranız
-              olurdu.
+            <h2 className="display-sm mt-3 text-2xl leading-tight sm:text-[2rem]">
+              {tie ? (
+                'İki seçenek de neredeyse aynı sonucu verdi.'
+              ) : winnerIsB ? (
+                <>
+                  <span className="text-secondary">{nameB}</span> alsaydınız{' '}
+                  <span data-numeric="">{formatCurrency(gap)}</span> daha fazlanız olurdu.
+                </>
+              ) : (
+                // The bought stock won; say it was the better call instead of
+                // telling the reader to buy what they already hold.
+                <>
+                  İyi ki <span className="text-primary">{nameA}</span> almışsınız. {nameB}{' '}
+                  <span data-numeric="">{formatCurrency(gap)}</span> daha az kazandırırdı.
+                </>
+              )}
+            </h2>
+          </div>
+          {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+        </div>
+
+        <div className="mt-6 grid gap-px border-y border-border bg-border sm:grid-cols-2">
+          <LegTotal
+            label="Aldığınız"
+            symbol={symbolA}
+            name={nameA}
+            value={legA.endValue}
+            percent={legA.profitPercent}
+            tone="bg-primary"
+          />
+          <LegTotal
+            label="Alabileceğiniz"
+            symbol={symbolB}
+            name={nameB}
+            value={legB.endValue}
+            percent={legB.profitPercent}
+            tone="bg-secondary"
+          />
+        </div>
+
+        <div className="h-[19rem] w-full p-3 pt-5 sm:h-[24rem] sm:p-5 sm:pt-7">
+          {chartData.length < 2 ? (
+            <p className="flex h-full items-center justify-center text-sm text-muted-foreground">
+              Grafik için yeterli veri yok.
             </p>
           ) : (
-            // The bought stock won. "THYAO alsaydınız…" told the reader to buy
-            // what they already hold; say it was the better call instead.
-            <p className="mt-3 text-xl font-semibold leading-snug tracking-tight sm:text-2xl">
-              İyi ki <span className="text-success">{winnerSymbol}</span> almışsınız:{' '}
-              {loserSymbol} alsaydınız{' '}
-              <Money value={Math.abs(valueGap)} className="font-semibold" /> daha az paranız
-              olurdu.
-            </p>
-          )}
-
-          <p className="mt-2 text-sm text-muted-foreground">
-            {winnerSymbol} bu dönemde {loserSymbol} karşısında{' '}
-            <span className="font-medium text-foreground">
-              {formatNumber(pointGap)} puan
-            </span>{' '}
-            önde bitirdi.
-          </p>
-
-          {winnerIsB && difference.missedOpportunity && !tie && (
-            <Badge variant="danger" className="mt-3">
-              Kaçırılan fırsat
-            </Badge>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Legs */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <LegCard
-          label="Aldığınız"
-          symbol={symbolA}
-          name={symbolAName}
-          leg={legA}
-          amountType={amountType}
-          isWinner={!winnerIsB && !tie}
-          accent={palette.series[0]}
-        />
-        <LegCard
-          label="Alabileceğiniz"
-          symbol={symbolB}
-          name={symbolBName}
-          leg={legB}
-          amountType={amountType}
-          isWinner={winnerIsB && !tie}
-          accent={palette.series[1]}
-        />
-      </div>
-
-      {/* Chart */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Değer Gelişimi</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Her iki pozisyonun gün gün Türk lirası karşılığı. Farklı para birimindeki hisseler o
-            günün kuruyla çevrilmiştir.
-          </p>
-        </CardHeader>
-        <CardContent>
-          <div className="h-[320px] w-full">
-            {chartData.length < 2 ? (
-              <p className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                Grafik için yeterli veri yok.
-              </p>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                  <CartesianGrid stroke={palette.grid} strokeDasharray="3 3" vertical={false} />
-                  <XAxis
-                    dataKey="date"
-                    {...axisDefaults(palette)}
-                    minTickGap={48}
-                    ticks={dateTicks}
-                    tickFormatter={tickDate}
-                  />
-                  <YAxis
-                    {...axisDefaults(palette)}
-                    width={64}
-                    tickFormatter={(value: number) => `₺${formatCompact(value)}`}
-                  />
-                  <RechartsTooltip
-                    contentStyle={{
-                      background: palette.tooltipBg,
-                      border: `1px solid ${palette.tooltipBorder}`,
-                      borderRadius: 12,
-                      color: palette.text,
-                      fontSize: 12,
-                    }}
-                    labelFormatter={(value) => formatDate(String(value))}
-                    formatter={(value: number, name: string) => [formatCurrency(value), name]}
-                  />
-                  <Legend
-                    wrapperStyle={{ fontSize: 12, color: palette.muted, paddingTop: 8 }}
-                    iconType="plainline"
-                  />
-                  {/* The starting capital, so gains and losses read at a glance. */}
-                  {amountType === 'MONEY' && (
-                    <ReferenceLine
-                      y={amount}
-                      stroke={palette.muted}
-                      strokeDasharray="4 4"
-                      strokeOpacity={0.6}
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="compare-fill" x1="0" y1="0" x2="0" y2="1">
+                    <stop
+                      offset="0%"
+                      stopColor={palette.series[winnerIsB ? 1 : 0]}
+                      stopOpacity={0.22}
                     />
-                  )}
-                  <Line
-                    type="monotone"
-                    dataKey={symbolA}
-                    stroke={palette.series[0]}
-                    strokeWidth={2}
-                    dot={false}
-                    isAnimationActive={false}
+                    <stop
+                      offset="100%"
+                      stopColor={palette.series[winnerIsB ? 1 : 0]}
+                      stopOpacity={0}
+                    />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke={palette.grid} strokeDasharray="3 3" vertical={false} />
+                <XAxis
+                  dataKey="date"
+                  {...axisDefaults(palette)}
+                  minTickGap={48}
+                  ticks={dateTicks}
+                  tickFormatter={tickDate}
+                />
+                <YAxis
+                  {...axisDefaults(palette)}
+                  width={56}
+                  domain={['auto', 'auto']}
+                  tickFormatter={(value: number) => `₺${formatCompact(value)}`}
+                />
+                <RechartsTooltip
+                  contentStyle={{
+                    background: palette.tooltipBg,
+                    border: `1px solid ${palette.tooltipBorder}`,
+                    borderRadius: 12,
+                    color: palette.text,
+                    fontSize: 12,
+                  }}
+                  labelFormatter={(value) => formatDate(String(value))}
+                  formatter={(value: number, name: string) => [formatCurrency(value), name]}
+                />
+                {/* The starting capital, so gains and losses read at a glance. */}
+                {amountType === 'MONEY' && (
+                  <ReferenceLine
+                    y={amount}
+                    stroke={palette.muted}
+                    strokeDasharray="4 4"
+                    strokeOpacity={0.6}
                   />
-                  <Line
-                    type="monotone"
-                    dataKey={symbolB}
-                    stroke={palette.series[1]}
-                    strokeWidth={2}
-                    dot={false}
-                    isAnimationActive={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </CardContent>
+                )}
+                <Area
+                  type="monotone"
+                  dataKey={winnerIsB ? 'b' : 'a'}
+                  stroke="none"
+                  fill="url(#compare-fill)"
+                  tooltipType="none"
+                  activeDot={false}
+                  isAnimationActive={false}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="a"
+                  name={displaySymbol(symbolA)}
+                  stroke={palette.series[0]}
+                  strokeWidth={2.25}
+                  dot={false}
+                  isAnimationActive={false}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="b"
+                  name={displaySymbol(symbolB)}
+                  stroke={palette.series[1]}
+                  strokeWidth={2.25}
+                  dot={false}
+                  isAnimationActive={false}
+                />
+              </ComposedChart>
+            </ResponsiveContainer>
+          )}
+        </div>
       </Card>
 
-      {/* Risk metrics — computed all along but never shown before. */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            Risk Göstergeleri
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-3">
-          <MetricBlock
-            label="Yıllık Oynaklık"
-            hint="Getirilerin standart sapmasının yıllığa çevrilmiş hâli. Yüksek değer, fiyatın daha sert dalgalandığı anlamına gelir."
-            rows={[
-              { name: symbolA, value: `%${formatNumber(metrics.symbolAVolatility)}` },
-              { name: symbolB, value: `%${formatNumber(metrics.symbolBVolatility)}` },
-            ]}
-          />
-          <MetricBlock
-            label="En Sert Düşüş"
-            hint="Dönem içindeki en yüksek değerden en düşük değere kadar yaşanan en büyük kayıp."
-            rows={[
-              { name: symbolA, value: `%${formatNumber(legA.maxDrawdown)}` },
-              { name: symbolB, value: `%${formatNumber(legB.maxDrawdown)}` },
-            ]}
-          />
-          <div>
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              Korelasyon
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button type="button" aria-label="Korelasyon nedir?" className="text-muted-foreground">
-                    <Activity className="h-3 w-3" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  −1 ile +1 arasında bir değer. +1'e yakınsa iki hisse birlikte hareket eder, 0'a
-                  yakınsa birbirinden bağımsızdır.
-                </TooltipContent>
-              </Tooltip>
-            </p>
-            <p className="mt-2 text-2xl font-semibold" data-numeric="">
-              {formatNumber(metrics.correlation, 2)}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {metrics.correlation > 0.7
-                ? 'Neredeyse birlikte hareket ediyorlar'
-                : metrics.correlation > 0.3
-                  ? 'Kısmen birlikte hareket ediyorlar'
-                  : metrics.correlation > -0.3
-                    ? 'Birbirinden büyük ölçüde bağımsızlar'
-                    : 'Ters yönde hareket ediyorlar'}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+      <Panel
+        title="Yan Yana"
+        description={`${formatNumber(metrics.tradingDays, 0)} işlem gününün kapanışıyla. Tutarlar her günün kuruyla liraya çevrildi.`}
+      >
+        <table className="w-full text-[13px] sm:text-sm">
+          <thead>
+            <tr className="border-b border-border text-left">
+              <td className="py-3" />
+              {[
+                { symbol: symbolA, tone: 'bg-primary' },
+                { symbol: symbolB, tone: 'bg-secondary' },
+              ].map((item) => (
+                <th
+                  key={item.symbol}
+                  scope="col"
+                  className="py-3 pl-2 sm:w-[30%] sm:pl-3 text-right font-semibold"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <span className={cn('h-2 w-2 rounded-full', item.tone)} aria-hidden="true" />
+                    {displaySymbol(item.symbol)}
+                  </span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.label} className="border-b border-border/60 last:border-0">
+                <th scope="row" className="py-3 text-left font-normal text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5">
+                    {row.label}
+                    {row.hint && <Hint label={row.label}>{row.hint}</Hint>}
+                  </span>
+                </th>
+                <td
+                  className="whitespace-nowrap py-3 pl-2 text-right font-medium sm:pl-3"
+                  data-numeric=""
+                >
+                  {row.a}
+                </td>
+                <td
+                  className="whitespace-nowrap py-3 pl-2 text-right font-medium sm:pl-3"
+                  data-numeric=""
+                >
+                  {row.b}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-4 rounded-xl bg-muted/60 px-4 py-3 text-sm">
+          {correlationText(metrics.correlation)}{' '}
+          <span className="text-muted-foreground" data-numeric="">
+            Korelasyon {formatNumber(metrics.correlation, 2)}
+          </span>
+        </p>
+      </Panel>
     </div>
   );
 }
 
-function LegCard({
+function correlationText(value: number): string {
+  if (value > 0.7) return 'Bu iki hisse neredeyse birlikte hareket ediyor.';
+  if (value > 0.3) return 'Bu iki hisse kısmen birlikte hareket ediyor.';
+  if (value > -0.3) return 'Bu iki hisse birbirinden büyük ölçüde bağımsız.';
+  return 'Bu iki hisse çoğunlukla ters yönde hareket ediyor.';
+}
+
+function LegTotal({
   label,
   symbol,
   name,
-  leg,
-  amountType,
-  isWinner,
-  accent,
+  value,
+  percent,
+  tone,
 }: {
   label: string;
   symbol: string;
   name: string;
-  leg: CompareResultData['symbolA'];
-  amountType: 'MONEY' | 'QUANTITY';
-  isWinner: boolean;
-  accent: string;
+  value: number;
+  percent: number;
+  tone: string;
 }) {
-  const Icon = leg.profit >= 0 ? TrendingUp : TrendingDown;
-
   return (
-    <Card className={cn(isWinner && 'ring-1 ring-primary/40')}>
-      <CardContent className="pt-5 sm:pt-6">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-muted-foreground">{label}</p>
-            <p className="mt-1 flex items-center gap-2 text-lg font-semibold">
-              <span
-                className="h-2.5 w-2.5 shrink-0 rounded-full"
-                style={{ backgroundColor: accent }}
-                aria-hidden="true"
-              />
-              {symbol}
-            </p>
-            <p className="truncate text-sm text-muted-foreground">{name}</p>
-          </div>
-          {isWinner && <Badge variant="success">Kazanan</Badge>}
-        </div>
-
-        <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-          <div>
-            <dt className="text-xs text-muted-foreground">Alış Fiyatı</dt>
-            <dd data-numeric="">
-              <Money value={leg.startPrice} currency={leg.currency} price />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">Bugünkü Fiyat</dt>
-            <dd data-numeric="">
-              <Money value={leg.endPrice} currency={leg.currency} price />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">Adet</dt>
-            <dd data-numeric="">{formatNumber(leg.quantity, leg.quantity < 10 ? 4 : 2)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">
-              {amountType === 'MONEY' ? 'Başlangıç Değeri' : 'Başlangıç Maliyeti'}
-            </dt>
-            <dd data-numeric="">
-              <Money value={leg.startValue} />
-            </dd>
-          </div>
-        </dl>
-
-        <div className="mt-4 rounded-xl bg-muted p-3">
-          <p className="text-xs text-muted-foreground">Bugünkü Değer</p>
-          <p className="mt-0.5 text-2xl font-semibold tracking-tight" data-numeric="">
-            <Money value={leg.endValue} />
-          </p>
-          <p className="mt-1.5 flex items-center gap-1.5 text-sm">
-            <Icon
-              className={cn('h-4 w-4', leg.profit >= 0 ? 'text-success' : 'text-danger')}
-              aria-hidden="true"
-            />
-            <Money value={leg.profit} signed />
-            <Percent value={leg.profitPercent} className="text-xs" />
-          </p>
-        </div>
-
-        {leg.currency !== 'TRY' && (
-          <p className="mt-3 text-xs text-muted-foreground">
-            Fiyatlar {leg.currency} cinsindendir; değerler işlem günündeki kurdan TL'ye
-            çevrilmiştir.
-          </p>
-        )}
-      </CardContent>
-    </Card>
+    <div className="flex items-center gap-4 bg-card px-5 py-4 sm:px-7 sm:py-5">
+      <SymbolMark symbol={symbol} className="max-sm:hidden" />
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-2 text-sm">
+          <span className={cn('h-2 w-2 shrink-0 rounded-full', tone)} aria-hidden="true" />
+          <span className="truncate">
+            <span className="text-muted-foreground">{label}:</span> {name}
+          </span>
+        </p>
+        <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
+          <span className="display text-2xl sm:text-3xl">
+            <AnimatedNumber value={value} format="currency" />
+          </span>
+          <Percent value={percent} className="text-sm font-medium" />
+        </p>
+      </div>
+    </div>
   );
 }
 
-function MetricBlock({
-  label,
-  hint,
-  rows,
-}: {
-  label: string;
-  hint: string;
-  rows: Array<{ name: string; value: string }>;
-}) {
+function Hint({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div>
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        {label}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button type="button" aria-label={`${label} nedir?`} className="text-muted-foreground">
-              <Activity className="h-3 w-3" />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent>{hint}</TooltipContent>
-        </Tooltip>
-      </p>
-      <dl className="mt-2 space-y-1.5">
-        {rows.map((row) => (
-          <div key={row.name} className="flex items-baseline justify-between gap-3">
-            <dt className="truncate text-sm text-muted-foreground">{row.name}</dt>
-            <dd className="text-sm font-medium" data-numeric="">
-              {row.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </div>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          aria-label={`${label} nedir?`}
+          className="relative text-muted-foreground transition-colors after:absolute after:-inset-3 hover:text-foreground"
+        >
+          <Info className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>{children}</TooltipContent>
+    </Tooltip>
   );
 }

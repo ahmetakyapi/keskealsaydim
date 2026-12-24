@@ -55,7 +55,11 @@ CardContent.displayName = 'CardContent';
 
 const CardFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn('flex items-center p-5 pt-0 sm:p-6 sm:pt-0', className)} {...props} />
+    <div
+      ref={ref}
+      className={cn('flex items-center p-5 pt-0 sm:p-6 sm:pt-0', className)}
+      {...props}
+    />
   )
 );
 CardFooter.displayName = 'CardFooter';
@@ -63,7 +67,14 @@ CardFooter.displayName = 'CardFooter';
 /** Translucent surface for chrome that sits over the ambient background. */
 const GlassCard = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn('glass-card shadow-lg transition-all', className)} {...props} />
+    <div
+      ref={ref}
+      className={cn(
+        'glass-card shadow-lg transition-[color,background-color,border-color,box-shadow,transform]',
+        className
+      )}
+      {...props}
+    />
   )
 );
 GlassCard.displayName = 'GlassCard';

@@ -13,9 +13,20 @@ interface FaqItem {
  * correctly by screen readers and searchable by the browser's find-in-page
  * without a line of state management — and it works before hydration.
  */
-export function FaqAccordion({ items, className }: { items: readonly FaqItem[]; className?: string }) {
+export function FaqAccordion({
+  items,
+  className,
+}: {
+  items: readonly FaqItem[];
+  className?: string;
+}) {
   return (
-    <div className={cn('divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card', className)}>
+    <div
+      className={cn(
+        'divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card',
+        className
+      )}
+    >
       {items.map((item) => (
         <details key={item.q} className="group">
           <summary

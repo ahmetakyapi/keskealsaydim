@@ -16,8 +16,7 @@ import { safeNextPath } from '@/lib/next-path';
 import { isValidEmail } from '@/lib/utils';
 
 const HEADLINE = 'Rakamlar Sizi Bekliyor';
-const FOOTNOTE =
-  'Şifrenizi unuttuysanız şu an için sıfırlama yapamıyoruz; destek için bize ulaşın.';
+const FOOTNOTE = 'Şifre sıfırlama henüz yok; şifrenizi güvenli bir yerde saklayın.';
 
 export default function LoginPage() {
   useDocumentTitle('Giriş Yap');
@@ -28,7 +27,11 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({});
+  const [errors, setErrors] = useState<{
+    email?: string;
+    password?: string;
+    form?: string;
+  }>({});
   const [submitting, setSubmitting] = useState(false);
 
   const next = safeNextPath(searchParams.get('next'));
@@ -53,14 +56,19 @@ export default function LoginPage() {
 
     setSubmitting(true);
     try {
-      const response = await authService.login({ email: email.trim(), password });
+      const response = await authService.login({
+        email: email.trim(),
+        password,
+      });
       setAuth(response.user, response.accessToken, response.refreshToken);
       navigate(next, { replace: true });
     } catch (err) {
       // Stays on the page with the typed e-mail intact; a 401 here means
       // "wrong password", which the interceptor no longer treats as a
       // session expiry.
-      setErrors({ form: getApiErrorMessage(err, 'Giriş yapılamadı, lütfen tekrar deneyin.') });
+      setErrors({
+        form: getApiErrorMessage(err, 'Giriş yapılamadı, lütfen tekrar deneyin.'),
+      });
     } finally {
       setSubmitting(false);
     }
@@ -69,10 +77,10 @@ export default function LoginPage() {
   return (
     <AuthShell headline={HEADLINE} footnote={FOOTNOTE}>
       <Card className="w-full">
-        <CardContent className="pt-6">
+        <CardContent className="pt-6 sm:pt-8">
           <div className="flex flex-col items-center text-center">
-            <BrandLogo size="lg" showText={false} />
-            <h1 className="mt-4 text-xl font-semibold tracking-tight">Tekrar Hoş Geldiniz</h1>
+            <BrandLogo size="lg" showText={false} className="lg:hidden" />
+            <h1 className="display-sm mt-4 text-2xl lg:mt-0">Tekrar Hoş Geldiniz</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Portföyünüze ve senaryolarınıza erişmek için giriş yapın.
             </p>
@@ -111,7 +119,11 @@ export default function LoginPage() {
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value);
-                  if (errors.password) setErrors((current) => ({ ...current, password: undefined }));
+                  if (errors.password)
+                    setErrors((current) => ({
+                      ...current,
+                      password: undefined,
+                    }));
                 }}
                 error={errors.password}
                 icon={<Lock className="h-4 w-4" />}
@@ -144,12 +156,11 @@ export default function LoginPage() {
           <p className="mt-6 text-center text-sm text-muted-foreground">
             Hesabınız yok mu?{' '}
             <Link to="/register" className="font-medium text-primary hover:underline">
-              Kayıt Olun
+              Hesap Oluşturun
             </Link>
           </p>
         </CardContent>
       </Card>
-
     </AuthShell>
   );
 }

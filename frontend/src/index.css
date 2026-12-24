@@ -65,6 +65,12 @@
     --line-b: 34 72% 62%;
     --gap-a: 220 26% 17%;
     --gap-b: 34 24% 15%;
+    /* The landscape (components/scene): a clear night. Its foot is --background. */
+    --sky-top: 212 18% 10%;
+    --sky-low: 202 16% 17%;
+    --ink-far: 196 14% 30%;
+    --ink-near: 188 16% 17%;
+    --sun: 42 46% 84%;
 
     --secondary: 34 74% 66%;
     /* Same amber for lines, dots and fills, which need 3:1 rather than 4.5. */
@@ -136,6 +142,12 @@
     --line-b: 30 76% 47%;
     --gap-a: 220 62% 95%;
     --gap-b: 36 72% 93.5%;
+    /* A clear morning. */
+    --sky-top: 196 34% 92%;
+    --sky-low: 34 60% 96%;
+    --ink-far: 186 18% 74%;
+    --ink-near: 186 30% 24%;
+    --sun: 26 94% 74%;
 
     --secondary: 28 80% 34%;
     --path-b: 30 76% 47%;
@@ -314,6 +326,15 @@
     opacity: 1;
   }
 
+  /* The sky behind a landscape, until (or without) WebGL paints over it. */
+  .scene {
+    background: linear-gradient(
+      hsl(var(--sky-top)),
+      hsl(var(--sky-low)) 60%,
+      hsl(var(--background))
+    );
+  }
+
   .symbol-mark {
     color: hsl(var(--muted-foreground));
     background-color: hsl(var(--muted));
@@ -380,9 +401,9 @@
   }
 
   .wish {
-    font-size: clamp(2.125rem, 4.8vw, 4.25rem);
-    line-height: 1.28;
-    letter-spacing: -0.036em;
+    font-size: clamp(2.375rem, min(5.6vw, 10.5svh), 6rem);
+    line-height: 1.16;
+    letter-spacing: -0.042em;
     font-weight: 600;
   }
 
@@ -512,18 +533,6 @@
     }
   }
 
-  /* Big outlined numerals (404). Falls back to solid where unsupported. */
-  .text-outline {
-    color: hsl(var(--foreground));
-  }
-
-  @supports (-webkit-text-stroke: 1px black) {
-    .text-outline {
-      color: transparent;
-      -webkit-text-stroke: 1.5px hsl(var(--foreground) / 0.5);
-    }
-  }
-
   .number-positive {
     @apply text-success font-semibold;
   }
@@ -584,6 +593,11 @@
     .hero-fit {
       min-height: calc(100dvh - var(--chrome-h));
     }
+  }
+
+  /* A landscape that fills the first screen, header included. */
+  .hero-scene {
+    min-height: max(100svh, 40rem);
   }
 
   /* Horizontal marquee for the live market strip. */

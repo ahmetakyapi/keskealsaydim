@@ -59,7 +59,7 @@ export function Receipt({ id }: { id: string }) {
 
   return (
     <section id={id} className="scroll-anchor relative">
-      <div className="mx-auto grid w-full max-w-6xl gap-14 px-4 py-20 sm:py-28 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-24">
+      <div className="mx-auto grid w-full max-w-[90rem] gap-14 px-4 py-20 sm:px-8 sm:py-32 lg:px-12 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-24">
         <div>
           <SectionHeading align="left" title="Hesap Ortada" />
           <RevealGroup className="max-w-xl space-y-7" stagger={0.1}>

@@ -9,6 +9,8 @@ import { SplitText } from '@/components/fx/SplitText';
 import { SectionHeading } from '@/components/fx/SectionHeading';
 import { RollText } from '@/components/fx/RollText';
 import { getLenis, useSmoothScroll } from '@/components/fx/SmoothScroll';
+import { RidgeScene } from '@/components/scene/RidgeScene';
+import { useFarLands } from '@/components/scene/useFarSeries';
 import { WishHero, type Wish } from '@/components/landing/WishHero';
 import { FeatureBento } from '@/components/landing/FeatureBento';
 import { RaceSection } from '@/components/landing/RaceSection';
@@ -62,6 +64,7 @@ export default function LandingPage() {
   useDocumentTitle();
   useSmoothScroll();
   const reduced = usePrefersReducedMotion();
+  const closingLands = useFarLands();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const { resolvedTheme, setTheme } = useThemeStore();
 
@@ -106,14 +109,16 @@ export default function LandingPage() {
       {/* ── Header ─────────────────────────────────────────────────────── */}
       <motion.header
         className={cn(
-          'sticky top-0 z-30 border-b backdrop-blur-xl transition-[background-color,border-color] duration-500',
-          scrolled || menuOpen ? 'border-border bg-surface/90' : 'border-transparent bg-background'
+          'sticky top-0 z-30 border-b transition-[background-color,border-color] duration-500',
+          scrolled || menuOpen
+            ? 'border-border bg-surface/90 backdrop-blur-xl'
+            : 'border-transparent bg-transparent'
         )}
         animate={{ y: headerHidden && !reduced ? '-100%' : '0%' }}
         transition={{ duration: 0.45, ease: EASE_BRAND }}
       >
         <ScrollProgress />
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4">
+        <div className="mx-auto flex h-16 w-full max-w-[90rem] items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
           <Link
             to="/"
             aria-label="Keşke Alsaydım ana sayfa"
@@ -254,7 +259,7 @@ export default function LandingPage() {
 
         {/* ── FAQ ──────────────────────────────────────────────────────── */}
         <section id="sss" className="scroll-anchor relative border-t border-border">
-          <div className="mx-auto grid w-full max-w-6xl gap-x-16 px-4 py-20 sm:py-28 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]">
+          <div className="mx-auto grid w-full max-w-[90rem] gap-x-16 px-4 py-20 sm:px-8 lg:px-12 sm:py-28 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]">
             <SectionHeading
               align="left"
               title="Merak Edilenler"
@@ -267,33 +272,29 @@ export default function LandingPage() {
         </section>
 
         {/* ── CTA ──────────────────────────────────────────────────────── */}
-        <section className="relative border-t border-border">
-          <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:py-28">
-            <h2 className="display max-w-3xl text-[clamp(2rem,4vw,3.25rem)]">
+        <section className="scene relative isolate flex min-h-[90svh] flex-col overflow-hidden">
+          <RidgeScene lands={closingLands} sun={[0.8, 0.5]} />
+          <div className="relative mx-auto flex w-full max-w-[90rem] flex-col items-center px-4 pt-24 text-center sm:px-8 sm:pt-32">
+            <h2 className="display max-w-[16ch] text-[clamp(2.5rem,6vw,6rem)]">
               <SplitText text="Bir Sonraki Keşkeyi Yaşamadan Hesaplayın" trigger="view" />
             </h2>
             <Reveal delay={0.2}>
-              <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-5">
-                <Button size="lg" asChild className="group">
-                  <Link to={isAuthenticated ? '/dashboard' : '/register'}>
-                    {isAuthenticated ? 'Panele Git' : 'Hesap Oluştur'}
-                    <ArrowRight
-                      className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                </Button>
-                <p className="max-w-sm text-muted-foreground">
-                  Portföyünüzü ekleyin, senaryolarınızı saklayın, aklınızdaki fiyata alarm kurun.
-                </p>
-              </div>
+              <Button size="lg" asChild className="group mt-9">
+                <Link to={isAuthenticated ? '/dashboard' : '/register'}>
+                  {isAuthenticated ? 'Panele Git' : 'Hesap Oluştur'}
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+                    aria-hidden="true"
+                  />
+                </Link>
+              </Button>
             </Reveal>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-border">
-        <div className="mx-auto w-full max-w-6xl px-4 py-12">
+      <footer>
+        <div className="mx-auto w-full max-w-[90rem] px-4 py-12 sm:px-8 lg:px-12">
           <div className="grid gap-8 grid-cols-2 sm:grid-cols-4">
             <div className="col-span-2">
               <BrandLogo size="sm" />

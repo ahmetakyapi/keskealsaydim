@@ -71,16 +71,25 @@ cd frontend && npm run lint && npm run test && npm run build   # test = vitest r
   `border-border`, `text-success`, `text-danger`). Light mode is supported;
   `text-white` / `bg-white/10` break it. Chart colours come from
   `useChartPalette()` (re-reads CSS tokens on theme change; Recharts can't use classes).
-- **The ground is neutral** (owner rule, 24 Aralık 2026: the full-blue screens were
-  rejected as "çok mavi" and "çok karmaşık"): white or near-black surfaces on every
-  screen, no coloured panel, section, curtain or full-screen wipe, no gradient fills.
+- **One signature: the prices are a landscape** (24 Aralık 2026, after "çok mavi" and then
+  "çok sade" were both rejected). `components/scene/`: real price histories drawn as
+  layered ridges under a sun (light) or moon (dark). The nearest two ridges are the two
+  shares, the ground visible between them is the difference, and the land stops at today.
+  `RidgeChart` is the readable chart (ruler, labels, keyboard), `RidgeScene` the bare
+  picture; geometry is in `lib/ridge.ts` (tested), colours are `--sky-*`, `--ink-*`, `--sun`.
+- **Crisp, never foggy** (owner rule: "daha HD, net"): flat strata, no blur, mist, grain
+  or soft edge in a scene, and the resting frame is painted at the screen's own pixels.
+  Figures over land sit on a `bg-background` chip.
+- **A scene is the page's one big thing**: landing, dashboard hero, compare result, auth
+  and 404 have it. Lists, forms, settings and tables stay on the neutral ground; no
+  scene behind a table, no second scene next to the first (the pair gallery is one set).
 - **Colour has one job each** (`index.css`): green and red are gain and loss, nothing
   else. Blue is the main button (`--action`), focus and *the share you bought*
-  (`--line-a`); amber is *the one you didn't* (`--line-b`). Both appear as lines,
-  dots and underlines. Marks, sparklines, badges' ground and navigation stay grey.
-- **The gap is the signature**: two values of the same money are drawn with the ground
-  between them tinted (`GapChart`, small: `DuelLine`; geometry in `lib/gap.ts`), a
-  tint pale enough (`--gap-a/b`) that the two lines stay the loudest thing.
+  (`--line-a`); amber is *the one you didn't* (`--line-b`). Marks, sparklines, badges'
+  ground and navigation stay grey. Never a full-blue surface.
+- One shared WebGL2 context paints every scene; without it the CSS sky (`.scene`) and the
+  SVG lines still show the data. Nothing loops: frames run only while data morphs, the
+  pointer moves the landing scene, or the race scrolls.
 - **Take away first**: one filled button per screen, one card per question. The
   dashboard is value, chart, market line and two lists; the rest has its own page.
 - **The sentence is the form**: "Keşke 3 yıl önce THYAO yerine ASELS alsaydım" with
@@ -110,7 +119,7 @@ cd frontend && npm run lint && npm run test && npm run build   # test = vitest r
   `useShowcase()` (`GET /api/compare`), the hero's demo query and the market overview.
 - Shared parts before new ones: `SymbolRow` (every list of shares: `columns`,
   `actions`, spark), `SymbolMark`, `Panel`, `Segmented` (filters and ranges),
-  `SortMenu`, `RangeBar`, `TargetChart`, `Sparkline`/`DuelLine`, `PairRow`.
+  `SortMenu`, `RangeBar`, `TargetChart`, `Sparkline`/`DuelLine`, `PairScene`.
 - The sidebar takes 256px from `md` up, so an app page at 1024 has a phone-and-a-half
   of room: put side-by-side layouts at `xl`, not `lg`, and look at 768 and 1024 too.
 - Compare legs come back per share in **TRY** with `startRate`/`endRate`; print a
@@ -133,9 +142,10 @@ cd frontend && npm run lint && npm run test && npm run build   # test = vitest r
   motion, 4 s failsafe. `motionStore.introDone` holds the hero until it lifts.
 - Loops only where they carry meaning (loaders, marquees, live dot) and must stop
   off-screen or under reduced motion.
-- Landing order: `WishHero` → `RaceSection` (pinned, scroll-drawn) → pairs →
-  `FeatureBento` → `Receipt` → FAQ → CTA. The race writes to the DOM
-  through refs and moves by `transform` only; keep React and layout out of its frames.
+- Landing order: `WishHero` → `RaceSection` (pinned, scroll raises five
+  mountains) → pairs → `FeatureBento` → `Receipt` → FAQ → closing scene. The race drives
+  `RidgeScene` through its `control` ref and moves labels by `transform`; keep React and
+  layout out of its frames.
 - Lenis (`useSmoothScroll`) is landing-only — never the app shell.
 - An entrance must end on `transform: none` / no `filter`, or it traps
   `position: fixed` children.

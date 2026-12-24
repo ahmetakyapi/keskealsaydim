@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gapPaths, niceTicks } from './gap';
+import { gapPaths } from './gap';
 
 describe('gapPaths', () => {
   it('gives the whole shape to the line that stays on top', () => {
@@ -39,14 +39,5 @@ describe('gapPaths', () => {
     ];
     expect(gapPaths(flat, flat)).toEqual({ a: '', b: '' });
     expect(gapPaths([[0, 1]], [[0, 2]])).toEqual({ a: '', b: '' });
-  });
-});
-
-describe('niceTicks', () => {
-  it('uses round steps inside the range', () => {
-    expect(niceTicks(9_000, 98_000)).toEqual([25_000, 50_000, 75_000]);
-    expect(niceTicks(0, 100, 4)).toEqual([0, 25, 50, 75, 100]);
-    expect(niceTicks(7_600, 14_600)).toEqual([8_000, 10_000, 12_000, 14_000]);
-    expect(niceTicks(5, 5)).toEqual([]);
   });
 });

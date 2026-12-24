@@ -6,10 +6,11 @@ import { ShimmerBlock } from '@/components/ui/skeleton';
 import { Segmented } from '@/components/ui/segmented';
 import { TargetChart } from '@/components/ui/target-chart';
 import { DuelLine } from '@/components/ui/sparkline';
-import { AnimatedNumber } from '@/components/ui/animated-number';
 import { useMarketOverview, useShowcase, useSparks } from '@/hooks/useQueries';
+import { RidgeChart } from '@/components/scene/RidgeChart';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { sparkFor } from '@/lib/spark';
-import { cn, formatCurrency, formatPrice, formatWholeLira } from '@/lib/utils';
+import { cn, formatPrice, formatWholeLira } from '@/lib/utils';
 import type { Showcase } from '@/types';
 
 /** The example portfolio: equal money into two of the race's stocks. */
@@ -24,26 +25,20 @@ export function FeatureBento({ id }: { id: string }) {
 
   return (
     <section id={id} className="scroll-anchor relative">
-      <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:py-28">
+      <div className="mx-auto w-full max-w-[90rem] px-4 py-20 sm:px-8 sm:py-32 lg:px-12">
         <SectionHeading
           align="left"
           title="Aldıklarınız İçin de Aynı Soru"
           description="Hesabınıza yatırımlarınızı ekleyin; uygulama her gün sizin yerinize sorsun."
         />
 
-        <div className="grid gap-4 lg:grid-cols-3 lg:grid-rows-2">
+        <div className="grid gap-5 lg:grid-cols-3 lg:grid-rows-2">
           <Reveal className="lg:col-span-2 lg:row-span-2" amount={0.15}>
-            <Tile
-              title="Portföyünüz mü, Altın mı?"
-              body="Her alışınızı aynı gün, aynı tutarla dolara, altına ya da BIST 100'e yapmış gibi hesaplar; ikisini aynı grafikte çizer."
-              className="h-full"
-            >
-              {showcase.data ? (
-                <PortfolioDemo data={showcase.data} />
-              ) : (
-                <ShimmerBlock className="min-h-72 w-full flex-1" />
-              )}
-            </Tile>
+            {showcase.data ? (
+              <PortfolioDemo data={showcase.data} />
+            ) : (
+              <ShimmerBlock className="h-full min-h-[40rem] w-full rounded-[2rem]" />
+            )}
           </Reveal>
           <Reveal delay={0.08} amount={0.15}>
             <Tile
@@ -88,7 +83,7 @@ function Tile({
     <article
       data-spotlight=""
       className={cn(
-        'flex flex-col overflow-hidden rounded-3xl border border-border bg-card p-6 sm:p-7',
+        'flex flex-col overflow-hidden rounded-[2rem] bg-card p-6 ring-1 ring-inset ring-border sm:p-8',
         className
       )}
     >
@@ -101,6 +96,7 @@ function Tile({
 
 function PortfolioDemo({ data }: { data: Showcase }) {
   const { race } = data;
+  const wide = useMediaQuery('(min-width: 640px)');
   const alternatives = race.assets.filter(
     (asset) => !EXAMPLE.includes(asset.symbol as (typeof EXAMPLE)[number])
   );
@@ -127,39 +123,44 @@ function PortfolioDemo({ data }: { data: Showcase }) {
   const pickedName = alternatives.find((asset) => asset.symbol === picked)?.name ?? '';
 
   return (
-    <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs text-muted-foreground">
-            Örnek portföy: Türk Hava Yolları ve NVIDIA, {formatWholeLira(data.amount)}
-            &apos;şer, 5 yıl önce
+    <article className="h-full">
+      <RidgeChart
+        dates={race.dates}
+        a={mine}
+        b={other}
+        nameA="Portföy"
+        nameB={pickedName}
+        plot={
+          wide ? { today: 0.8, top: 0.5, floor: 0.15 } : { today: 0.68, top: 0.38, floor: 0.15 }
+        }
+        sun={wide ? [0.86, 0.62] : [0.84, 0.5]}
+        className="h-full min-h-[42rem] rounded-[2rem]"
+      >
+        <div className="pointer-events-none relative p-6 sm:p-8 [&_button]:pointer-events-auto">
+          <h3 className="display text-[clamp(1.75rem,3.2vw,3rem)]">Portföyünüz mü Altın mı?</h3>
+          <p className="mt-3 max-w-lg text-foreground/80">
+            Her alışınızı aynı gün, aynı tutarla dolara, altına ya da BIST 100&apos;e yapmış gibi
+            hesaplar.
           </p>
-          <p className="display mt-2 text-3xl sm:text-4xl">
-            <AnimatedNumber value={mineEnd} format="currency" startOnView />
+          <div className="mt-5">
+            <Segmented
+              label="Karşılaştırma"
+              value={picked}
+              options={alternatives.map((asset) => ({ value: asset.symbol, label: asset.name }))}
+              onChange={setPicked}
+            />
+          </div>
+          <p className="mt-4 max-w-sm text-sm text-foreground/80" role="status">
+            {formatWholeLira(data.amount)}&apos;şer Türk Hava Yolları ve NVIDIA. {pickedName}{' '}
+            alsaydınız{' '}
+            <span className="font-semibold text-foreground" data-numeric="">
+              {formatWholeLira(Math.abs(otherEnd - mineEnd))}
+            </span>{' '}
+            {otherEnd > mineEnd ? 'daha fazlanız' : 'daha azınız'} olurdu.
           </p>
         </div>
-        <Segmented
-          label="Karşılaştırma"
-          value={picked}
-          options={alternatives.map((asset) => ({
-            value: asset.symbol,
-            label: asset.name,
-          }))}
-          onChange={setPicked}
-        />
-      </div>
-
-      <DuelLine key={picked} valuesA={mine} valuesB={other} className="mt-6 min-h-44 flex-1" />
-
-      <p className="mt-5 border-t border-border pt-4 text-sm" role="status">
-        Aynı parayı {pickedName} için ayırsaydınız{' '}
-        <span className="font-semibold" data-numeric="">
-          {formatCurrency(otherEnd)}
-        </span>{' '}
-        olurdu: {formatCurrency(Math.abs(otherEnd - mineEnd))}{' '}
-        {otherEnd > mineEnd ? 'daha fazla' : 'daha az'}.
-      </p>
-    </>
+      </RidgeChart>
+    </article>
   );
 }
 

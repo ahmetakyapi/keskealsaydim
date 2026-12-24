@@ -1,8 +1,9 @@
 import { useMemo, type ReactNode } from 'react';
 import { Info } from 'lucide-react';
 import { Card } from '@/components/ui/card';
-import { AnimatedNumber } from '@/components/ui/animated-number';
-import { GapChart } from '@/components/wish/GapChart';
+import { RidgeChart } from '@/components/scene/RidgeChart';
+import { useFarSeries } from '@/components/scene/useFarSeries';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { Panel } from '@/components/ui/panel';
 import { Money, Percent } from '@/components/ui/value';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -33,6 +34,12 @@ interface CompareResultViewProps {
   actions?: ReactNode;
 }
 
+const EMPTY = { dates: [], a: [], b: [] };
+const PLOT = {
+  wide: { today: 0.82, top: 0.55, floor: 0.15 },
+  tall: { today: 0.68, top: 0.44, floor: 0.15 },
+};
+
 /**
  * The comparison verdict. Shared by the interactive page and the public share
  * link so both always tell the same story.
@@ -61,6 +68,9 @@ export function CompareResultView({
   const nameA = companyName(symbolA, symbolAName);
   const nameB = companyName(symbolB, symbolBName);
   const gap = Math.abs(legB.endValue - legA.endValue);
+
+  const { far } = useFarSeries();
+  const wide = useMediaQuery('(min-width: 1024px)');
 
   const chart = useMemo(() => {
     const points = downsample(series ?? [], 320);
@@ -124,66 +134,53 @@ export function CompareResultView({
   return (
     <div className="space-y-4">
       <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-start justify-between gap-4 p-5 pb-0 sm:p-7 sm:pb-0">
-          <div className="min-w-0 max-w-4xl flex-[1_1_20rem]">
-            <p className="text-sm text-muted-foreground">
-              {formatLongDate(startDate)} tarihinde{' '}
-              {amountType === 'MONEY'
-                ? `${formatCurrency(amount)} ile`
-                : `${formatQuantity(amount)} adet`}
-              {endDate < new Date().toISOString().slice(0, 10) &&
-                `, ${formatLongDate(endDate)} değeri`}
-            </p>
-            <h2 className="display-sm mt-3 text-[clamp(1.5rem,2.6vw,2.25rem)] leading-[1.18] tracking-[-0.024em]">
-              {tie ? (
-                'İki seçenek de neredeyse aynı sonucu verdi.'
-              ) : winnerIsB ? (
-                <>
-                  {nameB} alsaydınız <span data-numeric="">{formatCurrency(gap)}</span> daha
-                  fazlanız olurdu.
-                </>
-              ) : (
-                // The bought stock won; say it was the better call instead of
-                // telling the reader to buy what they already hold.
-                <>
-                  İyi ki {nameA} almışsınız. {nameB}{' '}
-                  <span data-numeric="">{formatCurrency(gap)}</span> daha az kazandırırdı.
-                </>
-              )}
-            </h2>
+        <RidgeChart
+          {...(chart.dates.length > 1 ? chart : EMPTY)}
+          nameA={displaySymbol(symbolA)}
+          nameB={displaySymbol(symbolB)}
+          noteA={<Percent value={legA.profitPercent} className="text-xs font-medium sm:text-sm" />}
+          noteB={<Percent value={legB.profitPercent} className="text-xs font-medium sm:text-sm" />}
+          far={far}
+          plot={wide ? PLOT.wide : PLOT.tall}
+          sun={wide ? [0.88, 0.7] : [0.84, 0.6]}
+          className="h-[38rem] lg:h-[40rem]"
+        >
+          <div className="pointer-events-none relative flex flex-wrap items-start justify-between gap-5 p-5 sm:p-8 [&_button]:pointer-events-auto">
+            <div className="min-w-0 max-w-3xl flex-[1_1_20rem]">
+              <p className="text-sm text-foreground/80">
+                {formatLongDate(startDate)} tarihinde{' '}
+                {amountType === 'MONEY'
+                  ? `${formatCurrency(amount)} ile`
+                  : `${formatQuantity(amount)} adet`}
+                {endDate < new Date().toISOString().slice(0, 10) &&
+                  `, ${formatLongDate(endDate)} değeri`}
+              </p>
+              <h2 className="display mt-3 text-[clamp(1.75rem,3.6vw,3.25rem)] leading-[1.1]">
+                {tie ? (
+                  'İki seçenek de neredeyse aynı sonucu verdi.'
+                ) : winnerIsB ? (
+                  <>
+                    {nameB} alsaydınız <span data-numeric="">{formatCurrency(gap)}</span> daha
+                    fazlanız olurdu.
+                  </>
+                ) : (
+                  // The bought stock won; say it was the better call instead of
+                  // telling the reader to buy what they already hold.
+                  <>
+                    İyi ki {nameA} almışsınız. {nameB}{' '}
+                    <span data-numeric="">{formatCurrency(gap)}</span> daha az kazandırırdı.
+                  </>
+                )}
+              </h2>
+            </div>
+            {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
           </div>
-          {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-        </div>
-
-        <div className="mt-6 flex flex-wrap gap-x-14 gap-y-5 px-5 sm:px-7">
-          <LegTotal
-            label="Aldığınız"
-            name={nameA}
-            value={legA.endValue}
-            percent={legA.profitPercent}
-            tone="bg-line-a"
-          />
-          <LegTotal
-            label="Alabileceğiniz"
-            name={nameB}
-            value={legB.endValue}
-            percent={legB.profitPercent}
-            tone="bg-line-b"
-          />
-        </div>
-
-        {chart.dates.length < 2 ? (
-          <p className="px-5 py-16 text-center text-sm text-muted-foreground">
-            Grafik için yeterli veri yok.
-          </p>
-        ) : (
-          <GapChart
-            {...chart}
-            nameA={displaySymbol(symbolA)}
-            nameB={displaySymbol(symbolB)}
-            className="h-[21rem] px-5 pb-5 pt-6 sm:h-[27rem] sm:px-7"
-          />
-        )}
+          {chart.dates.length < 2 && (
+            <p className="absolute inset-x-0 bottom-10 text-center text-sm text-muted-foreground">
+              Grafik için yeterli veri yok.
+            </p>
+          )}
+        </RidgeChart>
       </Card>
 
       <Panel
@@ -252,39 +249,6 @@ function correlationText(value: number): string {
   if (value > 0.3) return 'Bu iki hisse kısmen birlikte hareket ediyor.';
   if (value > -0.3) return 'Bu iki hisse birbirinden büyük ölçüde bağımsız.';
   return 'Bu iki hisse çoğunlukla ters yönde hareket ediyor.';
-}
-
-function LegTotal({
-  label,
-  name,
-  value,
-  percent,
-  tone,
-}: {
-  label: string;
-  name: string;
-  value: number;
-  percent: number;
-  tone: string;
-}) {
-  return (
-    <div className="min-w-0">
-      <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-2 text-sm">
-          <span className={cn('h-2 w-2 shrink-0 rounded-full', tone)} aria-hidden="true" />
-          <span className="truncate">
-            <span className="text-muted-foreground">{label}:</span> {name}
-          </span>
-        </p>
-        <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
-          <span className="display-sm text-2xl">
-            <AnimatedNumber value={value} format="currency" />
-          </span>
-          <Percent value={percent} className="text-sm font-medium" />
-        </p>
-      </div>
-    </div>
-  );
 }
 
 function Hint({ label, children }: { label: string; children: ReactNode }) {

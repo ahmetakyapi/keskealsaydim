@@ -53,16 +53,3 @@ export function gapPaths(a: Point[], b: Point[]): { a: string; b: string } {
   close();
   return out;
 }
-
-/** Round values that split a range into about `count` steps, inside the range. */
-export function niceTicks(min: number, max: number, count = 4): number[] {
-  const span = max - min;
-  if (!(span > 0)) return [];
-  const raw = span / count;
-  const power = 10 ** Math.floor(Math.log10(raw));
-  const unit = raw / power;
-  const step = (unit > 5 ? 10 : unit > 2.5 ? 5 : unit > 2 ? 2.5 : unit > 1 ? 2 : 1) * power;
-  const ticks: number[] = [];
-  for (let k = Math.ceil(min / step); k * step <= max; k += 1) ticks.push(k * step);
-  return ticks;
-}

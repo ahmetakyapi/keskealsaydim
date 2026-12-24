@@ -55,7 +55,7 @@ export function Sparkline({ values, className }: SparklineProps) {
 
 /**
  * Two values of the same money on one scale, the ground between them
- * tinted with the colour of whichever was ahead. The small sibling of `GapChart`.
+ * tinted with the colour of whichever was ahead. The small sibling of `RidgeChart`.
  */
 export function DuelLine({
   valuesA,

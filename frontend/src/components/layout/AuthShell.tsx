@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { SplitText } from '@/components/fx/SplitText';
-import { DuelLine } from '@/components/ui/sparkline';
+import { RidgeScene } from '@/components/scene/RidgeScene';
+import { useFarLands } from '@/components/scene/useFarSeries';
 import { useShowcase } from '@/hooks/useQueries';
 import { formatWholeLira } from '@/lib/utils';
 
@@ -18,12 +19,13 @@ interface AuthShellProps {
 /**
  * Two-panel page for sign-in and sign-up.
  *
- * Left (desktop only): the headline over one real "what if", drawn from the
- * same data the landing page uses.
+ * Left (desktop only): the headline and one real "what if", over the landscape
+ * drawn from the landing page's data.
  * Right: the form, whose blocks rise in one after another.
  */
 export function AuthShell({ headline, children, footnote }: AuthShellProps) {
   const { data } = useShowcase();
+  const lands = useFarLands(0.5);
   const pair = data?.pairs[0];
   const gap = pair
     ? pair.valuesB[pair.valuesB.length - 1] - pair.valuesA[pair.valuesA.length - 1]
@@ -31,31 +33,27 @@ export function AuthShell({ headline, children, footnote }: AuthShellProps) {
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-      <aside className="relative hidden overflow-hidden border-r border-border bg-card lg:flex lg:flex-col lg:justify-between">
+      <aside className="relative hidden overflow-hidden lg:m-3 lg:mr-0 lg:block lg:rounded-[2rem] scene isolate">
+        <RidgeScene framed lands={lands} sun={[0.74, 0.52]} />
         <div className="relative p-10">
           <Link to="/" aria-label="Keşke Alsaydım ana sayfa" className="inline-block">
             <BrandLogo size="md" />
           </Link>
         </div>
 
-        <div className="relative min-h-72">
-          <div className="relative px-10">
-            <h2 className="display text-[clamp(2.25rem,3.4vw,3.25rem)]">
-              <SplitText text={headline} delay={0.35} />
-            </h2>
-          </div>
+        <div className="relative px-10 pt-6">
+          <h2 className="display max-w-[14ch] text-[clamp(2.5rem,4.4vw,4.5rem)]">
+            <SplitText text={headline} delay={0.35} />
+          </h2>
           {pair && data && (
-            <figure className="mt-4 animate-fade-in">
-              <figcaption className="max-w-md px-10 text-muted-foreground">
-                {pair.years} yıl önce {formatWholeLira(data.amount)} ile {pair.nameA} yerine{' '}
-                {pair.nameB} alan bugün{' '}
-                <span className="font-semibold text-foreground" data-numeric="">
-                  {formatWholeLira(Math.abs(gap))}
-                </span>{' '}
-                {gap >= 0 ? 'daha fazlasına' : 'daha azına'} sahip.
-              </figcaption>
-              <DuelLine valuesA={pair.valuesA} valuesB={pair.valuesB} className="mt-6 block h-64" />
-            </figure>
+            <p className="mt-5 max-w-sm animate-fade-in text-foreground/80">
+              {pair.years} yıl önce {formatWholeLira(data.amount)} ile {pair.nameA} yerine{' '}
+              {pair.nameB} alan bugün{' '}
+              <span className="font-semibold text-foreground" data-numeric="">
+                {formatWholeLira(Math.abs(gap))}
+              </span>{' '}
+              {gap >= 0 ? 'daha fazlasına' : 'daha azına'} sahip.
+            </p>
           )}
         </div>
       </aside>

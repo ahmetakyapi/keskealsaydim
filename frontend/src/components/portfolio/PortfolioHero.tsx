@@ -1,10 +1,10 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { AnimatedNumber } from '@/components/ui/animated-number';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
 import { Segmented } from '@/components/ui/segmented';
-import { ShimmerBlock } from '@/components/ui/skeleton';
-import { GapChart } from '@/components/wish/GapChart';
+import { RidgeChart } from '@/components/scene/RidgeChart';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { Money, Percent } from '@/components/ui/value';
 import { usePortfolioHistory } from '@/hooks/useQueries';
 import {
@@ -23,6 +23,11 @@ const RANGES: ReadonlyArray<{ value: HistoryRange; label: string }> = [
   { value: '1Y', label: '1Y' },
   { value: 'ALL', label: 'Tümü' },
 ];
+
+const PLOT = {
+  wide: { today: 0.8, top: 0.52, floor: 0.16 },
+  tall: { today: 0.68, top: 0.44, floor: 0.16 },
+};
 
 /**
  * The dashboard's opening statement: what the portfolio is worth, how it got
@@ -45,95 +50,116 @@ export function PortfolioHero({ summary, masked }: { summary: PortfolioSummary; 
   );
   const compare = outcomes.find((item) => item.symbol === picked) ?? null;
 
-  return (
-    <Card className="p-5 sm:p-7">
-      <p className="text-sm text-muted-foreground">Portföy Değeri</p>
-      <p
-        className={cn(
-          'display mt-1.5 text-[clamp(2rem,9vw,2.75rem)] leading-none',
-          masked && 'select-none blur-md'
-        )}
-      >
-        <AnimatedNumber value={summary.totalValue} format="currency" />
-      </p>
-      <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        <Change
-          label="Bugün"
-          value={summary.dailyChange}
-          percent={summary.dailyChangePercent}
-          masked={masked}
-        />
-        <Change
-          label="Toplam"
-          value={summary.totalProfit}
-          percent={summary.totalProfitPercent}
-          masked={masked}
-        />
-      </dl>
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const a = useMemo(() => points.map((point) => point.value), [points]);
+  const b = useMemo(
+    () => (picked ? points.map((point) => point.alt[picked] ?? 0) : null),
+    [points, picked]
+  );
+  // The alternatives not on the chart stand behind it as far ridges.
+  const far = useMemo(
+    () =>
+      outcomes
+        .filter((item) => item.symbol !== picked)
+        .map((item) => ({
+          id: item.symbol,
+          values: points.map((point) => point.alt[item.symbol]),
+        })),
+    [outcomes, picked, points]
+  );
+  const drawn = points.length > 1;
 
-      {outcomes.length > 0 && (
-        <div className="mt-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <p className="text-sm text-muted-foreground" role="status">
-            {compare && (
-              <>
-                Aynı parayla {compare.name.replace(/^[^B]/u, (c) => c.toLocaleLowerCase('tr'))}{' '}
-                alsaydınız{' '}
-                <span
-                  className={cn('font-semibold text-foreground', masked && 'select-none blur-sm')}
-                  data-numeric=""
-                >
-                  {formatCurrency(Math.abs(compare.gap))}
-                </span>{' '}
-                {compare.gap > 0 ? 'daha fazlanız' : 'daha azınız'} olurdu.
-              </>
+  return (
+    <Card className="overflow-hidden">
+      <RidgeChart
+        dates={drawn ? points.map((point) => point.date) : []}
+        a={drawn ? a : []}
+        b={compare && drawn ? b : null}
+        nameA="Portföyünüz"
+        nameB={compare?.name}
+        far={drawn ? far : undefined}
+        masked={masked}
+        plot={wide ? PLOT.wide : PLOT.tall}
+        sun={wide ? [0.87, 0.78] : [0.84, 0.86]}
+        className="h-[36rem] lg:h-[33rem]"
+      >
+        <div className="pointer-events-none relative p-5 sm:p-7 [&_button]:pointer-events-auto">
+          <p className="text-sm text-foreground/80">Portföy Değeri</p>
+          <p
+            className={cn(
+              'display mt-1.5 text-[2.4rem] lg:text-[4rem] leading-none',
+              masked && 'select-none blur-md'
             )}
+          >
+            <AnimatedNumber value={summary.totalValue} format="currency" />
           </p>
+          <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+            <Change
+              label="Bugün"
+              value={summary.dailyChange}
+              percent={summary.dailyChangePercent}
+              masked={masked}
+            />
+            <Change
+              label="Toplam"
+              value={summary.totalProfit}
+              percent={summary.totalProfitPercent}
+              masked={masked}
+            />
+          </dl>
+          {compare && (
+            <p className="mt-5 max-w-sm text-foreground/80" role="status">
+              Aynı parayla {compare.name.replace(/^[^B]/u, (c) => c.toLocaleLowerCase('tr'))}{' '}
+              alsaydınız{' '}
+              <span
+                className={cn('font-semibold text-foreground', masked && 'select-none blur-sm')}
+                data-numeric=""
+              >
+                {formatCurrency(Math.abs(compare.gap))}
+              </span>{' '}
+              {compare.gap > 0 ? 'daha fazlanız' : 'daha azınız'} olurdu.
+            </p>
+          )}
+        </div>
+
+        {!drawn && (
+          <div className="absolute inset-x-5 bottom-8 mx-auto max-w-md">
+            {history.isError ? (
+              <div className="rounded-3xl bg-card">
+                <ErrorState
+                  error={history.error}
+                  title="Geçmiş değer alınamadı"
+                  onRetry={() => void history.refetch()}
+                  retrying={history.isFetching}
+                  compact
+                />
+              </div>
+            ) : (
+              <p className="text-center text-sm text-muted-foreground" role="status">
+                {history.isLoading
+                  ? 'Geçmiş değer hesaplanıyor…'
+                  : 'Grafik, ilk alışınızdan sonraki işlem gününde çizilmeye başlar.'}
+              </p>
+            )}
+          </div>
+        )}
+      </RidgeChart>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-5 pt-2 sm:px-7 sm:pb-6">
+        {outcomes.length > 0 && (
           <Segmented
             label="Neyle karşılaştırılsın"
             value={picked}
             options={outcomes.map((item) => ({ value: item.symbol, label: item.name }))}
             onChange={setPicked}
           />
-        </div>
-      )}
-
-      <div className="mt-5 h-60 sm:h-72">
-        {history.isError ? (
-          <ErrorState
-            error={history.error}
-            title="Geçmiş değer alınamadı"
-            onRetry={() => void history.refetch()}
-            retrying={history.isFetching}
-            compact
-          />
-        ) : history.isLoading ? (
-          <ShimmerBlock className="h-full w-full" />
-        ) : points.length < 2 ? (
-          <p className="flex h-full items-center justify-center rounded-xl bg-muted/60 px-6 text-center text-sm text-muted-foreground">
-            Grafik, ilk alışınızdan sonraki işlem gününde çizilmeye başlar.
-          </p>
-        ) : (
-          <GapChart
-            dates={points.map((point) => point.date)}
-            a={points.map((point) => point.value)}
-            b={compare ? points.map((point) => point.alt[compare.symbol]) : null}
-            nameA="Portföyünüz"
-            nameB={compare?.name}
-            masked={masked}
-            className="h-full"
-          />
         )}
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <p className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
-          <Key className="bg-line-a">Portföyünüz</Key>
-          {compare && <Key className="bg-line-b">{compare.name}</Key>}
-          {history.data && history.data.missing > 0 && (
-            <span>Fiyat geçmişi alınamayan {history.data.missing} pozisyon grafikte yok.</span>
-          )}
-        </p>
         <Segmented label="Grafik aralığı" value={range} options={RANGES} onChange={setRange} />
+        {history.data && history.data.missing > 0 && (
+          <p className="w-full text-xs text-muted-foreground">
+            Fiyat geçmişi alınamayan {history.data.missing} pozisyon grafikte yok.
+          </p>
+        )}
       </div>
     </Card>
   );
@@ -158,14 +184,5 @@ function Change({
         <Percent value={percent} />
       </dd>
     </div>
-  );
-}
-
-function Key({ className, children }: { className: string; children: ReactNode }) {
-  return (
-    <span className="flex items-center gap-2">
-      <span aria-hidden="true" className={cn('h-0.5 w-4 rounded-full', className)} />
-      {children}
-    </span>
   );
 }

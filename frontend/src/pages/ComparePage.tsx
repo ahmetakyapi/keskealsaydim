@@ -34,7 +34,7 @@ import {
 } from '@/components/ui/dialog';
 import { SentenceSlot, SymbolPicker } from '@/components/wish/SentenceSlot';
 import { displaySymbol } from '@/lib/symbols';
-import { PairRow } from '@/components/compare/PairRow';
+import { PairScene, SUNS } from '@/components/compare/PairScene';
 import { CompareResultView } from '@/components/compare/CompareResultView';
 import {
   useCompare,
@@ -547,7 +547,11 @@ export default function ComparePage() {
           actions={
             <>
               {isAuthenticated && !result.scenarioId && (
-                <Button variant="outline" onClick={() => setSaveOpen(true)}>
+                <Button
+                  variant="outline"
+                  className="bg-background"
+                  onClick={() => setSaveOpen(true)}
+                >
                   <Save className="h-4 w-4" aria-hidden="true" />
                   Kaydet ve Paylaş
                 </Button>
@@ -595,22 +599,22 @@ function PairIdeas({ onPick }: { onPick: (a: string, b: string, years: number) =
   return (
     <section>
       <h2 className="display-sm mb-4 text-lg">Bir Örnekle Başlayın</h2>
-      {/* Three are enough on a phone; the saved list sits right below. */}
-      <div className="border-b border-border max-sm:[&>*:nth-child(n+4)]:hidden">
+      <div className="grid gap-x-5 gap-y-9 sm:grid-cols-2">
         {showcase.data
           ? showcase.data.pairs
               .slice(0, 4)
-              .map((pair) => (
-                <PairRow
+              .map((pair, index) => (
+                <PairScene
                   key={`${pair.symbolA}-${pair.symbolB}`}
                   pair={pair}
                   amount={showcase.data.amount}
+                  sun={SUNS[index]}
                   hint="Bu ikiliyi karşılaştır"
                   onPick={() => onPick(pair.symbolA, pair.symbolB, pair.years)}
                 />
               ))
-          : Array.from({ length: 4 }, (_, index) => (
-              <ShimmerBlock key={index} className="mb-3 h-24 w-full" />
+          : SUNS.map((_, index) => (
+              <ShimmerBlock key={index} className="aspect-[16/10] w-full rounded-[2rem]" />
             ))}
       </div>
     </section>

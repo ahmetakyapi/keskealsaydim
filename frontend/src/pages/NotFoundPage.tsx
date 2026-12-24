@@ -3,26 +3,24 @@ import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { Compass, Home, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BrandLogo } from '@/components/BrandLogo';
+import { RidgeScene } from '@/components/scene/RidgeScene';
+import { useFarLands } from '@/components/scene/useFarSeries';
 import { Magnetic } from '@/components/fx/Magnetic';
 import { useAuthStore } from '@/stores/authStore';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useFinePointer, usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { EASE_BRAND } from '@/lib/utils';
 
-/* A line that climbs and then falls off a cliff — decorative, not data. */
-const CRASH =
-  'M0 120 C 40 112, 70 96, 110 100 S 170 60, 210 66 S 260 30, 300 36 L 330 28 L 352 150 L 380 170 L 420 200';
-
 /**
  * A real 404. The router used to bounce every unknown path to `/`, which made
  * a mistyped or dead share link look like a redirect rather than an error.
  *
- * Giant outlined digits lean away from the pointer; a price line climbs and
- * crashes underneath them.
+ * Giant digits lean away from the pointer over the landscape.
  */
 export default function NotFoundPage() {
   const location = useLocation();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const lands = useFarLands(0.44);
   const reduced = usePrefersReducedMotion();
   const fine = useFinePointer();
   useDocumentTitle('Sayfa Bulunamadı');
@@ -38,13 +36,14 @@ export default function NotFoundPage() {
 
   return (
     <div
-      className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-6 py-16 text-center"
+      className="scene relative isolate flex min-h-dvh flex-col items-center overflow-hidden px-6 pb-[45svh] pt-16 text-center"
       onPointerMove={(event) => {
         if (!interactive) return;
         mx.set(event.clientX / window.innerWidth - 0.5);
         my.set(event.clientY / window.innerHeight - 0.5);
       }}
     >
+      <RidgeScene lands={lands} sun={[0.8, 0.5]} />
       <Link to="/" className="relative mb-6">
         <BrandLogo size="md" />
       </Link>
@@ -52,7 +51,7 @@ export default function NotFoundPage() {
       <div className="relative [perspective:1000px]">
         <motion.p
           aria-hidden="true"
-          className="display text-outline select-none text-[clamp(8rem,28vw,20rem)] leading-none"
+          className="display select-none text-[clamp(7rem,min(22vw,30svh),16rem)] leading-none"
           style={interactive ? { rotateX, rotateY } : undefined}
         >
           {['4', '0', '4'].map((digit, index) => (
@@ -72,24 +71,6 @@ export default function NotFoundPage() {
             </motion.span>
           ))}
         </motion.p>
-
-        <svg
-          viewBox="0 0 420 200"
-          className="pointer-events-none absolute inset-x-0 top-1/2 mx-auto h-1/2 w-full -translate-y-1/4"
-          fill="none"
-          aria-hidden="true"
-        >
-          <motion.path
-            d={CRASH}
-            className="stroke-line-b"
-            strokeWidth="4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            initial={reduced ? false : { pathLength: 0 }}
-            animate={{ pathLength: 1 }}
-            transition={{ duration: 1.6, ease: [0.65, 0, 0.35, 1], delay: 0.8 }}
-          />
-        </svg>
       </div>
 
       <motion.div
@@ -118,14 +99,14 @@ export default function NotFoundPage() {
 
           <Magnetic>
             {isAuthenticated ? (
-              <Button variant="outline" asChild>
+              <Button variant="outline" className="bg-background" asChild>
                 <Link to="/compare">
                   <Compass className="h-4 w-4" aria-hidden="true" />
                   Karşılaştırma Yap
                 </Link>
               </Button>
             ) : (
-              <Button variant="outline" asChild>
+              <Button variant="outline" className="bg-background" asChild>
                 <Link to="/login">
                   <Search className="h-4 w-4" aria-hidden="true" />
                   Giriş Yap

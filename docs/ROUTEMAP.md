@@ -3,7 +3,7 @@
 > Projenin durumu burada. Oturum başında okunur, iş bitince güncellenir.
 
 **Durum**: DEVELOPMENT (tasarımın ikinci turu)
-**Dal**: `claude/upbeat-ptolemy-4n7dtw`. `main` hâlâ eski kobalt sürümde (0254781); `main`e yalnız sahibinin açık onayıyla gidilir.
+**Dal**: `claude/upbeat-ptolemy-4n7dtw`. 24 Aralık 2026 hâli sahibinin onayıyla `main`de; sonraki turlar için yine onay alınır.
 **Güncelleme**: 24 Aralık 2026
 
 ## Sahibinin isteği
@@ -67,5 +67,5 @@ Altın/mürekkep ayrımı, OKLab ile çamursuz karışım, zaman imleci olarak g
 `machine/brain/taste.md` ret satırı: grafikte kahverengi ve gri-yeşil sevilmedi.
 
 ## Sahibine sorulacaklar
-- Bitince `main`e alınsın mı?
+- Sonraki tur bitince `main`e alınsın mı?
 - dev-starter dalının eski bir commit'inde referans site adları duruyor; silmek geçmişi yeniden yazmayı gerektirir.

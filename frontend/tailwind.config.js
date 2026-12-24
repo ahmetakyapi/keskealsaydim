@@ -28,6 +28,11 @@ export default {
           foreground: "hsl(var(--action-foreground))",
         },
         "path-b": "hsl(var(--path-b) / <alpha-value>)",
+        // The two paths and the ground between them; see .stage in index.css.
+        "line-a": "hsl(var(--line-a))",
+        "line-b": "hsl(var(--line-b))",
+        "gap-a": "hsl(var(--gap-a))",
+        "gap-b": "hsl(var(--gap-b))",
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
           foreground: "hsl(var(--secondary-foreground))",

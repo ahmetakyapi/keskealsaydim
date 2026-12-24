@@ -1,9 +1,10 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AnimatedNumber } from '@/components/ui/animated-number';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
 import { Segmented } from '@/components/ui/segmented';
 import { ShimmerBlock } from '@/components/ui/skeleton';
+import { GapChart } from '@/components/wish/GapChart';
 import { Money, Percent } from '@/components/ui/value';
 import { usePortfolioHistory } from '@/hooks/useQueries';
 import {
@@ -15,8 +16,6 @@ import {
 } from '@/lib/portfolio';
 import { cn, formatCurrency } from '@/lib/utils';
 import type { PortfolioSummary } from '@/types';
-
-const PortfolioChart = lazy(() => import('./PortfolioChart'));
 
 const RANGES: ReadonlyArray<{ value: HistoryRange; label: string }> = [
   { value: '1A', label: '1A' },
@@ -48,7 +47,7 @@ export function PortfolioHero({ summary, masked }: { summary: PortfolioSummary; 
   const compare = outcomes.find((item) => item.symbol === picked) ?? null;
 
   return (
-    <Card className="grid overflow-hidden xl:grid-cols-[minmax(0,1fr)_21rem]">
+    <Card className="stage grid border-0 overflow-hidden xl:grid-cols-[minmax(0,1fr)_21rem]">
       <div className="min-w-0 p-5 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div className="min-w-0">
@@ -88,7 +87,7 @@ export function PortfolioHero({ summary, masked }: { summary: PortfolioSummary; 
           </dl>
         </div>
 
-        <div className="mt-5 h-56 sm:h-64">
+        <div className="mt-5 h-60 sm:h-72">
           {history.isError ? (
             <ErrorState
               error={history.error}
@@ -104,9 +103,15 @@ export function PortfolioHero({ summary, masked }: { summary: PortfolioSummary; 
               Grafik, ilk alışınızdan sonraki işlem gününde çizilmeye başlar.
             </p>
           ) : (
-            <Suspense fallback={<ShimmerBlock className="h-full w-full" />}>
-              <PortfolioChart points={points} compare={compare} masked={masked} />
-            </Suspense>
+            <GapChart
+              dates={points.map((point) => point.date)}
+              a={points.map((point) => point.value)}
+              b={compare ? points.map((point) => point.alt[compare.symbol]) : null}
+              nameA="Portföyünüz"
+              nameB={compare?.name}
+              masked={masked}
+              className="h-full"
+            />
           )}
         </div>
 
@@ -120,7 +125,7 @@ export function PortfolioHero({ summary, masked }: { summary: PortfolioSummary; 
         </div>
       </div>
 
-      <div className="flex flex-col border-t border-border bg-surface-raised/40 p-5 sm:p-6 xl:border-l xl:border-t-0">
+      <div className="flex flex-col border-t border-border bg-surface p-5 sm:p-6 xl:border-l xl:border-t-0">
         <h2 className="display-sm text-lg leading-snug">Aynı Parayı Başka Yere Koysaydınız</h2>
         <p className="mt-1.5 text-sm text-muted-foreground">
           Her alışınızı aynı gün, aynı tutarla bunlardan birine yapmış olsaydınız bugün:
@@ -173,7 +178,7 @@ function AlternativeButton({
       className={cn(
         'flex min-h-[4.25rem] flex-1 items-center justify-between gap-3 lg:max-xl:flex-col lg:max-xl:items-start rounded-xl border px-4 py-3 text-left transition-colors duration-300',
         active
-          ? 'border-path-b/60 bg-path-b/10'
+          ? 'border-path-b bg-surface-raised'
           : 'border-border bg-card hover:border-foreground/20'
       )}
     >
@@ -182,7 +187,7 @@ function AlternativeButton({
           <span
             aria-hidden="true"
             className={cn(
-              'h-0 w-4 border-t-2 border-dashed transition-colors',
+              'h-0 w-4 border-t-[3px] transition-colors',
               active ? 'border-path-b' : 'border-muted-foreground/40'
             )}
           />

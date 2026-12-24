@@ -4,7 +4,6 @@ import { Compass, Home, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Magnetic } from '@/components/fx/Magnetic';
-import { PointerAurora } from '@/components/fx/PointerAurora';
 import { useAuthStore } from '@/stores/authStore';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useFinePointer, usePrefersReducedMotion } from '@/hooks/useMediaQuery';
@@ -39,15 +38,13 @@ export default function NotFoundPage() {
 
   return (
     <div
-      className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-6 py-16 text-center"
+      className="stage relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-6 py-16 text-center"
       onPointerMove={(event) => {
         if (!interactive) return;
         mx.set(event.clientX / window.innerWidth - 0.5);
         my.set(event.clientY / window.innerHeight - 0.5);
       }}
     >
-      <PointerAurora />
-
       <Link to="/" className="relative mb-6">
         <BrandLogo size="md" />
       </Link>
@@ -84,7 +81,7 @@ export default function NotFoundPage() {
         >
           <motion.path
             d={CRASH}
-            className="stroke-danger"
+            className="stroke-line-b"
             strokeWidth="4"
             strokeLinecap="round"
             strokeLinejoin="round"

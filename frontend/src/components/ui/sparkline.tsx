@@ -1,4 +1,5 @@
 import { useId, useMemo } from 'react';
+import { gapPaths } from '@/lib/gap';
 import { areaPath, extentOf, linePath, toPoints } from '@/lib/spark';
 import { cn, directionOf } from '@/lib/utils';
 
@@ -74,7 +75,10 @@ export function Sparkline({ values, className, tone, area = true }: SparklinePro
   );
 }
 
-/** Two values of the same money on one scale: the loser recedes. */
+/**
+ * Two values of the same money on one scale, the ground between them filled
+ * with the colour of whichever was ahead. The small sibling of `GapChart`.
+ */
 export function DuelLine({
   valuesA,
   valuesB,
@@ -84,13 +88,12 @@ export function DuelLine({
   valuesB: number[];
   className?: string;
 }) {
-  const gradientId = useId();
   const paths = useMemo(() => {
     const extent = extentOf(valuesA, valuesB);
-    const box = { width: 200, height: 80, pad: 4 };
+    const box = { width: 200, height: 80, pad: 3 };
     const a = toPoints(valuesA, box, extent);
     const b = toPoints(valuesB, box, extent);
-    return { a: linePath(a), b: linePath(b), fill: areaPath(b, 80) };
+    return { a: linePath(a), b: linePath(b), gap: gapPaths(a, b) };
   }, [valuesA, valuesB]);
 
   return (
@@ -100,29 +103,24 @@ export function DuelLine({
       aria-hidden="true"
       className={cn('spark-in w-full overflow-visible', className)}
     >
-      <defs>
-        <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" className="[stop-color:hsl(var(--path-b)/0.28)]" />
-          <stop offset="100%" className="[stop-color:hsl(var(--path-b)/0)]" />
-        </linearGradient>
-      </defs>
-      <path d={paths.fill} fill={`url(#${gradientId})`} />
-      <path
-        d={paths.a}
-        fill="none"
-        className="stroke-primary"
-        strokeWidth="2"
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      />
-      <path
-        d={paths.b}
-        fill="none"
-        className="stroke-path-b"
-        strokeWidth="2"
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      />
+      <path d={paths.gap.a} className="fill-gap-a" />
+      <path d={paths.gap.b} className="fill-gap-b" />
+      {(
+        [
+          [paths.b, 'stroke-line-b'],
+          [paths.a, 'stroke-line-a'],
+        ] as const
+      ).map(([line, tone]) => (
+        <path
+          key={tone}
+          d={line}
+          fill="none"
+          className={tone}
+          strokeWidth="2"
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      ))}
     </svg>
   );
 }

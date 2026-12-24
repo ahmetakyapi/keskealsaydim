@@ -74,9 +74,18 @@ cd frontend && npm run lint && npm run test && npm run build   # test = vitest r
 - **Colour has one job each** (`index.css`): green and red are gain and loss, nothing
   else. Cobalt is the brand and *the share you bought* (`--primary` for lines and
   links, `--action` for filled buttons); amber is *the one you didn't*
-  (`text-secondary` for words, `path-b` for lines, dots and fills). No body
-  gradients, grain or glows in the app; the blue wash belongs to the landing hero
-  and the auth panel.
+  (`text-secondary` for words, `path-b` for lines, dots and fills). Flat colour only:
+  no gradients, grain or glows behind content.
+- **The stage** (`.stage`): the logo's tile at full size, cobalt with a white line and
+  an amber one. It redefines the tokens for everything inside it. One per screen, for
+  the screen's answer (landing hero, compare verdict, portfolio value, auth panel).
+  Never hard-code a colour inside; popovers are portalled, so they stay neutral.
+- **The gap is the signature**: two values of the same money are drawn with the ground
+  between them filled (`GapChart`, small: `DuelLine`; geometry in `lib/gap.ts`), blue
+  where the bought share leads and amber where the other does.
+- **The sentence is the form**: "Keşke 3 yıl önce THYAO yerine ASELS alsaydım" with
+  `SentenceSlot` words that open pickers (`components/wish/`). Don't bring back a
+  field grid for it. On Karşılaştır, closing a picker reruns only if a word changed.
 - **One typeface**: Google Sans, self-hosted in `public/fonts` (400–700). A new
   family must contain ₺ and real tabular figures; many popular ones lack the sign.
   `text-xs` is 13px and `text-sm` 15px here. Headlines are one colour.
@@ -101,7 +110,7 @@ cd frontend && npm run lint && npm run test && npm run build   # test = vitest r
   `useShowcase()` (`GET /api/compare`), the hero's demo query and the market overview.
 - Shared parts before new ones: `SymbolRow` (every list of shares: `columns`,
   `actions`, spark), `SymbolMark`, `Panel`, `Segmented` (filters and ranges),
-  `SortMenu`, `RangeBar`, `TargetChart`, `Sparkline`/`DuelLine`, `PairCard`.
+  `SortMenu`, `RangeBar`, `TargetChart`, `Sparkline`/`DuelLine`, `PairRow`.
 - The sidebar takes 256px from `md` up, so an app page at 1024 has a phone-and-a-half
   of room: put side-by-side layouts at `xl`, not `lg`, and look at 768 and 1024 too.
 - Compare legs come back per share in **TRY** with `startRate`/`endRate`; print a
@@ -112,8 +121,7 @@ cd frontend && npm run lint && npm run test && npm run build   # test = vitest r
 ## Motion
 
 - Primitives: `components/Motion.tsx` (`FadeIn`, `PageTransition`, `Reveal*`,
-  `ScrollProgress`) and `components/fx/` (`SplitText`, `Magnetic`, `PointerAurora`,
-  `RouteCurtain`, `TopLoader`, …). Each renders plainly under `prefers-reduced-motion`;
+  `ScrollProgress`) and `components/fx/` (`SplitText`, `Magnetic`, `RouteCurtain`, `TopLoader`, …). Each renders plainly under `prefers-reduced-motion`;
   a new effect must too. Pointer effects are gated on `useFinePointer()`.
 - No custom cursor or cursor companion (owner rule, every project): the
   `CursorFollower` ring was removed in October 2026; don't bring it back.
@@ -125,7 +133,7 @@ cd frontend && npm run lint && npm run test && npm run build   # test = vitest r
   motion, 4 s failsafe. `motionStore.introDone` holds the hero until it lifts.
 - Loops only where they carry meaning (loaders, marquees, live dot) and must stop
   off-screen or under reduced motion.
-- Landing order: hero demo → `RaceSection` (pinned, scroll-drawn) → pairs →
+- Landing order: `WishHero` → `RaceSection` (pinned, scroll-drawn) → pairs →
   `FeatureBento` → movers → `Receipt` → FAQ → CTA. The race writes to the DOM
   through refs and moves by `transform` only; keep React and layout out of its frames.
 - Lenis (`useSmoothScroll`) is landing-only — never the app shell.

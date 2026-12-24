@@ -1,31 +1,17 @@
 import { useMemo, type ReactNode } from 'react';
-import {
-  Area,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip as RechartsTooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { Info } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { AnimatedNumber } from '@/components/ui/animated-number';
+import { GapChart } from '@/components/wish/GapChart';
 import { Panel } from '@/components/ui/panel';
-import { SymbolMark } from '@/components/ui/symbol-mark';
 import { Money, Percent } from '@/components/ui/value';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useChartPalette } from '@/hooks/useChartPalette';
-import { axisDefaults, dateTickFormatter, downsample, monthStartTicks } from '@/lib/chart';
+import { downsample } from '@/lib/chart';
 import { legPrice } from '@/lib/compare';
 import { companyName, displaySymbol } from '@/lib/symbols';
 import {
   cn,
-  formatCompact,
   formatCurrency,
-  formatDate,
   formatLongDate,
   formatNumber,
   formatPercentValue,
@@ -68,7 +54,6 @@ export function CompareResultView({
   result,
   actions,
 }: CompareResultViewProps) {
-  const palette = useChartPalette();
   const { symbolA: legA, symbolB: legB, difference, metrics, series } = result;
 
   const winnerIsB = difference.winnerSymbol === 'B';
@@ -77,23 +62,14 @@ export function CompareResultView({
   const nameB = companyName(symbolB, symbolBName);
   const gap = Math.abs(legB.endValue - legA.endValue);
 
-  const chartData = useMemo(
-    () =>
-      downsample(
-        (series ?? []).map((point) => ({
-          date: point.date,
-          a: point.valueA,
-          b: point.valueB,
-        })),
-        260
-      ),
-    [series]
-  );
-  const tickDate = useMemo(() => dateTickFormatter(startDate, endDate), [startDate, endDate]);
-  const dateTicks = useMemo(
-    () => monthStartTicks(chartData.map((point) => point.date)),
-    [chartData]
-  );
+  const chart = useMemo(() => {
+    const points = downsample(series ?? [], 320);
+    return {
+      dates: points.map((point) => point.date),
+      a: points.map((point) => point.valueA),
+      b: points.map((point) => point.valueB),
+    };
+  }, [series]);
 
   const rows: Array<{
     label: string;
@@ -147,9 +123,9 @@ export function CompareResultView({
 
   return (
     <div className="space-y-4">
-      <Card className="overflow-hidden">
+      <Card className="stage overflow-hidden border-0">
         <div className="flex flex-wrap items-start justify-between gap-4 p-5 pb-0 sm:p-7 sm:pb-0">
-          <div className="min-w-0 max-w-3xl">
+          <div className="min-w-0 max-w-4xl flex-[1_1_20rem]">
             <p className="text-sm text-muted-foreground">
               {formatLongDate(startDate)} tarihinde{' '}
               {amountType === 'MONEY'
@@ -158,19 +134,19 @@ export function CompareResultView({
               {endDate < new Date().toISOString().slice(0, 10) &&
                 `, ${formatLongDate(endDate)} değeri`}
             </p>
-            <h2 className="display-sm mt-3 text-2xl leading-tight sm:text-[2rem]">
+            <h2 className="display-sm mt-3 text-[clamp(1.75rem,3.6vw,3.25rem)] leading-[1.12] tracking-[-0.03em]">
               {tie ? (
                 'İki seçenek de neredeyse aynı sonucu verdi.'
               ) : winnerIsB ? (
                 <>
-                  <span className="text-secondary">{nameB}</span> alsaydınız{' '}
-                  <span data-numeric="">{formatCurrency(gap)}</span> daha fazlanız olurdu.
+                  {nameB} alsaydınız <span data-numeric="">{formatCurrency(gap)}</span> daha
+                  fazlanız olurdu.
                 </>
               ) : (
                 // The bought stock won; say it was the better call instead of
                 // telling the reader to buy what they already hold.
                 <>
-                  İyi ki <span className="text-primary">{nameA}</span> almışsınız. {nameB}{' '}
+                  İyi ki {nameA} almışsınız. {nameB}{' '}
                   <span data-numeric="">{formatCurrency(gap)}</span> daha az kazandırırdı.
                 </>
               )}
@@ -182,109 +158,33 @@ export function CompareResultView({
         <div className="mt-6 grid gap-px border-y border-border bg-border grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))]">
           <LegTotal
             label="Aldığınız"
-            symbol={symbolA}
             name={nameA}
             value={legA.endValue}
             percent={legA.profitPercent}
-            tone="bg-primary"
+            tone="bg-line-a"
           />
           <LegTotal
             label="Alabileceğiniz"
-            symbol={symbolB}
             name={nameB}
             value={legB.endValue}
             percent={legB.profitPercent}
-            tone="bg-path-b"
+            tone="bg-line-b"
           />
         </div>
 
-        <div className="h-[19rem] w-full p-3 pt-5 sm:h-[24rem] sm:p-5 sm:pt-7">
-          {chartData.length < 2 ? (
-            <p className="flex h-full items-center justify-center text-sm text-muted-foreground">
-              Grafik için yeterli veri yok.
-            </p>
-          ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="compare-fill" x1="0" y1="0" x2="0" y2="1">
-                    <stop
-                      offset="0%"
-                      stopColor={palette.series[winnerIsB ? 1 : 0]}
-                      stopOpacity={0.22}
-                    />
-                    <stop
-                      offset="100%"
-                      stopColor={palette.series[winnerIsB ? 1 : 0]}
-                      stopOpacity={0}
-                    />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid stroke={palette.grid} strokeDasharray="3 3" vertical={false} />
-                <XAxis
-                  dataKey="date"
-                  {...axisDefaults(palette)}
-                  minTickGap={48}
-                  ticks={dateTicks}
-                  tickFormatter={tickDate}
-                />
-                <YAxis
-                  {...axisDefaults(palette)}
-                  width={56}
-                  domain={['auto', 'auto']}
-                  tickFormatter={(value: number) => `₺${formatCompact(value)}`}
-                />
-                <RechartsTooltip
-                  contentStyle={{
-                    background: palette.tooltipBg,
-                    border: `1px solid ${palette.tooltipBorder}`,
-                    borderRadius: 12,
-                    color: palette.text,
-                    fontSize: 12,
-                  }}
-                  labelFormatter={(value) => formatDate(String(value))}
-                  formatter={(value: number, name: string) => [formatCurrency(value), name]}
-                />
-                {/* The starting capital, so gains and losses read at a glance. */}
-                {amountType === 'MONEY' && (
-                  <ReferenceLine
-                    y={amount}
-                    stroke={palette.muted}
-                    strokeDasharray="4 4"
-                    strokeOpacity={0.6}
-                  />
-                )}
-                <Area
-                  type="monotone"
-                  dataKey={winnerIsB ? 'b' : 'a'}
-                  stroke="none"
-                  fill="url(#compare-fill)"
-                  tooltipType="none"
-                  activeDot={false}
-                  isAnimationActive={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="a"
-                  name={displaySymbol(symbolA)}
-                  stroke={palette.series[0]}
-                  strokeWidth={2.25}
-                  dot={false}
-                  isAnimationActive={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="b"
-                  name={displaySymbol(symbolB)}
-                  stroke={palette.series[1]}
-                  strokeWidth={2.25}
-                  dot={false}
-                  isAnimationActive={false}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
-          )}
-        </div>
+        {chart.dates.length < 2 ? (
+          <p className="px-5 py-16 text-center text-sm text-muted-foreground">
+            Grafik için yeterli veri yok.
+          </p>
+        ) : (
+          <GapChart
+            {...chart}
+            inset
+            nameA={displaySymbol(symbolA)}
+            nameB={displaySymbol(symbolB)}
+            className="h-[21rem] pb-4 pt-6 sm:h-[27rem]"
+          />
+        )}
       </Card>
 
       <Panel
@@ -357,14 +257,12 @@ function correlationText(value: number): string {
 
 function LegTotal({
   label,
-  symbol,
   name,
   value,
   percent,
   tone,
 }: {
   label: string;
-  symbol: string;
   name: string;
   value: number;
   percent: number;
@@ -372,7 +270,6 @@ function LegTotal({
 }) {
   return (
     <div className="flex items-center gap-4 bg-card px-5 py-4 sm:px-7 sm:py-5">
-      <SymbolMark symbol={symbol} className="max-sm:hidden" />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-2 text-sm">
           <span className={cn('h-2 w-2 shrink-0 rounded-full', tone)} aria-hidden="true" />

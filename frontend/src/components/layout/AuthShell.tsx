@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
-import { PointerAurora } from '@/components/fx/PointerAurora';
 import { SplitText } from '@/components/fx/SplitText';
 import { DuelLine } from '@/components/ui/sparkline';
 import { useShowcase } from '@/hooks/useQueries';
@@ -32,9 +31,7 @@ export function AuthShell({ headline, children, footnote }: AuthShellProps) {
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-      <aside className="relative m-3 hidden overflow-hidden rounded-[2rem] border border-border bg-surface/70 lg:flex lg:flex-col lg:justify-between">
-        <PointerAurora />
-
+      <aside className="stage relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-between">
         <div className="relative p-10">
           <Link to="/" aria-label="Keşke Alsaydım ana sayfa" className="inline-block">
             <BrandLogo size="md" />
@@ -58,7 +55,7 @@ export function AuthShell({ headline, children, footnote }: AuthShellProps) {
                 </span>{' '}
                 {gap >= 0 ? 'daha fazlasına' : 'daha azına'} sahip.
               </figcaption>
-              <DuelLine valuesA={pair.valuesA} valuesB={pair.valuesB} className="mt-6 h-52" />
+              <DuelLine valuesA={pair.valuesA} valuesB={pair.valuesB} className="mt-6 block h-64" />
             </figure>
           )}
         </div>

@@ -196,7 +196,7 @@ export function Preloader() {
           key="preloader"
           aria-hidden="true"
           onClick={() => setVisible(false)}
-          className="fixed inset-0 z-[100] cursor-pointer overflow-hidden bg-background"
+          className="stage fixed inset-0 z-[100] cursor-pointer overflow-hidden"
           // A rising edge — lower on the left, higher on the right — sweeps
           // the panel away, the same slope as the line that won.
           initial={{ clipPath: 'polygon(0% 0%, 100% 0%, 100% 112%, 0% 130%)' }}
@@ -205,9 +205,6 @@ export function Preloader() {
             transition: { duration: 0.85, ease: EASE_CURTAIN },
           }}
         >
-          <div className="bloom -left-24 top-1/4 h-96 w-96 bg-[hsl(var(--wash-1)/0.35)]" />
-          <div className="bloom -right-16 top-0 h-80 w-80 bg-[hsl(var(--wash-2)/0.25)]" />
-
           {/* Chart */}
           <motion.div
             className="absolute bottom-[14%] left-0 right-[9%] top-[36%] sm:right-[7%] lg:top-[16%]"

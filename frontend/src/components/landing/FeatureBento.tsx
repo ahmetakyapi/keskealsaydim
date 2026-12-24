@@ -8,7 +8,7 @@ import { TargetChart } from '@/components/ui/target-chart';
 import { DuelLine } from '@/components/ui/sparkline';
 import { AnimatedNumber } from '@/components/ui/animated-number';
 import { useMarketOverview, useShowcase, useSparks } from '@/hooks/useQueries';
-import { extentOf, linePath, sparkFor, toPoints } from '@/lib/spark';
+import { sparkFor } from '@/lib/spark';
 import { cn, formatCurrency, formatPrice, formatWholeLira } from '@/lib/utils';
 import type { Showcase } from '@/types';
 
@@ -36,7 +36,7 @@ export function FeatureBento({ id }: { id: string }) {
             <Tile
               title="Portföyünüz mü, Altın mı?"
               body="Her alışınızı aynı gün, aynı tutarla dolara, altına ya da BIST 100'e yapmış gibi hesaplar; ikisini aynı grafikte çizer."
-              className="h-full"
+              className="stage h-full border-0"
             >
               {showcase.data ? (
                 <PortfolioDemo data={showcase.data} />
@@ -122,10 +122,6 @@ function PortfolioDemo({ data }: { data: Showcase }) {
     [alternatives, picked]
   );
 
-  const box = { width: 600, height: 220, pad: 6 };
-  const extent = extentOf(mine, [0], ...alternatives.map((asset) => asset.values));
-  const minePoints = toPoints(mine, box, extent);
-  const otherPoints = toPoints(other, box, extent);
   const mineEnd = mine[mine.length - 1] ?? 0;
   const otherEnd = other[other.length - 1] ?? 0;
   const pickedName = alternatives.find((asset) => asset.symbol === picked)?.name ?? '';
@@ -153,51 +149,10 @@ function PortfolioDemo({ data }: { data: Showcase }) {
         />
       </div>
 
-      <svg
-        viewBox={`0 0 ${box.width} ${box.height}`}
-        preserveAspectRatio="none"
-        aria-hidden="true"
-        className="mt-6 min-h-44 w-full flex-1 overflow-visible"
-      >
-        <defs>
-          <linearGradient id="bento-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" className="[stop-color:hsl(var(--primary)/0.3)]" />
-            <stop offset="100%" className="[stop-color:hsl(var(--primary)/0)]" />
-          </linearGradient>
-        </defs>
-        <path
-          d={`${linePath(minePoints)}L${box.width} ${box.height}L0 ${box.height}Z`}
-          fill="url(#bento-fill)"
-        />
-        <path
-          d={linePath(minePoints)}
-          fill="none"
-          className="stroke-primary"
-          strokeWidth="2.5"
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-        />
-        <path
-          d={linePath(otherPoints)}
-          fill="none"
-          // `d` is animatable in CSS, so the dashed line glides between picks.
-          style={
-            {
-              transition: 'd 0.7s var(--ease-brand)',
-              d: `path("${linePath(otherPoints)}")`,
-            } as React.CSSProperties
-          }
-          className="stroke-path-b"
-          strokeWidth="2"
-          strokeDasharray="6 6"
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
+      <DuelLine key={picked} valuesA={mine} valuesB={other} className="mt-6 min-h-44 flex-1" />
 
       <p className="mt-5 border-t border-border pt-4 text-sm" role="status">
-        Aynı parayı <span className="font-semibold text-secondary">{pickedName}</span> için
-        ayırsaydınız{' '}
+        Aynı parayı {pickedName} için ayırsaydınız{' '}
         <span className="font-semibold" data-numeric="">
           {formatCurrency(otherEnd)}
         </span>{' '}

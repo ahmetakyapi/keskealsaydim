@@ -60,9 +60,15 @@
     --action-foreground: 0 0% 100%;
     /* The logo's second path; the tile is blue in both themes, so it is too. */
     --mark-amber: 38 96% 64%;
-    /* The hero's wash. */
-    --wash-1: 225 80% 52%;
-    --wash-2: 204 88% 52%;
+    /* The two paths, and the ground between them. */
+    --line-a: 222 96% 71%;
+    --line-b: 35 92% 60%;
+    --gap-a: 225 62% 46%;
+    --gap-b: 32 78% 46%;
+    --slot-a: 225 82% 58%;
+    --slot-a-ink: 0 0% 100%;
+    --slot-b: 38 96% 64%;
+    --slot-b-ink: 28 60% 9%;
 
     --secondary: 35 92% 62%;
     /* Same amber for lines, dots and fills, which need 3:1 rather than 4.5. */
@@ -107,9 +113,9 @@
 
     --radius: 1rem;
 
-    /* Sticky header + market ticker. The hero subtracts this so it fills
+    /* Sticky header. The hero subtracts this so it fills
        exactly one screen instead of guessing at a fixed height. */
-    --chrome-h: 107px;
+    --chrome-h: 65px;
 
     /* The house easing curve. Wired to Tailwind + the default transition
        timing so every transition inherits it without being restated. */
@@ -138,8 +144,11 @@
     --action: 225 78% 50%;
     --action-hover: 225 80% 43%;
     --action-foreground: 0 0% 100%;
-    --wash-1: 222 92% 72%;
-    --wash-2: 200 92% 74%;
+    --line-a: 225 78% 50%;
+    --line-b: 29 96% 46%;
+    --gap-a: 222 88% 76%;
+    --gap-b: 36 98% 64%;
+    --slot-a: 225 78% 50%;
 
     --secondary: 22 94% 35%;
     --path-b: 29 96% 46%;
@@ -177,6 +186,69 @@
     --glass-fill-opacity: 0.025;
     --glass-border-opacity: 0.09;
   }
+}
+
+/*
+ * The stage: the logo's tile at full size. Cobalt ground, a white line for the
+ * path you took, amber for the one you didn't. It redefines the tokens, so any
+ * component placed on it follows. One per screen, for the screen's answer.
+ */
+.stage,
+.stage-hover:hover,
+.stage-hover:focus-visible {
+  --background: 226 76% 43%;
+  --foreground: 0 0% 100%;
+  --card: 226 76% 43%;
+  --card-foreground: 0 0% 100%;
+  --surface: 226 76% 39%;
+  --surface-raised: 226 76% 36%;
+  --muted: 226 72% 48%;
+  --muted-foreground: 224 100% 90%;
+  --accent: 226 70% 51%;
+  --accent-foreground: 0 0% 100%;
+  --primary: 0 0% 100%;
+  --primary-foreground: 226 76% 38%;
+  --action: 0 0% 100%;
+  --action-hover: 224 100% 93%;
+  --action-foreground: 226 80% 40%;
+  --secondary: 40 100% 70%;
+  --path-b: 38 98% 64%;
+  --mark-amber: 32 98% 50%;
+  /* The sign says which way; these only tint it. */
+  --success: 150 84% 82%;
+  --danger: 350 100% 89%;
+  --warning: 44 100% 74%;
+  --border: 226 62% 58%;
+  --input: 226 62% 64%;
+  --ring: 0 0% 100%;
+  --line-a: 0 0% 100%;
+  --line-b: 40 100% 70%;
+  --gap-a: 222 92% 71%;
+  --gap-b: 35 98% 57%;
+  --slot-a: 0 0% 100%;
+  --slot-a-ink: 226 80% 40%;
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+/* A full cobalt screen glares in a dark room; same hue, less light. */
+:root:not(.light) .stage,
+:root:not(.light) .stage-hover:hover,
+:root:not(.light) .stage-hover:focus-visible {
+  --background: 226 70% 33%;
+  --card: 226 70% 33%;
+  --surface: 226 70% 29%;
+  --surface-raised: 226 70% 27%;
+  --muted: 226 62% 41%;
+  --accent: 226 60% 42%;
+  --border: 226 50% 48%;
+  --input: 226 50% 54%;
+  --gap-a: 224 74% 62%;
+  --gap-b: 34 92% 54%;
+}
+
+.stage-hover {
+  transition: background-color 0.35s var(--ease-brand);
 }
 
 @layer base {
@@ -337,9 +409,7 @@
   .symbol-mark {
     color: hsl(var(--mark));
     /* Opaque: two marks overlap in saved scenarios. */
-    background:
-      linear-gradient(hsl(var(--mark) / 0.13), hsl(var(--mark) / 0.13)),
-      hsl(var(--card));
+    background: linear-gradient(hsl(var(--mark) / 0.13), hsl(var(--mark) / 0.13)), hsl(var(--card));
   }
 
   /*
@@ -347,6 +417,94 @@
    * offset: dashes are measured on screen once the stroke stops scaling, so
    * the line would arrive in pieces.
    */
+  /*
+   * A word of the wish sentence that opens a picker. Sized in em, so it sits
+   * in a headline and in a line of text alike.
+   */
+  .slot {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 0.14em;
+    white-space: nowrap;
+    line-height: 1.12;
+    transition:
+      transform 0.3s var(--ease-brand),
+      background-color 0.3s var(--ease-brand);
+  }
+
+  .slot:active {
+    transform: scale(0.98);
+  }
+
+  .slot-a,
+  .slot-b {
+    padding: 0.02em 0.16em 0.04em 0.22em;
+    border-radius: 0.2em;
+  }
+
+  .slot-a {
+    background-color: hsl(var(--slot-a));
+    color: hsl(var(--slot-a-ink));
+  }
+
+  .slot-b {
+    background-color: hsl(var(--slot-b));
+    color: hsl(var(--slot-b-ink));
+  }
+
+  .slot-plain {
+    padding-bottom: 0.05em;
+    box-shadow: inset 0 -0.07em 0 hsl(var(--foreground) / 0.45);
+  }
+
+  .slot-plain:hover,
+  .slot-plain[data-state='open'] {
+    box-shadow: inset 0 -0.07em 0 hsl(var(--foreground));
+  }
+
+  .slot-error {
+    outline: 3px solid hsl(var(--danger));
+    outline-offset: 3px;
+  }
+
+  .slot-caret {
+    width: 0.42em;
+    height: 0.42em;
+    min-width: 0.9rem;
+    min-height: 0.9rem;
+    flex-shrink: 0;
+    transition: transform 0.3s var(--ease-brand);
+  }
+
+  .slot[data-state='open'] .slot-caret {
+    transform: rotate(180deg);
+  }
+
+  /* The page column's margin, for text laid over a full-bleed chart. */
+  .stage-gutter {
+    margin-inline: max(1rem, calc((100% - 80rem) / 2 + 1rem));
+  }
+
+  .stage-gutter.absolute {
+    margin-inline: 0;
+    inset-inline: max(1rem, calc((100% - 80rem) / 2 + 1rem));
+  }
+
+  .wish {
+    font-size: clamp(2.5rem, 6.4vw, 6rem);
+    line-height: 1.26;
+    letter-spacing: -0.036em;
+    font-weight: 600;
+  }
+
+  .wish-sm {
+    font-size: clamp(1.75rem, 3.1vw, 2.75rem);
+    line-height: 1.38;
+    letter-spacing: -0.026em;
+    font-weight: 600;
+  }
+
   .spark-in {
     animation: spark-in 0.9s var(--ease-brand) backwards;
   }
@@ -528,71 +686,16 @@
    * Hero that fills exactly one screen below the chrome, from a 1280×720
    * laptop up to a 27" display — without ever clipping its own content.
    * `min-height` (not `height`) so a short viewport scrolls instead of
-   * cutting off, and only from `lg` up, where the two-column layout applies.
+   * cutting off, and only from `lg` up, where the sentence and its chart share a screen.
    */
+  .hero-fit {
+    min-height: calc(100svh - var(--chrome-h));
+  }
+
   @media (min-width: 1024px) {
     .hero-fit {
       min-height: calc(100dvh - var(--chrome-h));
     }
-  }
-
-  /*
-   * Fluid type for the hero lockup. `clamp` rather than breakpoint jumps so
-   * the headline never lands mid-word at an awkward width, and never grows
-   * past what the column can hold.
-   */
-  .hero-title {
-    font-size: clamp(3rem, 5vw + 0.75rem, 5.25rem);
-  }
-
-  .hero-subtitle {
-    font-size: clamp(1.125rem, 1.4vw + 0.5rem, 1.75rem);
-  }
-
-  .hero-lede {
-    font-size: clamp(1rem, 0.4vw + 0.85rem, 1.1875rem);
-    line-height: 1.55;
-  }
-
-  /* The hero chart shrinks with the viewport so the panel stays on screen. */
-  .hero-chart {
-    height: clamp(150px, 20vh, 260px);
-  }
-
-  /*
-   * Short laptops (1280×720 and the like) are the tight case: the panel
-   * overshot by ~10px there. Trim the chart and the section padding just for
-   * that band rather than shrinking everything everywhere.
-   */
-  @media (min-width: 1024px) and (max-height: 780px) {
-    .hero-fit {
-      padding-top: 1.25rem;
-      padding-bottom: 1.25rem;
-    }
-
-    .hero-chart {
-      height: clamp(120px, 16vh, 160px);
-    }
-
-    .hero-title {
-      font-size: clamp(2.75rem, 3.8vw + 0.5rem, 3.75rem);
-    }
-  }
-
-  /*
-   * Soft coloured bloom behind a hero or feature block.
-   *
-   * This is the only ambient layer. A tiled hairline grid was tried here and
-   * removed: a decorative grid field belongs on a canvas, map or measurement
-   * surface, and on a marketing hero it is just a generated-UI signature. The
-   * depth comes from the blooms, the elevated card and the display type.
-   */
-  .bloom {
-    position: absolute;
-    border-radius: 9999px;
-    pointer-events: none;
-    filter: blur(80px);
-    opacity: 0.5;
   }
 
   /* Horizontal marquee for the live market strip. */

@@ -23,7 +23,6 @@ import { Label } from '@/components/ui/label';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { PageHeader } from '@/components/ui/page-header';
 import { ShimmerBlock, ShimmerRow } from '@/components/ui/skeleton';
 import {
   Dialog,
@@ -33,8 +32,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { SymbolSearch } from '@/components/SymbolSearch';
-import { PairCard } from '@/components/compare/PairCard';
+import { SentenceSlot, SymbolPicker } from '@/components/wish/SentenceSlot';
+import { displaySymbol } from '@/lib/symbols';
+import { PairRow } from '@/components/compare/PairRow';
 import { CompareResultView } from '@/components/compare/CompareResultView';
 import {
   useCompare,
@@ -49,6 +49,8 @@ import { getApiErrorMessage } from '@/lib/api-error';
 import {
   cn,
   formatDate,
+  formatLongDate,
+  formatQuantity,
   formatNumber,
   formatWholeLira,
   subtractMonths,
@@ -85,6 +87,33 @@ function presetStart(months: number): string {
   );
 }
 
+function parseAmount(text: string): number {
+  return Number(text.replace(/\./g, '').replace(',', '.'));
+}
+
+function askKey(form: FormState): string {
+  return [
+    form.symbolA,
+    form.symbolB,
+    form.startDate,
+    form.endDate,
+    form.amount,
+    form.amountType,
+  ].join('|');
+}
+
+/** "3 yıl önce" for a ready period, the date itself otherwise. */
+function periodText(preset: number | null, start: string, end: string): string {
+  if (end !== TODAY_ISO()) return `${formatDate(start)} ile ${formatDate(end)} arasında`;
+  if (preset) return preset < 12 ? `${preset} ay önce` : `${preset / 12} yıl önce`;
+  return `${formatLongDate(start)} günü`;
+}
+
+function amountText(amount: number, type: AmountType): string {
+  if (!Number.isFinite(amount) || amount <= 0) return 'bir tutar';
+  return type === 'MONEY' ? formatWholeLira(amount) : `${formatQuantity(amount)} adet`;
+}
+
 export default function ComparePage() {
   useDocumentTitle('Karşılaştır');
   const [searchParams, setSearchParams] = useSearchParams();
@@ -113,6 +142,8 @@ export default function ComparePage() {
   const [copied, setCopied] = useState(false);
 
   const compare = useCompare();
+  /** The inputs behind the result on screen. */
+  const askedRef = useRef('');
 
   const setField = useCallback(<K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -145,7 +176,7 @@ export default function ComparePage() {
       next.endDate = 'Bitiş tarihi bugünden sonra olamaz';
     }
 
-    const amount = Number(form.amount.replace(/\./g, '').replace(',', '.'));
+    const amount = parseAmount(form.amount);
     if (!Number.isFinite(amount) || amount <= 0) {
       next.amount =
         form.amountType === 'MONEY' ? 'Geçerli bir tutar girin' : 'Geçerli bir adet girin';
@@ -157,8 +188,9 @@ export default function ComparePage() {
 
   const runCompare = async (options: { save?: boolean; title?: string } = {}) => {
     if (!validate()) return;
+    askedRef.current = askKey(form);
 
-    const amount = Number(form.amount.replace(/\./g, '').replace(',', '.'));
+    const amount = parseAmount(form.amount);
 
     try {
       const response = await compare.mutateAsync({
@@ -197,6 +229,9 @@ export default function ComparePage() {
         setSaveOpen(false);
       }
     } catch (err) {
+      askedRef.current = '';
+      // The old answer no longer matches the sentence above it.
+      if (!options.save) setResult(null);
       toast.error(getApiErrorMessage(err));
     }
   };
@@ -219,8 +254,12 @@ export default function ComparePage() {
   // Quick picks compute straight away; the effect waits for the form state
   // they just set.
   const [rerun, setRerun] = useState(0);
+  const maybeRunRef = useRef<() => void>(() => undefined);
+  maybeRunRef.current = () => {
+    if (form.symbolA && form.symbolB && askedRef.current !== askKey(form)) void runCompare();
+  };
   useEffect(() => {
-    if (rerun > 0) void runCompareRef.current();
+    if (rerun > 0) maybeRunRef.current();
   }, [rerun]);
 
   // The dashboard links straight to the saved list.
@@ -229,11 +268,10 @@ export default function ComparePage() {
     if (wantsHistory) document.getElementById('gecmis')?.scrollIntoView({ block: 'start' });
   }, [wantsHistory]);
 
-  const applyPeriod = (months: number) => {
-    setField('startDate', presetStart(months));
-    setField('endDate', TODAY_ISO());
-    if (result) setRerun((current) => current + 1);
-  };
+  // Closing a word's picker answers straight away once both shares are named;
+  // the last run's inputs are kept so an unchanged sentence asks nothing.
+  const autoRun = () => setRerun((current) => current + 1);
+  const firstError = Object.values(errors).find(Boolean);
 
   const openPair = (a: string, b: string, years: number) => {
     setForm((current) => ({
@@ -262,6 +300,7 @@ export default function ComparePage() {
     // next to swapped inputs is how the labels used to end up wrong.
     setResult(null);
     setShareUrl(null);
+    autoRun();
   };
 
   const handleCopyShare = async () => {
@@ -277,7 +316,7 @@ export default function ComparePage() {
   };
 
   const loadScenario = (scenario: SavedScenario) => {
-    setForm({
+    const next: FormState = {
       symbolA: scenario.symbolA,
       symbolAName: scenario.symbolAName,
       symbolB: scenario.symbolB,
@@ -286,7 +325,10 @@ export default function ComparePage() {
       endDate: scenario.endDate ?? TODAY_ISO(),
       amount: String(scenario.amount),
       amountType: scenario.amountType,
-    });
+    };
+    setForm(next);
+    setErrors({});
+    askedRef.current = askKey(next);
 
     // The stored result is the answer; re-running it would be five extra
     // requests for a number we already have.
@@ -310,134 +352,173 @@ export default function ComparePage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Karşılaştır"
-        description="Aynı parayı diğer hisseye koysaydınız ne olurdu?"
-      />
+      <h1 className="sr-only">Karşılaştır</h1>
 
-      <Card>
-        <CardContent className="space-y-4 pt-5 sm:pt-6">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-4 md:grid-cols-[1fr_auto_1fr] md:items-end md:gap-x-4">
-            <SymbolSearch
-              label="Aldığınız Hisse"
-              value={form.symbolA}
-              error={errors.symbolA}
-              onSelect={(item) => {
-                setField('symbolA', item.symbol);
-                setField('symbolAName', item.name);
-              }}
-              onClear={() => {
-                setField('symbolA', '');
-                setField('symbolAName', '');
-              }}
-            />
-
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={handleSwap}
-              aria-label="Hisseleri yer değiştir"
-              className="row-span-2 self-center md:row-span-1 md:mb-0.5 md:self-end"
-              disabled={!form.symbolA && !form.symbolB}
-            >
-              <ArrowLeftRight className="h-4 w-4 max-md:rotate-90" />
-            </Button>
-
-            <SymbolSearch
-              label="Alabileceğiniz Hisse"
-              value={form.symbolB}
-              error={errors.symbolB}
-              onSelect={(item) => {
-                setField('symbolB', item.symbol);
-                setField('symbolBName', item.name);
-              }}
-              onClear={() => {
-                setField('symbolB', '');
-                setField('symbolBName', '');
-              }}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:gap-x-4 xl:grid-cols-[auto_1fr_1fr_1.6fr_auto] xl:items-start">
-            <div className="col-span-2 min-w-0 xl:col-span-1">
-              <Label className="flex h-6 items-center">Dönem</Label>
-              <Segmented
-                label="Hazır dönemler"
-                value={activePreset}
-                options={PRESETS.map((preset) => ({
-                  value: preset.months,
-                  label: preset.label,
-                }))}
-                onChange={applyPeriod}
-                className="mt-1.5"
-              />
-            </div>
-
-            <div className="min-w-0">
-              <Label htmlFor="compare-start">Başlangıç Tarihi</Label>
-              <Input
-                id="compare-start"
-                type="date"
-                min={MIN_START_DATE}
-                max={form.endDate}
-                value={form.startDate}
-                onChange={(event) => setField('startDate', event.target.value)}
-                error={errors.startDate}
-                className="mt-1.5"
-              />
-            </div>
-
-            <div className="min-w-0">
-              <Label htmlFor="compare-end">Bitiş Tarihi</Label>
-              <Input
-                id="compare-end"
-                type="date"
-                min={form.startDate}
-                max={TODAY_ISO()}
-                value={form.endDate}
-                onChange={(event) => setField('endDate', event.target.value)}
-                error={errors.endDate}
-                className="mt-1.5"
-              />
-            </div>
-
-            <div className="col-span-2 xl:col-span-1">
-              <Label htmlFor="compare-amount">
-                {form.amountType === 'MONEY' ? 'Yatırım Tutarı (₺)' : 'Hisse Adedi'}
-              </Label>
-              <div className="mt-1.5 flex items-start gap-2">
-                <Input
-                  id="compare-amount"
-                  inputMode="decimal"
-                  value={form.amount}
-                  onChange={(event) => setField('amount', event.target.value)}
-                  error={errors.amount}
+      <section aria-label="Karşılaştırma cümlesi" className="pb-3 pt-1 sm:pb-5 sm:pt-3">
+        <p className="wish-sm max-w-5xl">
+          Keşke{' '}
+          <SentenceSlot
+            label="Dönem"
+            error={errors.startDate || errors.endDate}
+            onClose={autoRun}
+            content={(close) => (
+              <div className="space-y-4">
+                <Segmented
+                  label="Hazır dönemler"
+                  fill
+                  value={activePreset}
+                  options={PRESETS.map((preset) => ({
+                    value: preset.months,
+                    label: preset.label,
+                  }))}
+                  onChange={(months) => {
+                    setField('startDate', presetStart(months));
+                    setField('endDate', TODAY_ISO());
+                    close();
+                  }}
                 />
+                <div>
+                  <Label htmlFor="compare-start">Alış Tarihi</Label>
+                  <Input
+                    id="compare-start"
+                    type="date"
+                    min={MIN_START_DATE}
+                    max={form.endDate}
+                    value={form.startDate}
+                    onChange={(event) => setField('startDate', event.target.value)}
+                    error={errors.startDate}
+                    className="mt-1.5"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="compare-end">Bitiş Tarihi</Label>
+                  <Input
+                    id="compare-end"
+                    type="date"
+                    min={form.startDate}
+                    max={TODAY_ISO()}
+                    value={form.endDate}
+                    onChange={(event) => setField('endDate', event.target.value)}
+                    error={errors.endDate}
+                    className="mt-1.5"
+                  />
+                </div>
+              </div>
+            )}
+          >
+            {periodText(activePreset, form.startDate, form.endDate)}
+          </SentenceSlot>{' '}
+          <SentenceSlot
+            label="Tutar"
+            error={errors.amount}
+            onClose={autoRun}
+            content={(close) => (
+              <form
+                className="space-y-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  close();
+                }}
+              >
                 <Segmented<AmountType>
                   label="Hesaplama birimi"
+                  fill
                   value={form.amountType}
                   options={[
                     { value: 'MONEY', label: 'Tutar' },
                     { value: 'QUANTITY', label: 'Adet' },
                   ]}
                   onChange={(value) => setField('amountType', value)}
-                  className="shrink-0 overflow-visible"
                 />
-              </div>
-            </div>
+                <div>
+                  <Label htmlFor="compare-amount">
+                    {form.amountType === 'MONEY' ? 'Yatırım Tutarı (₺)' : 'Hisse Adedi'}
+                  </Label>
+                  <Input
+                    id="compare-amount"
+                    inputMode="decimal"
+                    value={form.amount}
+                    onChange={(event) => setField('amount', event.target.value)}
+                    error={errors.amount}
+                    className="mt-1.5"
+                  />
+                </div>
+                <Button type="submit" className="w-full">
+                  Uygula
+                </Button>
+              </form>
+            )}
+          >
+            {amountText(parseAmount(form.amount), form.amountType)}
+          </SentenceSlot>{' '}
+          {form.amountType === 'MONEY' && 'ile '}
+          <SentenceSlot
+            label="Aldığınız hisse"
+            tone="a"
+            error={errors.symbolA}
+            onClose={autoRun}
+            content={(close) => (
+              <SymbolPicker
+                label="Aldığınız Hisse"
+                value={form.symbolA}
+                exclude={form.symbolB}
+                onPick={(symbol, name) => {
+                  setField('symbolA', symbol);
+                  setField('symbolAName', name);
+                  close();
+                }}
+              />
+            )}
+          >
+            {form.symbolA ? displaySymbol(form.symbolA) : 'aldığım hisse'}
+          </SentenceSlot>{' '}
+          yerine{' '}
+          <SentenceSlot
+            label="Alabileceğiniz hisse"
+            tone="b"
+            error={errors.symbolB}
+            onClose={autoRun}
+            content={(close) => (
+              <SymbolPicker
+                label="Alabileceğiniz Hisse"
+                value={form.symbolB}
+                exclude={form.symbolA}
+                onPick={(symbol, name) => {
+                  setField('symbolB', symbol);
+                  setField('symbolBName', name);
+                  close();
+                }}
+              />
+            )}
+          >
+            {form.symbolB ? displaySymbol(form.symbolB) : 'başka bir hisse'}
+          </SentenceSlot>{' '}
+          alsaydım.
+        </p>
 
-            <Button
-              onClick={() => void runCompare()}
-              loading={compare.isPending}
-              className="col-span-2 xl:col-span-1 xl:mt-8"
-            >
-              {!compare.isPending && <GitCompare className="h-4 w-4" aria-hidden="true" />}
-              Karşılaştır
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        {firstError && (
+          <p role="alert" className="mt-4 text-sm font-medium text-danger">
+            {firstError}
+          </p>
+        )}
+
+        <div className="mt-6 flex flex-wrap items-center gap-2">
+          <Button size="lg" onClick={() => void runCompare()} loading={compare.isPending}>
+            {!compare.isPending && <GitCompare className="h-4 w-4" aria-hidden="true" />}
+            Karşılaştır
+          </Button>
+          <Button
+            type="button"
+            size="lg"
+            variant="outline"
+            onClick={handleSwap}
+            disabled={!form.symbolA && !form.symbolB}
+          >
+            <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+            Yer Değiştir
+          </Button>
+        </div>
+      </section>
 
       {compare.isPending && (
         <Card>
@@ -512,10 +593,10 @@ function PairIdeas({ onPick }: { onPick: (a: string, b: string, years: number) =
     <section>
       <h2 className="display-sm mb-4 text-lg">Bir Örnekle Başlayın</h2>
       {/* Three are enough on a phone; the saved list sits right below. */}
-      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3 max-lg:[&>*:nth-child(n+4)]:hidden">
+      <div className="border-b border-border max-lg:[&>*:nth-child(n+4)]:hidden">
         {showcase.data
           ? showcase.data.pairs.map((pair) => (
-              <PairCard
+              <PairRow
                 key={`${pair.symbolA}-${pair.symbolB}`}
                 pair={pair}
                 amount={showcase.data.amount}
@@ -524,7 +605,7 @@ function PairIdeas({ onPick }: { onPick: (a: string, b: string, years: number) =
               />
             ))
           : Array.from({ length: 6 }, (_, index) => (
-              <ShimmerBlock key={index} className="h-72 w-full rounded-3xl" />
+              <ShimmerBlock key={index} className="mb-3 h-24 w-full" />
             ))}
       </div>
     </section>

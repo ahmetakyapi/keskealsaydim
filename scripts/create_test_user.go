@@ -15,8 +15,8 @@ import (
 func main() {
 	var (
 		name       = flag.String("name", "Ahmet Test", "display name")
-		email      = flag.String("email", "ahmet@ahmet.com", "email address")
-		password   = flag.String("password", "ahmet1907", "plain password")
+		email      = flag.String("email", os.Getenv("TEST_USER_EMAIL"), "email address (default $TEST_USER_EMAIL)")
+		password   = flag.String("password", os.Getenv("TEST_USER_PASSWORD"), "plain password (default $TEST_USER_PASSWORD)")
 		experience = flag.String("experience", "BEGINNER", "BEGINNER|INTERMEDIATE|ADVANCED|EXPERT")
 	)
 	flag.Parse()

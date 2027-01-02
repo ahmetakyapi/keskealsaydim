@@ -18,7 +18,7 @@ Go runtime olmayan ortamlarda da test kullanıcı oluşturma/güncelleme imkanı
 
 - `db/seed/001_test_user.sql` eklendi.
 - `pgcrypto` kullanarak bcrypt hash (`crypt(..., gen_salt('bf', 12))`) üretiyor.
-- `ahmet@ahmet.com / ahmet1907` için upsert mantığı var.
+- E-posta ve parola `psql -v` ile verilir; var olan kullanıcı güncellenir (upsert).
 
 ## Validation
 

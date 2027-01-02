@@ -20,8 +20,7 @@ Register/login/refresh/logout akışını tek komutla test edebilen tekrar kulla
 - `scripts/auth_smoke_test.sh` eklendi.
 - Varsayılan parametreler:
   - `API_BASE=https://keskealsaydim.vercel.app`
-  - `EMAIL=ahmet@ahmet.com`
-  - `PASSWORD=ahmet1907`
+  - `EMAIL` ve `PASSWORD` ortam değişkeninden okunur
 - Register başarısızsa login fallback var.
 - `refreshToken` ile refresh ve sonrasında logout testi var.
 

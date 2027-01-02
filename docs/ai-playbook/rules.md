@@ -10,9 +10,9 @@
 ## Frontend
 
 1. Alias importları `@/` ile yazılır.
-2. Yeni UI section’larında mevcut panel/border/glow dilini koru.
+2. Yeni UI section’larında `CLAUDE.md` → Frontend rules'taki tasarım dilini koru.
 3. Her frontend değişikliğinde en az:
-`npm run lint` ve `npm run build` sonucu raporlanır.
+`npm run lint`, `npm run test` ve `npm run build` sonucu raporlanır.
 
 ## API/Backend
 

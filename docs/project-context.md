@@ -29,7 +29,7 @@ Bu dosya, bu projede kod üreten ajanların uyması gereken kritik ve kolay kaç
 - Backend: Go 1.22, Vercel serverless handler yapısı (`api/**/*.go`)
 - Data: PostgreSQL (pgx/v5), SQL migration dosyaları `db/migration/`
 - Auth: JWT (`github.com/golang-jwt/jwt/v5`) + refresh token tablo modeli
-- Infra: Vercel rewrites (`vercel.json`), docker-compose ile local postgres/redis/data-service
+- Infra: Vercel rewrites (`vercel.json`). `docker-compose.yml` eskidir (`data-service/` ve `db/init` depoda yok); yerelde `npm start` kullanılır
 
 ## Critical Implementation Rules
 
@@ -43,13 +43,13 @@ Bu dosya, bu projede kod üreten ajanların uyması gereken kritik ve kolay kaç
 ### Framework-Specific Rules
 
 - Frontend API çağrıları `src/services/*` katmanında kalmalı; component içine ham `fetch/axios` taşınmamalı.
-- Landing sayfasında görsel tokenları (panel, glow, border) mevcut tasarım diliyle uyumlu kalmalı.
+- Landing ve diğer ekranlar `CLAUDE.md` → Frontend rules'taki tasarım diline uymalı.
 - Serverless endpointler `action` query paramı üzerinden dallanıyor; rewrite ve handler sözleşmesi birlikte korunmalı.
 - Yeni API rotası eklenirse `vercel.json` rewrite kontrolü mutlaka yapılmalı.
 
 ### Testing Rules
 
-- Frontend değişikliklerinden sonra minimum `npm run build` başarılı olmalı.
+- Frontend değişikliklerinden sonra `npm run lint`, `npm run test` ve `npm run build` başarılı olmalı.
 - API değişikliklerinde request doğrulama + hata durumu manuel smoke test edilmeli.
 - Kritik auth akışlarında (register/login/refresh) minimum bir curl senaryosu dokümante edilmeli.
 
@@ -58,7 +58,7 @@ Bu dosya, bu projede kod üreten ajanların uyması gereken kritik ve kolay kaç
 - Manuel kod düzenlemeleri patch tabanlı, küçük ve izlenebilir commit’lerle yapılmalı.
 - UI metinleri Türkçe karakter uyumlu olmalı (`ç, ğ, ı, İ, ö, ş, ü`).
 - Harici görseller runtime’da hotlink ile çağrılmamalı; `frontend/public` altında local asset kullanılmalı.
-- Landing gibi büyük dosyalarda statik veri ayrı dosyada tutulmalı (`src/lib/landingData.ts`).
+- Landing gibi büyük dosyalarda statik veri ayrı dosyada tutulmalı (`src/lib/`).
 
 ### Development Workflow Rules
 
@@ -70,7 +70,7 @@ Bu dosya, bu projede kod üreten ajanların uyması gereken kritik ve kolay kaç
 
 - Auth kullanıcı oluşturma için canlı ortamda DB bağlantısı zorunludur; env yoksa register endpointi 500 döner.
 - `frontend/public` icon/logo seti ile `index.html` referansları birlikte güncellenmeli.
-- Landing’de sayısal demo verileri gerçek veriyle çelişiyorsa açıkça fallback olduğu belirtilmeli.
+- Landing ve giriş sayfalarında elle yazılmış rakam kullanılmaz; veri `useShowcase()` ile gelir.
 - Hotlink logolar (NVIDIA/Apple gibi) üretimde kırılabildiği için local’e çekilmeden merge edilmemeli.
 
 ---
@@ -88,4 +88,4 @@ Bu dosya, bu projede kod üreten ajanların uyması gereken kritik ve kolay kaç
 - Stack veya deployment davranışı değiştiğinde bu dosyayı güncelleyin.
 - Gereksizleşen kuralları temizleyin; dosyayı kısa ve uygulanabilir tutun.
 
-Last Updated: 2026-03-06
+Last Updated: 2027-01-02

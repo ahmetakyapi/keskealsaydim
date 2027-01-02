@@ -8,7 +8,7 @@ Adımlar:
 
 1. `frontend/src/pages/LandingPage.tsx` içinde ilgili section’ı bul.
 2. Desktop sınıflarını koruyup mobile breakpoint sınıflarını güncelle.
-3. Varsa statik metin/dataları `frontend/src/lib/landingData.ts` içinde tut.
+3. Bölümlerin kendisi `frontend/src/components/landing/` altında; sayılar `useShowcase()` ile gelir, elle yazılmaz.
 4. `npm run build` ile doğrula.
 
 ## 2) Logo / Icon Güncelleme

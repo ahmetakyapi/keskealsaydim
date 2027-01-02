@@ -18,6 +18,7 @@ rakamla gösteren ve portföyünüzü takip eden bir yatırım analiz uygulamas�
 | **İzleme Listesi** | Canlı fiyat, 52 haftalık bant, not alma, tek tıkla karşılaştırma/alarm/portföye ekleme |
 | **Fiyat Alarmları** | Hedef fiyata ulaşıldığında bildirim; ekran her açıldığında güncel fiyatla değerlendirilir |
 | **Bildirimler** | Okundu/okunmadı takibi, sayfalama, tekil ve toplu silme |
+| **Piyasa** | Endeks, döviz, emtia, Borsa İstanbul ve ABD hisseleri; kategori, arama ve sıralama |
 | **Hisse Detayı** | Fiyat grafiği (1A–5Y), gün içi ve 52 haftalık istatistikler |
 | **Paylaşım** | Kayıtlı senaryolara `/s/:token` ile giriş gerektirmeyen genel bağlantı |
 
@@ -35,11 +36,12 @@ bugünkü kurla değil. Böylece hem hisse hareketi hem kur hareketi sonuca yans
 
 - **React 18** + TypeScript + Vite
 - **TailwindCSS** — HSL token tabanlı, açık/koyu tema tam destekli tasarım sistemi
-- **Radix UI** — dialog, select, tabs, tooltip, dropdown, separator primitifleri
+- **Radix UI** — dialog, select, popover, tooltip, dropdown, separator primitifleri
 - **TanStack React Query** — sunucu durumu, otomatik yenileme, iyimser güncellemeler
 - **Zustand** — oturum ve tema durumu (localStorage'a kalıcı)
 - **Recharts** — tema token'larından beslenen grafikler
-- **Framer Motion** — yalnızca giriş animasyonları, `prefers-reduced-motion` destekli
+- **Framer Motion** — giriş ve geçiş animasyonları, `prefers-reduced-motion` destekli
+- **Lenis** — yalnızca ana sayfada yumuşak kaydırma
 
 ### Backend — `api/` + `pkg/`
 
@@ -80,7 +82,8 @@ npm start      # Go API (:3000) + Vite (:5173) birlikte
 Ayrı ayrı:
 
 ```bash
-source .env.local && go run ./cmd/server/ --port 3000
+set -a; source .env.local; set +a   # değişkenleri Go sürecine aktarır
+go run ./cmd/server/ --port 3000
 cd frontend && npm run dev
 ```
 
@@ -109,9 +112,9 @@ api/                      Vercel serverless handler'ları (dizin başına tek Ha
     history/              Kayıtlı senaryolar: listeleme, favori, silme
     shared/               Genel paylaşım bağlantısı (kimlik doğrulaması gerektirmez)
   market/                 Piyasa genel görünümü
-  portfolio/              Portföy özeti ve yatırım ekleme
+  portfolio/              Portföy özeti, geçmişi ve yatırım ekleme
     item/                 Düzenleme, satış/kapatma, silme
-  stocks/                 Arama, anlık fiyat, geçmiş veri
+  stocks/                 Arama, anlık fiyat, geçmiş veri, küçük grafik (spark)
   users/                  Profil, ayarlar, şifre değiştirme, hesap silme
   watchlist/              İzleme listesi
     item/                 Not, sıra, silme
@@ -120,6 +123,7 @@ pkg/
   cache/                  Upstash Redis REST istemcisi + sayaç
   db/                     pgx havuzu, sağlık kontrolü, bağlantı dizesi çözümleme
   finance/                Yahoo istemcisi, sembol normalizasyonu, kur dönüşümü
+  replay/                 Alımların gün gün değeri (portföy geçmişi)
   respond/                JSON yanıtları, CORS, hız sınırı
 cmd/server/               Yerel geliştirme sunucusu (vercel.json rewrite'larını taklit eder)
 db/migration/             Flyway biçiminde SQL migration'ları (V1__, V2__, …)
@@ -127,6 +131,8 @@ frontend/src/
   pages/                  Ekranlar
   components/ui/          Tasarım sistemi primitifleri
   components/compare/     Karşılaştırma sonucu görünümü (sayfa ve paylaşım ortak kullanır)
+  components/scene/       Fiyat geçmişinden çizilen dağ sahnesi (Canvas 2D)
+  components/wish/        "Keşke …" cümlesi ve kelime seçicileri
   hooks/                  React Query hook'ları ve yardımcı hook'lar
   services/               Axios servis katmanı
   stores/                 Zustand store'ları
@@ -141,6 +147,9 @@ frontend/src/
 sınırlıdır. Bu yüzden ilişkili uçlar tek handler'da toplanır ve `vercel.json`
 rewrite'larıyla ayrıştırılır: `/api/notifications` → `/api/alerts?resource=notifications`,
 `/api/users/password` → `/api/users/me?action=password` gibi.
+
+**Dağıtım.** Vercel yalnızca `main` dalını yayınlar (`vercel.json` → `git.deploymentEnabled`);
+diğer dallar ve PR'lar için önizleme dağıtımı oluşmaz.
 
 **SPA yönlendirmesi.** `vercel.json` içindeki `/((?!api/).*)` → `/index.html`
 kuralı olmadan `/dashboard` gibi bir adrese doğrudan girildiğinde 404 alınır.

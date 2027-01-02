@@ -27,7 +27,7 @@ Bu kural sahibinin tüm repolarında geçerli (9 Ekim 2026).
 - **Frontend** (`frontend/`): React 18 + Vite 5 + TypeScript, Tailwind 3, Radix UI,
   Framer Motion, Lenis, Recharts, Zustand (auth, theme, motion) + TanStack Query.
 - **Backend**: Go 1.22 serverless functions on Vercel (`api/`), shared code in
-  `pkg/` (`auth`, `cache`, `db`, `finance`, `respond`).
+  `pkg/` (`auth`, `cache`, `db`, `finance`, `replay`, `respond`). Only `main` deploys; no previews.
 - **Data**: Neon Postgres through the pgbouncer pooler (pgx forced to
   `QueryExecModeSimpleProtocol` in `pkg/db`, pinned by a test); Upstash Redis
   over its HTTP REST API.

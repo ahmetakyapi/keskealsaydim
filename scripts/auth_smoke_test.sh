@@ -3,8 +3,8 @@
 set -u
 
 API_BASE="${API_BASE:-https://keskealsaydim.vercel.app}"
-EMAIL="${EMAIL:-ahmet@ahmet.com}"
-PASSWORD="${PASSWORD:-ahmet1907}"
+EMAIL="${EMAIL:?EMAIL ortam değişkenini tanımlayın}"
+PASSWORD="${PASSWORD:?PASSWORD ortam değişkenini tanımlayın}"
 NAME="${NAME:-Ahmet Test}"
 EXPERIENCE="${EXPERIENCE:-BEGINNER}"
 

@@ -1,6 +1,8 @@
 -- Test user seed (upsert)
--- Email: ahmet@ahmet.com
--- Password: ahmet1907
+-- Kullanım:
+--   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+--     -v email="${TEST_USER_EMAIL:?}" -v password="${TEST_USER_PASSWORD:?}" \
+--     -f db/seed/001_test_user.sql
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -17,8 +19,8 @@ INSERT INTO users (
 )
 VALUES (
   gen_random_uuid(),
-  'ahmet@ahmet.com',
-  crypt('ahmet1907', gen_salt('bf', 12)),
+  :'email',
+  crypt(:'password', gen_salt('bf', 12)),
   'Ahmet Test',
   'BEGINNER',
   false,
